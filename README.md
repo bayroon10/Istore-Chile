@@ -6,25 +6,41 @@
 [![Tailwind v4](https://img.shields.io/badge/Tailwind_v4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com)
 [![PHP 8.3](https://img.shields.io/badge/PHP-8.3-777BB4?style=for-the-badge&logo=php)](https://www.php.net)
 
-**iStore Chile** es un ecosistema e-commerce premium diseñado para la venta de productos tecnológicos Apple. Este proyecto demuestra una arquitectura Full Stack robusta, optimizada para el rendimiento y la escalabilidad, integrando IA y servicios de pago modernos.
+**iStore Chile** es un e-commerce de productos Apple hecho como proyecto personal full stack: API REST en Laravel, SPA en React, pagos con Stripe (modo prueba) y un asistente con IA.
+
+🔗 **Demo:** https://istore-chile.vercel.app
+
+> 📸 _Capturas: pendiente agregar en `docs/img/` (catálogo, detalle de producto, checkout y asistente)._
 
 ---
 
-## ⚡ Key Features (Technical Flex)
+## ⚡ Funcionalidades
 
-*   **📈 Paginación Dinámica Server-Side:** Catálogo impulsado 100% por el backend con filtros avanzados y búsqueda optimizada en PostgreSQL.
-*   **🤖 Asistente IA (Santi):** Integración con **Google Gemini API** para consultas de stock y asesoría técnica personalizada.
-*   **💳 Checkout Seguro:** Flujo de pago completo con **Stripe** (modo test), incluyendo manejo de webhooks.
-*   **📸 Gestión Cloud:** Almacenamiento y optimización de imágenes mediante **Cloudinary**.
-*   **⏱️ Frontend Optimization:** Uso de custom hooks como `useDebounce` para prevenir API flooding y mejorar la UX.
+*   **Catálogo con paginación en el servidor:** filtros y búsqueda resueltos en el backend sobre PostgreSQL.
+*   **Asistente IA (Santi):** chatbot con la API de Google Gemini que consulta stock y responde preguntas sobre productos.
+*   **Checkout con Stripe:** flujo de pago completo en modo prueba, con webhooks para confirmar la orden.
+*   **Imágenes en Cloudinary:** subida y almacenamiento de imágenes de productos.
+*   **Panel de administración:** dashboard y reportes de órdenes.
+*   **Frontend:** custom hooks como `useDebounce` para no disparar una petición por cada tecla en la búsqueda.
 
 ---
 
 ## 🏗️ Arquitectura
 
-*   **Backend:** Laravel 12 (API Stateless) + PostgreSQL (Neon.tech). Gestión de inventario, órdenes y seguridad con Sanctum.
-*   **Frontend:** React 19 + Vite 7 + Tailwind CSS v4. SPA reactiva desplegada en Vercel.
-*   **Infraestructura:** Docker (Backend) desplegado en Render.
+*   **Backend:** Laravel 12 (API stateless) + PostgreSQL (Neon.tech). Autenticación con Sanctum. Imagen Docker con PHP-FPM + Nginx.
+*   **Frontend:** React 19 + Vite 7 + Tailwind CSS v4, desplegado en Vercel.
+*   **Tests y CI:** PHPUnit (tests unitarios y de integración del API) ejecutados en GitHub Actions contra PostgreSQL en cada push y PR.
+
+---
+
+## 👤 Mi rol y qué aprendí
+
+Proyecto hecho por mí de punta a punta: modelo de datos, API, frontend, integraciones y despliegue. Lo principal que aprendí:
+
+*   Diseñar una API REST en Laravel separada del frontend y protegerla con Sanctum.
+*   Integrar servicios externos (Stripe, Gemini, Cloudinary) y manejar sus webhooks y errores.
+*   Escribir tests para el backend y correrlos en CI.
+*   Depurar problemas de despliegue reales, como el documentado en [`docs/incidents/`](docs/incidents/) (PDO + PgBouncer).
 
 ---
 
