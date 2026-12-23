@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../lib/api';
-import { productoDeCopia } from '../lib/catalogo';
+import { productoDeCopia, productosParecidos } from '../lib/catalogo';
 import { formatearPrecio } from '../lib/formato';
+import { abrirSanti } from '../lib/santi';
 import useTituloPagina from '../hooks/useTituloPagina';
 import AvisoServidor from '../components/AvisoServidor';
 import BotonAgregar from '../components/BotonAgregar';
+import BotonesLista from '../components/BotonesLista';
+import MiniProducto from '../components/MiniProducto';
 import Footer from '../components/Footer';
 import ProductoImagen from '../components/ProductoImagen';
 
@@ -56,15 +59,19 @@ function Ficha({ producto, porConfirmar = false }) {
   const { name, description, price, compare_price: precioAnterior, stock, category } = producto;
   const descuento = precioAnterior > price ? Math.round((1 - price / precioAnterior) * 100) : 0;
 
+  const parecidos = productosParecidos(producto);
+
   return (
+    <>
     <article className="grid md:grid-cols-2 gap-8 lg:gap-16 items-center">
-      <div className="glass-dark bg-radial from-urban-blue/20 to-transparent to-70% rounded-[2.5rem] aspect-[4/3] md:aspect-square max-h-[560px] w-full p-8 md:p-10 flex items-center justify-center">
+      <div className="glass-dark relative rounded-[2.5rem] aspect-[4/3] md:aspect-square max-h-[560px] w-full p-8 md:p-10 flex items-center justify-center">
         <ProductoImagen
           src={producto.primary_image_url}
           nombre={name}
           categoria={category?.name}
           className="max-h-full max-w-full object-contain"
         />
+        <BotonesLista producto={producto} className="absolute right-5 top-5" />
       </div>
 
       <div className="space-y-6">
@@ -99,8 +106,24 @@ function Ficha({ producto, porConfirmar = false }) {
         </p>
 
         <BotonAgregar producto={producto} className="max-w-md" />
+        <button
+          onClick={() => abrirSanti(`Cuéntame del ${name}`)}
+          className="cursor-pointer text-sm font-bold text-blue-400 transition-colors hover:text-white"
+        >
+          ¿Dudas? Pregúntale a Santi →
+        </button>
       </div>
     </article>
+
+    {parecidos.length > 0 && (
+      <section className="mt-16">
+        <h2 className="mb-5 text-2xl font-black tracking-tight">También te puede interesar</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {parecidos.map((p) => <MiniProducto key={p.id} producto={p} />)}
+        </div>
+      </section>
+    )}
+    </>
   );
 }
 

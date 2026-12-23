@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { productosDeCopia } from '../lib/catalogo';
 import { formatearPrecio } from '../lib/formato';
+import { abrirSanti } from '../lib/santi';
 import ProductoImagen from './ProductoImagen';
 
 const DESTACADOS = productosDeCopia([
@@ -12,7 +13,7 @@ const DESTACADOS = productosDeCopia([
 /** Presentación de la tienda, con productos a la vista desde el primer momento. */
 export default function Portada() {
   return (
-    <section className="relative mt-4 grid items-center gap-8 overflow-hidden rounded-[2.5rem] border border-white/5 bg-radial-[at_80%_20%] from-urban-blue/25 via-[#0b0d12] to-black p-6 sm:p-10 lg:grid-cols-2 lg:p-14">
+    <section className="relative mt-4 grid items-center gap-8 overflow-hidden rounded-[2.5rem] border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.01] p-6 sm:p-10 lg:grid-cols-2 lg:p-14">
       <div>
         <h1 className="text-5xl font-black leading-[0.95] tracking-tighter sm:text-6xl xl:text-7xl">
           Tecnología para{' '}
@@ -26,7 +27,7 @@ export default function Portada() {
             Ver el catálogo
           </a>
           <button
-            onClick={() => window.dispatchEvent(new Event('santi:abrir'))}
+            onClick={() => abrirSanti()}
             className="cursor-pointer rounded-2xl border border-white/20 px-6 py-4 text-sm font-black transition-colors hover:border-urban-blue hover:bg-urban-blue/20"
           >
             Preguntarle a Santi

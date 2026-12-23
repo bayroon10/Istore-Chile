@@ -68,6 +68,25 @@ test('una respuesta atrasada no reemplaza los resultados del filtro nuevo', asyn
   await expect(delServidor(page)).toHaveCount(12)
 })
 
+test('ordenar y ver ofertas se pide al servidor', async ({ page }) => {
+  await page.goto('/')
+  await expect(delServidor(page)).toHaveCount(12)
+  const pedido = page.waitForRequest((r) => r.url().includes('sort=price_asc') && r.url().includes('on_sale=1'))
+  await page.getByLabel('Ordenar productos').selectOption('price_asc')
+  await page.getByRole('button', { name: 'En oferta' }).click()
+  await pedido
+  await expect(delServidor(page)).toHaveCount(12)
+})
+
+test('sin servidor, la copia también se ordena y filtra', async ({ page }) => {
+  await page.route('**/api/products?*', (route) => route.fulfill({ status: 503, json: {} }))
+  await page.goto('/')
+  await page.getByLabel('Ordenar productos').selectOption('price_asc')
+  await expect(tarjetas(page).first()).toContainText('Logitech MX Master 3S')
+  await page.getByRole('button', { name: 'En oferta' }).click()
+  await expect(tarjetas(page).first()).toContainText('Logitech G Pro X Superlight 2')
+})
+
 test('las categorías sin productos no se ofrecen', async ({ page }) => {
   await page.goto('/')
   await expect(delServidor(page)).toHaveCount(12)

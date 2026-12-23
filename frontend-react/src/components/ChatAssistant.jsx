@@ -1,48 +1,20 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Bot, Send, X } from 'lucide-react';
+import { Bot, Mic, Send, X } from 'lucide-react';
 import api from '../lib/api';
-import { buscarEnFrase, productosNombrados } from '../lib/catalogo';
-import { formatearPrecio } from '../lib/formato';
-import ProductoImagen from './ProductoImagen';
+import useDictado from '../hooks/useDictado';
+import { productosNombrados } from '../lib/catalogo';
+import { alAbrirSanti } from '../lib/santi';
+import { responderAlInstante, responderSinIA } from '../lib/santiLocal';
+import MiniProducto from './MiniProducto';
 
 const SALUDO = { role: 'bot', text: '¡Hola! Soy Santi, el asistente de iStore. Cuéntame qué buscas o cuánto quieres gastar.' };
-const SUGERENCIAS = ['Audífonos para viajar', 'Un notebook para diseño', 'Un mouse por menos de 150 mil'];
-const ESPERA_MAXIMA_MS = 30000;
+const SUGERENCIAS = ['Audífonos para viajar', 'Un mouse por menos de 150 mil', 'Compara la RTX 4090 con la 4070'];
+const ESPERA_MAXIMA_MS = 20000;
+// Si la IA falla, las preguntas siguientes se responden al tiro durante este rato.
+const PAUSA_SIN_IA_MS = 60000;
 const MENSAJES_DE_CONTEXTO = 10;
 
 const vencer = (ms) => new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('Santi tardó demasiado.')), ms));
-
-/** Respuesta sin IA: busca en la copia del catálogo y lo dice claramente. */
-function responderSinIA(pregunta) {
-  const productos = buscarEnFrase(pregunta);
-  return {
-    role: 'bot',
-    sinIA: true,
-    productos,
-    text: productos.length > 0
-      ? 'Ahora no puedo conectarme con la IA, pero busqué en el catálogo y encontré esto. Abre el producto para ver el stock al día.'
-      : 'Ahora no puedo conectarme con la IA, pero sí puedo buscar en el catálogo. Dime un producto, una marca o un precio máximo.',
-  };
-}
-
-function ProductoEnChat({ producto, alAbrir }) {
-  return (
-    <Link
-      to={`/producto/${producto.slug}`}
-      onClick={alAbrir}
-      className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/40 p-2 pr-4 transition-colors hover:border-urban-blue"
-    >
-      <span className="flex h-14 w-16 shrink-0 items-center justify-center">
-        <ProductoImagen src={producto.primary_image_url} nombre={producto.name} categoria={producto.category?.name} className="max-h-full max-w-full object-contain" />
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-bold text-white">{producto.name}</span>
-        <span className="block text-sm text-gray-400">{formatearPrecio(producto.price)}</span>
-      </span>
-    </Link>
-  );
-}
 
 export default function ChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
@@ -51,13 +23,7 @@ export default function ChatAssistant() {
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
-
-  // La portada abre el chat con este evento.
-  useEffect(() => {
-    const abrir = () => setIsOpen(true);
-    window.addEventListener('santi:abrir', abrir);
-    return () => window.removeEventListener('santi:abrir', abrir);
-  }, []);
+  const sinIAHasta = useRef(0);
 
   useEffect(() => {
     if (isOpen) inputRef.current?.focus();
@@ -66,6 +32,20 @@ export default function ChatAssistant() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [messages, loading, isOpen]);
+
+  const responder = async (pregunta, history) => {
+    if (Date.now() >= sinIAHasta.current) {
+      try {
+        const { reply, result_type: tipo } = await Promise.race([api.post('/chatbot', { message: pregunta, history }), vencer(ESPERA_MAXIMA_MS)]);
+        if (reply && tipo !== 'SAFE_RETRY') return { text: reply, conIA: true, productos: productosNombrados(reply) };
+      } catch {
+        // Se responde sin la IA, igual que cuando el servidor pide reintentar.
+      }
+      sinIAHasta.current = Date.now() + PAUSA_SIN_IA_MS;
+    }
+    const anteriores = messages.filter(({ role }) => role === 'user').map(({ text }) => text);
+    return { ...await responderSinIA(pregunta, anteriores), sinIA: true };
+  };
 
   const enviar = async (texto) => {
     const pregunta = texto.trim();
@@ -81,23 +61,23 @@ export default function ChatAssistant() {
     setInput('');
     setLoading(true);
 
-    let respuesta;
-    try {
-      const { reply, result_type: tipo } = await Promise.race([api.post('/chatbot', { message: pregunta, history }), vencer(ESPERA_MAXIMA_MS)]);
-      respuesta = reply && tipo !== 'SAFE_RETRY'
-        ? { role: 'bot', text: reply, conIA: true, productos: productosNombrados(reply) }
-        : responderSinIA(pregunta);
-    } catch {
-      respuesta = responderSinIA(pregunta);
-    }
+    const respuesta = responderAlInstante(pregunta) ?? await responder(pregunta, history);
 
     setMessages((previos) => [
       ...previos.slice(0, -1),
       { ...previos.at(-1), conIA: respuesta.conIA },
-      respuesta,
+      { role: 'bot', ...respuesta },
     ]);
     setLoading(false);
   };
+
+  // Otras partes del sitio abren el chat, a veces con una pregunta lista.
+  useEffect(() => alAbrirSanti((pregunta) => {
+    setIsOpen(true);
+    if (pregunta) enviar(pregunta);
+  }));
+
+  const dictado = useDictado((texto) => setInput(texto.slice(0, 500)));
 
   // En el celular el chat tapa la página, así que se cierra al abrir un producto.
   const alAbrirProducto = () => {
@@ -120,7 +100,7 @@ export default function ChatAssistant() {
     <section
       aria-label="Chat con Santi"
       onKeyDown={(e) => e.key === 'Escape' && setIsOpen(false)}
-      className="fixed inset-x-3 bottom-3 z-[90] flex h-[75dvh] max-h-[600px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0d0f14] shadow-2xl sm:inset-x-auto sm:bottom-8 sm:right-8 sm:w-[400px]"
+      className="fixed inset-x-3 bottom-3 z-[90] flex h-[75dvh] max-h-[600px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0d0f14]/95 backdrop-blur-xl shadow-2xl sm:inset-x-auto sm:bottom-8 sm:right-8 sm:w-[400px]"
     >
       <header className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-urban-blue"><Bot aria-hidden="true" className="h-5 w-5" /></span>
@@ -139,7 +119,8 @@ export default function ChatAssistant() {
             <p className={`w-fit whitespace-pre-line break-words rounded-2xl px-4 py-3 text-sm leading-relaxed ${msg.role === 'user' ? 'rounded-tr-sm bg-urban-blue text-white' : 'rounded-tl-sm bg-white/10 text-gray-100'}`}>
               {msg.text}
             </p>
-            {msg.productos?.map((p) => <ProductoEnChat key={p.id} producto={p} alAbrir={alAbrirProducto} />)}
+            {msg.productos?.map((p) => <MiniProducto key={p.id} producto={p} onClick={alAbrirProducto} />)}
+            {msg.sinIA && <p className="px-1 text-xs text-gray-400">Respuesta automática, sin IA</p>}
           </div>
         ))}
 
@@ -163,17 +144,30 @@ export default function ChatAssistant() {
         )}
       </div>
 
+      {dictado.error && <p role="alert" className="px-5 pb-2 text-xs text-amber-300">{dictado.error}</p>}
+
       <form onSubmit={(e) => { e.preventDefault(); enviar(input); }} className="flex gap-2 border-t border-white/10 p-4">
         <input
           ref={inputRef}
           type="text"
           aria-label="Mensaje para Santi"
-          placeholder="Escribe un mensaje..."
+          placeholder={dictado.escuchando ? 'Te escucho…' : 'Escribe un mensaje...'}
           maxLength={500}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           className="h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-black/40 px-5 text-base text-white outline-none transition-colors focus:border-urban-blue sm:text-sm"
         />
+        {dictado.disponible && (
+          <button
+            type="button"
+            onClick={dictado.alternar}
+            aria-pressed={dictado.escuchando}
+            aria-label="Dictar mensaje"
+            className={`flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors ${dictado.escuchando ? 'border-rose-400 bg-rose-500/20 text-rose-300 motion-safe:animate-pulse' : 'border-white/10 text-gray-300 hover:border-white/40'}`}
+          >
+            <Mic aria-hidden="true" className="h-5 w-5" />
+          </button>
+        )}
         <button
           type="submit"
           disabled={loading || !input.trim()}

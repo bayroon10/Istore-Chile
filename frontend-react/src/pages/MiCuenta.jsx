@@ -7,8 +7,11 @@ import { Package } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import api from '../lib/api';
+import { formatearPrecio } from '../lib/formato';
+import useTituloPagina from '../hooks/useTituloPagina';
 
 export default function MiCuenta() {
+  useTituloPagina('Mi cuenta');
   const navigate = useNavigate();
   const { user, isAuthenticated, login, register, logout, loading: authLoading } = useAuth();
   const { refreshCart } = useCart();
@@ -59,8 +62,8 @@ export default function MiCuenta() {
       }
       
       Swal.fire({ 
-        title: '¡Bienvenido!', 
-        text: `Acceso concedido para ${formulario.name || formulario.email}`, 
+        title: '¡Hola!', 
+        text: 'Ya iniciaste sesión.', 
         icon: 'success', 
         timer: 1500, 
         showConfirmButton: false,
@@ -105,7 +108,7 @@ export default function MiCuenta() {
   // =========================================================
   if (isAuthenticated && user) {
     return (
-      <div className="min-h-screen bg-pitch-black p-6 md:p-12 font-sans">
+      <div className="min-h-screen p-4 sm:p-6 md:p-12">
         <div className="max-w-4xl mx-auto space-y-8">
 
           {/* ── PROFILE HEADER ─────────────────────────────── */}
@@ -205,7 +208,7 @@ export default function MiCuenta() {
                         </div>
                       </div>
                       <p className="text-2xl font-black text-white tracking-tighter">
-                        ${Number(order.total).toLocaleString()}
+                        {formatearPrecio(order.total)}
                       </p>
                     </div>
 
@@ -227,7 +230,7 @@ export default function MiCuenta() {
                                 <p className="text-gray-400 text-xs">× {item.quantity}</p>
                               </div>
                               <p className="text-white text-sm font-black font-mono shrink-0">
-                                ${Number(item.subtotal).toLocaleString()}
+                                {formatearPrecio(item.subtotal)}
                               </p>
                             </div>
                           );
@@ -248,12 +251,8 @@ export default function MiCuenta() {
   // VISTA 2: FORMULARIO DE LOGIN / REGISTRO
   // =========================================================
   return (
-    <div className="min-h-screen bg-pitch-black flex justify-center items-center p-6 relative overflow-hidden font-sans">
+    <div className="flex min-h-[80vh] items-center justify-center p-4 sm:p-6">
       
-      {/* Background FX */}
-      <div className="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] bg-urban-blue/10 rounded-full blur-[150px] pointer-events-none"></div>
-      <div className="absolute bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-urban-blue/5 rounded-full blur-[120px] pointer-events-none"></div>
-
       <div className="glass-dark p-8 md:p-12 rounded-[40px] w-full max-w-md shadow-2xl backdrop-blur-3xl border border-white/10 relative z-10">
         
         <div className="text-center mb-10">
@@ -261,7 +260,7 @@ export default function MiCuenta() {
             <Store aria-hidden="true" className="w-10 h-10 text-urban-blue" />
           </div>
           <h1 className="text-3xl font-black text-white tracking-tighter mb-2 uppercase">iStore <span className="text-urban-blue">ID</span></h1>
-          <p className="text-gray-400 font-medium">{modo === 'login' ? 'Protocolo de acceso personal' : 'Registro de nuevo cliente'}</p>
+          <p className="text-gray-400 font-medium">{modo === 'login' ? 'Entra para ver tus pedidos' : 'Crea tu cuenta en un minuto'}</p>
         </div>
 
         {/* Switcher */}
@@ -281,10 +280,12 @@ export default function MiCuenta() {
         <form onSubmit={manejarSubmit} className="space-y-5">
           {modo === 'registro' && (
             <div className="group">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2 mb-1.5 block group-focus-within:text-blue-400 transition-colors">Nombre Real</label>
+              <label htmlFor="cuenta-name" className="text-xs font-black text-gray-400 uppercase tracking-widest ml-2 mb-1.5 block group-focus-within:text-blue-400 transition-colors">Nombre</label>
               <input
+                id="cuenta-name"
+                autoComplete="name"
                 type="text"
-                placeholder="EJ: Bairon Doe"
+                placeholder="Tu nombre"
                 required
                 value={formulario.name}
                 onChange={e => setFormulario({...formulario, name: e.target.value})}
@@ -294,10 +295,12 @@ export default function MiCuenta() {
           )}
 
           <div className="group">
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2 mb-1.5 block group-focus-within:text-blue-400 transition-colors">Identidad Electrónica</label>
+            <label htmlFor="cuenta-email" className="text-xs font-black text-gray-400 uppercase tracking-widest ml-2 mb-1.5 block group-focus-within:text-blue-400 transition-colors">Correo</label>
             <input
+              id="cuenta-email"
+              autoComplete="email"
               type="email"
-              placeholder="correo@istore.cl"
+              placeholder="tu@correo.cl"
               required
               value={formulario.email}
               onChange={e => setFormulario({...formulario, email: e.target.value})}
@@ -306,8 +309,10 @@ export default function MiCuenta() {
           </div>
 
           <div className="group">
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2 mb-1.5 block group-focus-within:text-blue-400 transition-colors">Código de Seguridad</label>
+            <label htmlFor="cuenta-password" className="text-xs font-black text-gray-400 uppercase tracking-widest ml-2 mb-1.5 block group-focus-within:text-blue-400 transition-colors">Contraseña</label>
             <input
+              id="cuenta-password"
+              autoComplete={modo === 'login' ? 'current-password' : 'new-password'}
               type="password"
               placeholder="••••••••"
               required
@@ -321,7 +326,7 @@ export default function MiCuenta() {
           <button 
             type="submit" 
             className="w-full bg-urban-blue text-white py-4 rounded-2xl font-black text-lg hover:scale-[1.02] active:scale-95 transition-all shadow-neon-blue mt-4 uppercase tracking-widest">
-            {modo === 'login' ? 'Conectar' : 'Crear Perfil'}
+            {modo === 'login' ? 'Ingresar' : 'Crear cuenta'}
           </button>
         </form>
         

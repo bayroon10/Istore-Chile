@@ -4,18 +4,36 @@ import { tipoDeProducto } from './tiposProducto.js';
 // Copia del catálogo que viaja con el sitio. Se muestra mientras responde el servidor, que puede
 // tardar cerca de un minuto en despertar. Se actualiza con `npm run catalogo`.
 
-const normalizar = (texto = '') => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const normalizar = (texto = '') => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** Productos de la copia que calzan con los filtros de la tienda. */
-export function filtrarCopia({ busqueda = '', categoria = 'Todas' } = {}) {
+export function filtrarCopia({ busqueda = '', categoria = 'Todas', orden = '', ofertas = false } = {}) {
   const texto = normalizar(busqueda.trim());
-  return copia.filter((p) => (categoria === 'Todas' || p.category?.slug === categoria) && normalizar(p.name).includes(texto));
+  const lista = copia.filter((p) => (
+    (categoria === 'Todas' || p.category?.slug === categoria)
+    && (!ofertas || p.compare_price > p.price)
+    && normalizar(p.name).includes(texto)
+  ));
+  if (orden === 'price_asc') lista.sort((a, b) => a.price - b.price);
+  if (orden === 'price_desc') lista.sort((a, b) => b.price - a.price);
+  return lista;
 }
 
 export const productoDeCopia = (slug) => copia.find((p) => p.slug === slug) ?? null;
 
 /** Los productos de la copia con estos slugs, en el mismo orden. */
 export const productosDeCopia = (slugs) => slugs.map(productoDeCopia).filter(Boolean);
+
+/** Otros productos del mismo tipo y, si faltan, de la misma categoría, con precio parecido. */
+export function productosParecidos(producto, maximo = 4) {
+  const tipo = tipoDeProducto(producto.name, producto.category?.name);
+  const distancia = (p) => Math.abs(p.price - producto.price);
+  const mismoTipo = (p) => tipoDeProducto(p.name, p.category?.name) === tipo;
+  return copia
+    .filter((p) => p.slug !== producto.slug && p.category?.slug === producto.category?.slug)
+    .sort((a, b) => mismoTipo(b) - mismoTipo(a) || distancia(a) - distancia(b))
+    .slice(0, maximo);
+}
 
 /** Productos que un texto nombra completos, en el orden en que aparecen. */
 export function productosNombrados(texto, maximo = 3) {
@@ -45,7 +63,7 @@ const PEDIDOS = [
   [/placa/, ['placa']],
 ];
 
-const PALABRAS_COMUNES = new Set(['para', 'tienen', 'tienes', 'stock', 'quiero', 'busco', 'necesito', 'algo', 'menos', 'hasta', 'barato', 'cuanto', 'cuesta', 'precio', 'mas', 'pro', 'ultra', 'los', 'las', 'del', 'una', 'uno', 'que', 'con', 'por', 'hay', 'gen', 'plus', 'tech', 'usb', 'core', 'mil', 'laptop']);
+const PALABRAS_COMUNES = new Set(['para', 'tienen', 'tienes', 'stock', 'quiero', 'busco', 'necesito', 'algo', 'menos', 'hasta', 'barato', 'cuanto', 'cuesta', 'precio', 'mas', 'pro', 'ultra', 'los', 'las', 'del', 'una', 'uno', 'que', 'con', 'por', 'hay', 'gen', 'plus', 'tech', 'usb', 'core', 'mil', 'laptop', 'notebook', 'monitor', 'mouse', 'keyboard', 'caro', 'mejor', 'economico', 'comprar', 'recomiendas', 'recomienda']);
 
 /** "menos de 500 mil", "hasta $300.000" o "bajo 1,5 millones" → precio máximo en pesos. */
 function precioMaximo(texto) {
@@ -56,12 +74,15 @@ function precioMaximo(texto) {
   return calce[2] ? numero * 1000 : numero;
 }
 
+/** Tipos de producto que menciona una frase: "un mouse" → ['mouse']. */
+export const tiposEnFrase = (frase) => PEDIDOS.filter(([patron]) => patron.test(normalizar(frase))).flatMap(([, tipos]) => tipos);
+
 /** Busca en la copia lo que pide una frase. Es el respaldo de Santi cuando la IA no responde. */
-export function buscarEnFrase(frase, maximo = 3) {
+export function buscarEnFrase(frase, { maximo = 3, tipos = tiposEnFrase(frase) } = {}) {
   const texto = normalizar(frase);
-  const tipos = PEDIDOS.filter(([patron]) => patron.test(texto)).flatMap(([, lista]) => lista);
   const palabras = texto.split(/[^a-z0-9-]+/).filter((palabra) => palabra.length > 2 && !PALABRAS_COMUNES.has(palabra));
   const tope = precioMaximo(texto);
+  const sentido = /mas car[oa]|mejor|tope de linea|premium/.test(texto) ? -1 : 1;
 
   return copia
     .map((p) => {
@@ -70,7 +91,7 @@ export function buscarEnFrase(frase, maximo = 3) {
       return { p, puntos: coincidencias * 2 + (tipos.includes(tipoDeProducto(p.name, p.category?.name)) ? 1 : 0) };
     })
     .filter(({ p, puntos }) => p.price <= tope && (puntos > 0 || (tope < Infinity && tipos.length === 0 && palabras.every((palabra) => /^\d/.test(palabra)))))
-    .sort((a, b) => b.puntos - a.puntos || a.p.price - b.p.price)
+    .sort((a, b) => b.puntos - a.puntos || (a.p.price - b.p.price) * sentido)
     .slice(0, maximo)
     .map(({ p }) => p);
 }

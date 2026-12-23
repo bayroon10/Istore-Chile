@@ -2,14 +2,8 @@ import { useState } from 'react';
 import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import api from '../lib/api';
 import Swal from 'sweetalert2';
+import { ENVIOS } from '../lib/envios';
 import { formatearPrecio } from '../lib/formato';
-
-// Mismos costos que cobra el backend (OrderService::createOrderFromCart).
-const ENVIOS = [
-  { metodo: 'Starken', detalle: 'Envío a Domicilio', costo: 3990 },
-  { metodo: 'Chilexpress', detalle: 'Envío Express', costo: 4500 },
-  { metodo: 'Retiro', detalle: 'Retiro en Tienda', costo: 0 },
-];
 
 export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
   const stripe = useStripe();

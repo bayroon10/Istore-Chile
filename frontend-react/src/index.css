@@ -3,7 +3,7 @@
 /* Configuración de Temas y Colores Urbano/Negro/Azul */
 @theme {
   --font-sans: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --color-pitch-black: #000000;
+  --color-pitch-black: #05060a;
   --color-urban-blue: #0071e3;
   --color-space-grey: #1d1d1f;
   --color-muted-gray: #9ca3af; /* text-gray-400 — WCAG AAA (7.94:1 contrast ratio on #000) */
@@ -50,8 +50,8 @@
 
 @utility glass-dark {
   backdrop-filter: blur(16px);
-  background-color: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background-color: rgba(13, 15, 20, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 @utility glow-blue {
@@ -93,22 +93,57 @@
   }
 }
 
-/* ── AURORA BLOB KEYFRAMES ─────────────────────────────────────────── */
-@keyframes float-1 {
-  0%,  100% { transform: translate(0, 0) scale(1); }
-  33%        { transform: translate(60px, -40px) scale(1.1); }
-  66%        { transform: translate(-30px, 30px) scale(0.95); }
+/* ── FONDO DEL SITIO ───────────────────────────────────────────────────
+   Las luces son degradados sin blur y solo se mueven con transform,
+   así que casi no cuestan al desplazarse. */
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  background: linear-gradient(180deg, #070912 0%, #05060a 60%, #080611 100%);
 }
 
-@keyframes float-2 {
-  0%,  100% { transform: translate(0, 0) scale(1); }
-  50%        { transform: translate(-50px, 30px) scale(1.08); }
+.fondo-luz {
+  position: absolute;
+  width: max(70vw, 640px);
+  aspect-ratio: 1;
+  border-radius: 50%;
 }
 
-@keyframes float-3 {
-  0%,  100% { transform: translate(0, 0) scale(1); }
-  40%        { transform: translate(40px, -60px) scale(1.05); }
-  80%        { transform: translate(-20px, 20px) scale(0.95); }
+.fondo-luz-1 {
+  top: -30%;
+  left: -15%;
+  background: radial-gradient(closest-side, rgba(0, 113, 227, 0.34), transparent);
+  animation: derivar 26s ease-in-out infinite alternate;
+}
+
+.fondo-luz-2 {
+  top: 10%;
+  right: -25%;
+  background: radial-gradient(closest-side, rgba(124, 58, 237, 0.24), transparent);
+  animation: derivar 34s ease-in-out infinite alternate-reverse;
+}
+
+.fondo-luz-3 {
+  bottom: -40%;
+  left: 15%;
+  background: radial-gradient(closest-side, rgba(34, 211, 238, 0.16), transparent);
+  animation: derivar 42s ease-in-out infinite alternate;
+}
+
+.fondo-trama {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 10%, transparent 75%);
+}
+
+@keyframes derivar {
+  to { transform: translate(12%, 10%) scale(1.15); }
 }
 
 /* ── CARD BUTTON FEEDBACK ──────────────────────────────────────────── */

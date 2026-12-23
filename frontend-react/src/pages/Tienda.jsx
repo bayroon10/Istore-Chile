@@ -13,6 +13,8 @@ const POR_PAGINA = 12;
 // Pausas entre reintentos: el servidor gratuito puede tardar cerca de un minuto en despertar.
 const REINTENTOS_MS = [3000, 6000, 12000, 20000, 30000];
 
+const ORDENES = [['', 'Más nuevos'], ['price_asc', 'Menor precio'], ['price_desc', 'Mayor precio']];
+
 const BENEFICIOS = [
   ['Pago con Stripe', 'En modo de prueba: puedes recorrer la compra completa sin gastar.'],
   ['Santi, asistente con IA', 'Busca en el catálogo y compara precios contigo.'],
@@ -26,10 +28,12 @@ function categoriasDeCopia() {
   return [...new Map(filtrarCopia().filter((p) => p.category).map((p) => [p.category.id, p.category])).values()];
 }
 
-function rutaProductos(pagina, busqueda, categoria) {
+function rutaProductos(pagina, busqueda, categoria, orden, ofertas) {
   const filtros = new URLSearchParams({ page: pagina, per_page: POR_PAGINA });
   if (busqueda) filtros.set('search', busqueda);
   if (categoria !== 'Todas') filtros.set('category', categoria);
+  if (orden) filtros.set('sort', orden);
+  if (ofertas) filtros.set('on_sale', '1');
   return `/products?${filtros}`;
 }
 
@@ -40,6 +44,8 @@ export default function Tienda() {
   const [sinServidor, setSinServidor] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [categoriaActiva, setCategoriaActiva] = useState('Todas');
+  const [orden, setOrden] = useState('');
+  const [ofertas, setOfertas] = useState(false);
   const [mostrarCheckout, setMostrarCheckout] = useState(false);
 
   // Estados de paginación y carga
@@ -81,7 +87,7 @@ export default function Tienda() {
 
     const cargar = async (intento) => {
       try {
-        const { data, meta } = await api.get(rutaProductos(1, debouncedSearch, categoriaActiva));
+        const { data, meta } = await api.get(rutaProductos(1, debouncedSearch, categoriaActiva, orden, ofertas));
         if (!vigente) return;
         setProductos(data);
         setHayMas(meta.current_page < meta.last_page);
@@ -107,10 +113,10 @@ export default function Tienda() {
       clearTimeout(espera);
       clearTimeout(demora);
     };
-  }, [debouncedSearch, categoriaActiva]);
+  }, [debouncedSearch, categoriaActiva, orden, ofertas]);
 
   const handleCargarMas = async () => {
-    const filtros = [debouncedSearch, categoriaActiva];
+    const filtros = [debouncedSearch, categoriaActiva, orden, ofertas];
     setCargando(true);
     try {
       const { data, meta } = await api.get(rutaProductos(pagina + 1, ...filtros));
@@ -125,12 +131,12 @@ export default function Tienda() {
     }
   };
 
-  const copia = productos ? [] : filtrarCopia({ busqueda: debouncedSearch, categoria: categoriaActiva });
+  const copia = productos ? [] : filtrarCopia({ busqueda: debouncedSearch, categoria: categoriaActiva, orden, ofertas });
   // Sin servidor no hay páginas que pedir, así que la copia se muestra completa.
   const visibles = productos ?? (sinServidor ? copia : copia.slice(0, POR_PAGINA));
 
   return (
-    <div className="bg-pitch-black min-h-screen text-white font-sans selection:bg-urban-blue/30 selection:text-urban-blue">
+    <div className="min-h-screen">
 
       {/* 💳 MODAL DE CHECKOUT (GLASSMORPHISM) */}
       {mostrarCheckout && (
@@ -165,7 +171,7 @@ export default function Tienda() {
         <Portada />
 
         {/* 🔍 FILTROS URBANO */}
-        <div id="catalogo" className="scroll-mt-16 flex flex-col md:flex-row gap-4 items-center justify-between pt-14 pb-8">
+        <div id="catalogo" className="scroll-mt-16 flex flex-col md:flex-row gap-4 items-center justify-between pt-14 pb-4">
           <div className="w-full md:max-w-md relative group">
             <input
               type="text"
@@ -195,6 +201,24 @@ export default function Tienda() {
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-3 pb-6">
+          <button
+            onClick={() => setOfertas((activas) => !activas)}
+            aria-pressed={ofertas}
+            className={`h-11 cursor-pointer rounded-full border px-5 text-sm font-bold transition-colors ${ofertas ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-white/15 text-gray-300 hover:border-white/40'}`}
+          >
+            En oferta
+          </button>
+          <select
+            aria-label="Ordenar productos"
+            value={orden}
+            onChange={(e) => setOrden(e.target.value)}
+            className="h-11 cursor-pointer rounded-full border border-white/15 bg-[#0d0f14] px-5 text-sm font-bold text-gray-300 outline-none transition-colors hover:border-white/40 focus:border-urban-blue"
+          >
+            {ORDENES.map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+          </select>
         </div>
 
         {/* 📦 PRODUCTOS */}

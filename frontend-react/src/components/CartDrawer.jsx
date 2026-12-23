@@ -1,5 +1,6 @@
 import ProductoImagen from './ProductoImagen';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ShoppingBag, X } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -32,9 +33,25 @@ export default function CartDrawer({ onCheckoutStart }) {
     }
   };
 
+  useEffect(() => {
+    if (!verCarrito) return undefined;
+    const alPresionar = (evento) => evento.key === 'Escape' && cerrarCarrito();
+    window.addEventListener('keydown', alPresionar);
+    return () => window.removeEventListener('keydown', alPresionar);
+  }, [verCarrito, cerrarCarrito]);
+
   return (
+    <>
     <div
-      className={`fixed inset-y-0 right-0 z-[150] w-full max-w-sm glass-dark border-l border-white/10 shadow-[-20px_0_50px_rgba(0,0,0,0.5)] transform transition-transform duration-500 ease-out p-6 flex flex-col ${
+      aria-hidden="true"
+      onClick={cerrarCarrito}
+      className={`fixed inset-0 z-[140] bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${verCarrito ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+    />
+    <div
+      role="dialog"
+      aria-label="Bolsa de compras"
+      inert={!verCarrito}
+      className={`fixed inset-y-0 right-0 z-[150] w-full max-w-sm bg-[#0a0c12]/95 backdrop-blur-xl border-l border-white/10 shadow-[-20px_0_50px_rgba(0,0,0,0.5)] transform transition-transform duration-500 ease-out p-6 flex flex-col ${
         verCarrito ? 'translate-x-0' : 'translate-x-full'
       }`}
     >
@@ -48,7 +65,7 @@ export default function CartDrawer({ onCheckoutStart }) {
           aria-label="Cerrar bolsa de compras"
           className="p-2 hover:bg-white/5 rounded-full transition-colors text-gray-400 hover:text-white cursor-pointer"
         >
-          ✕
+          <X aria-hidden="true" className="h-5 w-5" />
         </button>
       </div>
 
@@ -56,7 +73,7 @@ export default function CartDrawer({ onCheckoutStart }) {
       <div className="flex-1 overflow-y-auto pr-2 space-y-6">
         {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-52 text-center space-y-4">
-            <span className="text-5xl mb-2">🛒</span>
+            <ShoppingBag aria-hidden="true" className="mb-2 h-12 w-12 text-gray-500" />
             <p className="text-gray-400 font-bold text-sm">Tu bolsa está vacía.</p>
             <button
               onClick={() => {
@@ -70,7 +87,7 @@ export default function CartDrawer({ onCheckoutStart }) {
               }}
               className="px-6 py-3 rounded-full bg-urban-blue/10 border border-urban-blue/30 text-urban-blue text-xs font-black uppercase tracking-widest hover:bg-urban-blue hover:text-white transition-all cursor-pointer"
             >
-              Explorar Equipamiento →
+              Ver productos
             </button>
           </div>
         ) : (
@@ -98,7 +115,7 @@ export default function CartDrawer({ onCheckoutStart }) {
                       disabled={isItemUpdating}
                       onClick={() => handleUpdateQuantity(item.product_id, item.quantity - 1)}
                       aria-label={`Disminuir cantidad de ${item.product_name}`}
-                      className="w-6 h-6 rounded-full glass border border-white/10 flex items-center justify-center hover:bg-urban-blue/20 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="w-8 h-8 rounded-full glass border border-white/10 flex items-center justify-center hover:bg-urban-blue/20 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       -
                     </button>
@@ -107,7 +124,7 @@ export default function CartDrawer({ onCheckoutStart }) {
                       disabled={isItemUpdating}
                       onClick={() => handleUpdateQuantity(item.product_id, item.quantity + 1)}
                       aria-label={`Aumentar cantidad de ${item.product_name}`}
-                      className="w-6 h-6 rounded-full glass border border-white/10 flex items-center justify-center hover:bg-urban-blue/20 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="w-8 h-8 rounded-full glass border border-white/10 flex items-center justify-center hover:bg-urban-blue/20 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       +
                     </button>
@@ -130,7 +147,7 @@ export default function CartDrawer({ onCheckoutStart }) {
       {/* Footer / Total & Checkout button */}
       <div className="mt-8 pt-6 border-t border-white/10">
         <div className="flex justify-between items-center mb-6 px-2">
-          <span className="text-gray-400 font-bold uppercase tracking-tight">Gran Total</span>
+          <span className="text-gray-400 font-bold uppercase tracking-tight">Total</span>
           <span className="text-3xl font-black text-white">{formatearPrecio(totalPrice)}</span>
         </div>
         <button
@@ -156,9 +173,10 @@ export default function CartDrawer({ onCheckoutStart }) {
           }}
           className="w-full py-5 rounded-[1.2rem] bg-urban-blue text-white font-black text-lg shadow-neon-blue hover:shadow-neon-glow transition-all duration-300 disabled:opacity-50 disabled:grayscale cursor-pointer"
         >
-          PAGAR AHORA ➔
+          Pagar ahora
         </button>
       </div>
     </div>
+    </>
   );
 }

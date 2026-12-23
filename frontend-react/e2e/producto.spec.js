@@ -18,7 +18,7 @@ test('la tarjeta del catálogo abre la página del producto', async ({ page }) =
 test('el botón de la tarjeta agrega a la bolsa sin salir del catálogo', async ({ page }) => {
   const registro = await simularApi(page)
   await page.goto('/')
-  await page.locator('[data-stagger]').filter({ has: page.getByRole('link', { name: 'Producto 1', exact: true }) }).getByRole('button').click()
+  await page.locator('[data-stagger]').filter({ has: page.getByRole('link', { name: 'Producto 1', exact: true }) }).getByRole('button', { name: 'Añadir a la bolsa' }).click()
 
   await expect(bolsa(page)).toBeInViewport()
   await expect(bolsa(page)).toContainText('(1)')

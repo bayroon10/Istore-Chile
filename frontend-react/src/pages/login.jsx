@@ -42,7 +42,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-pitch-black flex justify-center items-center font-sans p-4 relative overflow-hidden">
+    <div className="min-h-[80vh] flex justify-center items-center font-sans p-4 relative overflow-hidden">
       
       {/* 🔮 EFECTOS DE FONDO (GLOWS) */}
       <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-urban-blue/10 rounded-full blur-[120px] pointer-events-none"></div>

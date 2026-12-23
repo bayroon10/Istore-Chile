@@ -37,12 +37,13 @@ const DATOS = [
 const NAVEGADOR = [
   ['Cookies de sesión', 'Una mantiene la sesión con el servidor y otra (XSRF-TOKEN) evita que otro sitio envíe formularios en tu nombre.'],
   ['Cookie token_istore', 'Se crea al iniciar sesión o registrarte para reconocer tu cuenta. Dura hasta 7 días o hasta que cierras la sesión.'],
-  ['Almacenamiento local', 'Guarda el código al azar de tu bolsa (istore_session_id) y, si inicias sesión, una clave de acceso a tu cuenta (token_istore).'],
+  ['Almacenamiento local', 'Guarda el código al azar de tu bolsa (istore_session_id), tus favoritos (istore_favoritos), los productos que comparas (istore_comparar) y, si inicias sesión, una clave de acceso a tu cuenta (token_istore).'],
 ];
 
 const SERVICIOS = [
   ['Stripe', 'Procesa los pagos de prueba. Se carga solo al abrir el pago y puede usar sus propias cookies. Recibe los datos de la tarjeta directamente, además de tu nombre, tu correo, el monto y el número de pedido. La tienda no ve ni guarda el número de la tarjeta.'],
   ['Google Gemini', 'Genera las respuestas del chat. Recibe el mensaje que escribes, los mensajes anteriores de la misma conversación y los datos del catálogo que necesita para responder. La tienda no le agrega tu nombre ni tu correo, así que evita escribirlos en el chat.'],
+  ['Dictado por voz', 'Si usas el micrófono del chat, tu navegador convierte tu voz en texto. Según el navegador, el audio puede enviarse a su proveedor, como Google en Chrome. La tienda solo recibe el texto cuando lo envías.'],
   ['Google Fonts', 'Entrega las tipografías. Tu navegador las pide directamente a Google, que por eso recibe tu dirección IP.'],
   ['Cloudinary', 'Aloja las fotos que se suben para los productos. Al mostrar una, tu navegador la pide directamente a Cloudinary, que recibe tu dirección IP.'],
   ['Vercel, Render y Neon', 'Vercel publica el sitio, Render ejecuta el servidor y Neon aloja la base de datos. La información de la tienda pasa por ellos.'],
@@ -73,7 +74,7 @@ export default function Privacidad() {
 
         <Seccion titulo="Qué queda en tu navegador">
           <Lista filas={NAVEGADOR} />
-          <p>Puedes borrar todo esto desde la configuración de tu navegador. Si lo haces, se cerrará tu sesión y, si no tienes cuenta, perderás tu bolsa.</p>
+          <p>Puedes borrar todo esto desde la configuración de tu navegador. Si lo haces, se cerrará tu sesión y, si no tienes cuenta, perderás tu bolsa y tus favoritos.</p>
         </Seccion>
 
         <Seccion titulo="Qué servicios externos participan">

@@ -10,8 +10,8 @@ export default function Footer() {
           <div className="flex items-center gap-2">
             <span className="text-2xl font-black tracking-tighter text-white">iStore</span>
           </div>
-          <p className="text-gray-400 text-sm font-medium max-w-xs uppercase tracking-widest leading-relaxed">
-            Equipamiento táctico para tu ecosistema digital.
+          <p className="text-gray-400 text-sm font-medium max-w-xs leading-relaxed">
+            Laptops, componentes, periféricos y audio.
           </p>
         </div>
 
@@ -20,6 +20,8 @@ export default function Footer() {
           <h5 className="text-xs font-black uppercase tracking-[0.3em] text-urban-blue">Catálogo</h5>
           <ul className="space-y-3">
             <li><Link to="/" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Todos los Productos</Link></li>
+            <li><Link to="/favoritos" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Tus favoritos</Link></li>
+            <li><Link to="/comparar" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Comparador</Link></li>
           </ul>
         </div>
 
