@@ -16,4 +16,4 @@ const copia = data.map(({ id, name, slug, description, price, compare_price, sto
 }))
 
 await writeFile(new URL('../src/data/catalogo.json', import.meta.url), `[\n${copia.map((p) => `  ${JSON.stringify(p)}`).join(',\n')}\n]\n`)
-console.log(`Copia guardada con ${copia.length} productos.`)
+console.log(`Copia guardada con ${copia.length} productos. Si hay alguno nuevo, crea su imagen para compartir con: npm run tarjetas -- su-slug`)

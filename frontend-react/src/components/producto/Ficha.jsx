@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import fichas from '../../data/fichas.json' with { type: 'json' };
@@ -21,6 +21,9 @@ import DudasSanti from './DudasSanti';
 const POCAS_UNIDADES = 5;
 // Texto de relleno con el que se cargó el catálogo: no dice nada del producto.
 const RELLENO = /^Equipamiento de alto rendimiento\./;
+// Los modelos como NH-D15 no se cortan en el guion.
+const sinCortarModelos = (nombre) => nombre.split(/(\S+-\S*\d\S*)/).map((parte, i) => (i % 2 ? <span key={parte} className="whitespace-nowrap">{parte}</span> : parte));
+const ACCION = 'min-h-11 cursor-pointer font-bold underline decoration-micro decoration-[3px] underline-offset-4 hover:decoration-asfalto';
 const COLORES_DE_USO = ['bg-azul text-cal', 'bg-micro text-asfalto', 'bg-verde text-cal', 'bg-rosado text-cal', 'bg-rojo text-cal'];
 
 function Stock({ cantidad, porConfirmar }) {
@@ -29,6 +32,30 @@ function Stock({ cantidad, porConfirmar }) {
   if (cantidad <= POCAS_UNIDADES) [texto, punto] = [cantidad === 1 ? 'Queda 1 unidad' : `Quedan ${cantidad} unidades`, 'bg-[#d97706]'];
   if (cantidad <= 0) [texto, punto] = ['Agotado por ahora', 'bg-rojo'];
   return <p className="flex items-center gap-2 font-semibold"><span className={`size-3 rounded-full ${punto}`} />{texto}</p>;
+}
+
+/** Abre el menú de compartir del dispositivo. Si no tiene, copia el enlace. */
+function BotonCompartir({ nombre }) {
+  const [copiado, setCopiado] = useState(false);
+
+  const compartir = async () => {
+    const enlace = { title: nombre, url: window.location.origin + window.location.pathname };
+    try {
+      if (navigator.canShare?.(enlace)) return await navigator.share(enlace);
+    } catch (error) {
+      if (error.name === 'AbortError') return; // Cerró el menú sin elegir nada.
+    }
+    await navigator.clipboard.writeText(enlace.url);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2000);
+  };
+
+  return (
+    <>
+      <button onClick={compartir} className={ACCION}>{copiado ? 'Enlace copiado' : 'Compartir'}</button>
+      <span role="status" className="sr-only">{copiado && 'Enlace copiado'}</span>
+    </>
+  );
 }
 
 /** El afiche con lo necesario para decidir y comprar. */
@@ -47,7 +74,7 @@ function Afiche({ producto, ficha, porConfirmar, conFotoReferencial, botonCompra
           <BotonesLista producto={producto} />
         </div>
 
-        <h1 className="letrero mt-3 break-words text-[clamp(2.5rem,3.7vw,4.25rem)]">{name}</h1>
+        <h1 className="letrero mt-3 break-words text-[clamp(2.5rem,3.7vw,4.25rem)]">{sinCortarModelos(name)}</h1>
         {ficha && <p className="mt-3 text-lg font-medium leading-snug">{ficha.frase}</p>}
         {ficha && (
           <ul className="mt-5 grid grid-cols-3 gap-3 border-y-2 border-asfalto py-3.5">
@@ -75,9 +102,10 @@ function Afiche({ producto, ficha, porConfirmar, conFotoReferencial, botonCompra
           <BotonAgregar producto={producto} className="min-h-14! w-full text-lg!" />
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[0.9375rem]">
-          <button onClick={() => abrirSanti(`Cuéntame del ${name}`)} className="min-h-11 cursor-pointer font-bold underline decoration-micro decoration-[3px] underline-offset-4 hover:decoration-asfalto">
-            Preguntarle a Santi
-          </button>
+          <div className="flex gap-6">
+            <button onClick={() => abrirSanti(`Cuéntame del ${name}`)} className={ACCION}>Preguntarle a Santi</button>
+            <BotonCompartir nombre={name} />
+          </div>
           {conFotoReferencial && <Link to="/creditos" className="text-sm font-medium text-humo underline underline-offset-4 hover:text-asfalto">Imagen referencial hecha con IA</Link>}
         </div>
       </article>
