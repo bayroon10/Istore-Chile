@@ -11,9 +11,9 @@ test('un producto sin foto propia muestra una foto referencial, avisada y con cr
   await expect(foto).toBeVisible()
   await cargada(foto)
 
-  await page.getByRole('link', { name: 'Imagen referencial', exact: true }).click()
+  await page.getByRole('link', { name: 'Imagen referencial hecha con IA' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Créditos de imágenes' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Jason Leung' })).toHaveAttribute('href', 'https://unsplash.com/@ninjason')
+  await expect(page.getByText(/se crearon con inteligencia artificial/)).toBeVisible()
 })
 
 test('la foto propia tiene prioridad y, si falla, se usa la referencial', async ({ page }) => {
@@ -31,11 +31,11 @@ test('si la foto referencial no carga, queda la ilustración', async ({ page }) 
   await expect(page.getByRole('img', { name: 'Sony WH-1000XM5 (ilustración)' }).first()).toBeVisible()
 })
 
-test('todas las fotos de los créditos existen', async ({ page, request }) => {
+test('todo el catálogo tiene su imagen', async ({ page, request }) => {
   await simularApi(page)
   await page.goto('/creditos')
   const fotos = page.locator('img[src^="/fotos/"]')
-  await expect(fotos).toHaveCount(47)
+  await expect(fotos).toHaveCount(48)
   const chicas = await fotos.evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src')))
   await Promise.all(chicas.flatMap((u) => [u, u.replace('-400', '-800')]).map(async (url) => {
     expect((await request.get(url)).headers()['content-type'], url).toBe('image/webp')

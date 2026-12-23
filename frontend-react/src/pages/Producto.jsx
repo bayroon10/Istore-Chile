@@ -32,7 +32,7 @@ function Stock({ cantidad }) {
 function Esqueleto() {
   return (
     <div role="status" aria-label="Cargando producto" className="grid md:grid-cols-2 gap-8 lg:gap-16 animate-pulse">
-      <div className="aspect-[4/3] md:aspect-square max-h-[560px] w-full rounded-[2.5rem] bg-white/5" />
+      <div className="aspect-[4/3] w-full rounded-[2.5rem] bg-white/5" />
       <div className="space-y-6 md:py-8">
         <div className="h-6 w-24 rounded-full bg-white/10" />
         <div className="h-12 w-4/5 rounded-2xl bg-white/10" />
@@ -66,7 +66,7 @@ function Ficha({ producto, porConfirmar = false }) {
   return (
     <>
     <article className="grid md:grid-cols-2 gap-8 lg:gap-16 items-center">
-      <div className="glass-dark relative rounded-[2.5rem] aspect-[4/3] md:aspect-square max-h-[560px] w-full p-8 md:p-10 flex items-center justify-center overflow-hidden">
+      <div className="glass-dark relative rounded-[2.5rem] aspect-[4/3] w-full p-8 md:p-10 flex items-center justify-center overflow-hidden">
         <ProductoImagen
           src={producto.primary_image_url}
           nombre={name}
@@ -78,7 +78,7 @@ function Ficha({ producto, porConfirmar = false }) {
         <BotonesLista producto={producto} className="absolute right-5 top-5" />
         {referencial && (
           <Link to="/creditos" className="absolute bottom-4 left-4 rounded-full bg-black/70 px-3 py-1.5 text-xs font-bold text-gray-200 transition-colors hover:text-white">
-            Imagen referencial
+            Imagen referencial hecha con IA
           </Link>
         )}
       </div>

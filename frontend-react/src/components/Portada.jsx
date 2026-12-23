@@ -14,9 +14,9 @@ const DESTACADOS = productosDeCopia([
 /** Presentación de la tienda, con productos a la vista desde el primer momento. */
 export default function Portada() {
   return (
-    <section className="relative mt-4 grid items-center gap-8 overflow-hidden rounded-[2.5rem] border border-white/10 bg-[#05060a] p-6 sm:p-10 lg:grid-cols-2 lg:p-14">
+    <section className="relative mt-4 flex flex-col justify-between gap-10 overflow-hidden rounded-[2.5rem] border border-white/10 bg-[#05060a] p-5 pt-60 sm:p-10 sm:pt-72 lg:min-h-[660px] lg:p-12 lg:pt-20">
       <VideoPortada />
-      <div className="relative">
+      <div className="relative lg:max-w-[50%]">
         <h1 className="text-5xl font-black leading-[0.95] tracking-tighter sm:text-6xl xl:text-7xl">
           Tecnología para{' '}
           <span className="bg-gradient-to-r from-blue-500 to-cyan-400 bg-clip-text text-transparent">trabajar, jugar y crear.</span>
@@ -37,28 +37,31 @@ export default function Portada() {
         </div>
       </div>
 
-      <div className="relative grid grid-cols-2 gap-3">
-        {DESTACADOS.map((p, i) => (
-          <Link
-            key={p.id}
-            to={`/producto/${p.slug}`}
-            className={`group rounded-3xl border border-white/10 bg-black/60 p-3 backdrop-blur-sm transition-colors hover:border-urban-blue/60 ${i === 0 ? 'col-span-2' : ''}`}
-          >
-            <div className={`relative flex items-center justify-center overflow-hidden rounded-2xl ${i === 0 ? 'h-40 sm:h-56' : 'h-28 sm:h-36'}`}>
-              <ProductoImagen
-                src={p.primary_image_url}
-                nombre={p.name}
-                categoria={p.category?.name}
-                tamano={i === 0 ? '(min-width: 1024px) 560px, 90vw' : '(min-width: 1024px) 270px, 45vw'}
-                prioridad
-                className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
-              />
-            </div>
-            <p className="mt-2 truncate text-sm font-bold">{p.name}</p>
-            <p className="text-sm text-gray-400">{formatearPrecio(p.price)}</p>
-          </Link>
+      <ul className="relative grid gap-3 md:grid-cols-3">
+        {DESTACADOS.map((p) => (
+          <li key={p.id}>
+            <Link
+              to={`/producto/${p.slug}`}
+              className="group flex items-center gap-4 rounded-3xl border border-white/10 bg-black/50 p-2.5 backdrop-blur-md transition-colors hover:border-urban-blue/60"
+            >
+              <span className="relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl">
+                <ProductoImagen
+                  src={p.primary_image_url}
+                  nombre={p.name}
+                  categoria={p.category?.name}
+                  tamano="112px"
+                  prioridad
+                  className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold leading-snug">{p.name}</span>
+                <span className="mt-1 block text-sm text-gray-300">{formatearPrecio(p.price)}</span>
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

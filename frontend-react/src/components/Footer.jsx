@@ -40,7 +40,7 @@ export default function Footer() {
           <h5 className="text-xs font-black uppercase tracking-[0.3em] text-urban-blue">Proyecto</h5>
           <Link to="/proyecto" className="block text-gray-400 hover:text-white text-sm transition-colors font-medium">Cómo está hecho</Link>
           <a href="https://github.com/Bayroon10/Istore-Chile" target="_blank" rel="noreferrer" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Ver código en GitHub</a>
-          <p className="text-gray-400 text-xs leading-relaxed">Tienda de demostración. Los pagos usan Stripe en modo de prueba y las fotos son referenciales.</p>
+          <p className="text-gray-400 text-xs leading-relaxed">Tienda de demostración. Los pagos usan Stripe en modo de prueba y las imágenes son referenciales, hechas con IA.</p>
         </div>
 
       </div>
