@@ -8,6 +8,7 @@ import { calcular, consultarFecha, convertir } from './calculos.js';
 import { buscarEnWikipedia } from './enciclopedia.js';
 import { limpiar, nombrados, usosEnFrase } from './entender.js';
 import { explicar } from './glosario.js';
+import { consultarOpiniones, mejorEvaluados, pideLoMejorEvaluado, pideOpiniones, preguntaComoFuncionan, TEMAS_DE_OPINIONES } from './opiniones.js';
 import { comparar, compatibles, complementos, contar, datoDe, loMalo, ofertas, parecido, parejasDe, precioDe, presentar, recomendar, sirvePara, tipoDe } from './productos.js';
 
 // Lo que Santi sabe responder sin la IA. Solo afirma datos de las fichas, de cómo funciona la
@@ -35,6 +36,7 @@ const TEMAS = [
   [/envio|despacho|reparto|demora en llegar|retiro en/, () => ({ texto: `En el checkout eliges ${ENVIOS.map(({ metodo, costo }) => `**${metodo}** (${costo ? formatearPrecio(costo) : 'gratis'})`).join(' o ')}. Es una tienda de demostración, así que no se despacha nada de verdad.` })],
   [/^como (hago|se hace|puedo hacer) (un |una )?(pedido|compra)|^como (compro|se compra|puedo comprar)( algo)?( aqui| aca)?$/, () => ({ texto: 'Abre un producto, toca **Añadir a la bolsa** y después **Pagar ahora**. Necesitas una cuenta, y la bolsa te espera mientras la creas. Es una tienda de demostración: se paga con una tarjeta de prueba y no se cobra nada.', opciones: ['¿Cómo se paga?', '¿Qué hay en oferta?'] })],
   [/(como|donde|puedo) (se |hago para |puedo )?pag|medios? de pago|formas? de pago|webpay|transferencia|tarjeta de (credito|debito)|cuotas/, () => ({ texto: 'Se paga con tarjeta mediante Stripe, en modo de prueba: no se cobra dinero real. **No uses una tarjeta verdadera.** Para probar sirve la 4242 4242 4242 4242, con cualquier fecha futura y código.' })],
+  ...TEMAS_DE_OPINIONES,
   [/\bmis? (pedido|compra|orden)|seguimiento|(cancel|anul)\w* (el |un |una |la |mi )?(pedido|compra|orden)|pedido pendiente|pagar (mas tarde|despues)/, () => ({ texto: 'Tus pedidos están en **Cuenta**, después de iniciar sesión. Ahí ves cada uno como un boleto con su recorrido. Si uno está pendiente, puedes pagarlo o cancelarlo ahí mismo. Si pasa una hora sin pago, se anula solo y los productos vuelven a la tienda.' })],
   [/(olvid|perdi|recuper|restablec|cambi)\w* (.{0,20} )?(contrasena|clave|password)|no (puedo|me deja|logro) (entrar|ingresar|iniciar sesion)/, () => ({ texto: 'En **Cuenta**, toca «¿Olvidaste tu contraseña?», escribe tu correo y te llega un enlace para elegir otra. Dura una hora. Si ya iniciaste sesión, ahí mismo la puedes cambiar.' })],
   [/garantia|devol[uv]|reembolso|boleta|factura/, () => ({ texto: 'No hay garantías, boletas ni devoluciones que ofrecerte: esta es una tienda de demostración y no realiza ventas reales.' })],
@@ -82,8 +84,10 @@ const SUPERLATIVO = /\b(el|la|los|las) mas (car|barat|economic)/;
 
 /** Preguntas sobre uno o más productos. `producto` es del que se venía hablando. */
 function sobreProductos(pregunta, texto, producto) {
+  if (preguntaComoFuncionan(texto)) return null;
   const productos = nombrados(pregunta);
   const [primero] = productos;
+  if (!primero && pideLoMejorEvaluado(texto)) return mejorEvaluados(tiposEnFrase(pregunta));
 
   if (productos.length > 1) {
     return /compatib|funciona|sirven? (juntos|con)|van? (bien )?(juntos|con)|calza|soporta|le sirve/.test(texto)
@@ -99,6 +103,7 @@ function sobreProductos(pregunta, texto, producto) {
   if (!p || (!primero && SUPERLATIVO.test(texto))) return null;
 
   if (/stock|\bquedan?\b|disponible|unidades|agotad/.test(texto)) return consultarStock(p);
+  if (pideOpiniones(texto)) return consultarOpiniones(p);
   const cuotas = texto.match(/(\d{1,2}) cuotas/)?.[1];
   if (cuotas) return { texto: `**${p.name}** en ${cuotas} cuotas sin interés sale **${formatearPrecio(Math.ceil(p.price / cuotas))} al mes**. Es solo la cuenta: aquí los pagos son de prueba.`, productos: [p.slug] };
   if (/cuanto (cuesta|vale|sale|esta)|\bprecio\b|que valor/.test(texto)) return precioDe(p);

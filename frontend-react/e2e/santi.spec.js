@@ -79,6 +79,24 @@ test('sin IA, Santi compara y consulta el stock real', async ({ page }) => {
   await expect(chat(page).getByText('Sí, quedan 7 unidades de Sony WH-1000XM5.')).toBeVisible()
 })
 
+test('sin IA, Santi da la nota de quienes compraron y no inventa si no hay', async ({ page }) => {
+  const [sony, mouse] = ['sony-wh-1000xm5-sony1', 'logitech-mx-master-3s-logi1']
+  await simularApi(page, {
+    santi: () => ({ status: 503, json: {} }),
+    productos: {
+      [sony]: producto(46, { name: 'Sony WH-1000XM5', rating_avg: 4.13, reviews_count: 8 }),
+      [mouse]: producto(26, { name: 'Logitech MX Master 3S' }),
+    },
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Abrir asistente de compras Santi' }).click()
+  await preguntar(page, '¿Qué opinan del Sony?')
+  await expect(chat(page).getByText('Quienes compraron Sony WH-1000XM5 le ponen 4,1 de 5, en 8 opiniones.')).toBeVisible()
+
+  await preguntar(page, '¿Y qué opinan del MX Master?')
+  await expect(chat(page).getByText(/Todavía nadie ha opinado de Logitech MX Master 3S/)).toBeVisible()
+})
+
 test('se puede dictar un mensaje', async ({ page }) => {
   await page.addInitScript(() => {
     window.SpeechRecognition = class {

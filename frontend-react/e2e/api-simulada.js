@@ -10,7 +10,26 @@ export const producto = (id, extra = {}) => ({
   category: { id: 1, name: 'Audio', slug: 'audio' },
   primary_image_url: `https://picsum.photos/seed/p${id}/600/400`,
   images: [],
+  rating_avg: null,
+  reviews_count: 0,
   ...extra,
+})
+
+export const opinion = (id, extra = {}) => ({
+  id,
+  rating: 5,
+  comment: `Opinión número ${id}.`,
+  author: 'Camila',
+  is_approved: true,
+  created_at: '2026-12-17T15:00:00Z',
+  updated_at: '2026-12-17T15:00:00Z',
+  ...extra,
+})
+
+/** El promedio y el total como los calcula el servidor. */
+export const resumenDe = (opiniones) => ({
+  rating_avg: opiniones.length ? Math.round(opiniones.reduce((suma, { rating }) => suma + rating, 0) / opiniones.length * 100) / 100 : null,
+  reviews_count: opiniones.length,
 })
 
 const carrito = (items) => ({
@@ -26,11 +45,11 @@ const comoEventos = (eventos) => eventos.map(([tipo, datos]) => `event: ${tipo}\
 
 /**
  * API simulada: las pruebas no dependen del backend ni de internet.
- * `productos` reemplaza o agrega fichas por slug. `enVivo` entrega los eventos del chat a partir de lo que recibe;
+ * `productos` reemplaza o agrega fichas por slug. `opiniones` son las publicadas de cada slug. `enVivo` entrega los eventos del chat a partir de lo que recibe;
  * sin él, el servidor se comporta como la versión anterior, que responde de una vez con `santi`.
  * Devuelve lo que la página pidió: `agregados` (POST a la bolsa) y `externas` (direcciones de otros sitios, siempre bloqueadas).
  */
-export async function simularApi(page, { productos = {}, santi, enVivo } = {}) {
+export async function simularApi(page, { productos = {}, opiniones = {}, santi, enVivo } = {}) {
   const registro = { agregados: [], externas: [] }
   const items = []
 
@@ -60,7 +79,12 @@ export async function simularApi(page, { productos = {}, santi, enVivo } = {}) {
         },
       })
     }
-    if (url.pathname.startsWith('/api/products/')) {
+    if (/^\/api\/products\/[^/]+\/reviews$/.test(url.pathname)) {
+      const todas = opiniones[decodeURIComponent(url.pathname.split('/')[3])] ?? []
+      const pagina = Number(url.searchParams.get('page') ?? 1)
+      return route.fulfill({ json: { data: todas.slice((pagina - 1) * 6, pagina * 6), meta: { current_page: pagina, last_page: Math.max(1, Math.ceil(todas.length / 6)), per_page: 6, total: todas.length }, ...resumenDe(todas) } })
+    }
+    if (/^\/api\/products\/[^/]+$/.test(url.pathname)) {
       const slug = decodeURIComponent(url.pathname.slice('/api/products/'.length))
       const id = Number(slug.match(/^producto-(\d+)$/)?.[1])
       const ficha = productos[slug] ?? (id ? producto(id) : null)
