@@ -10,24 +10,25 @@ export default function useDictado(alEscuchar) {
 
   useEffect(() => () => actual.current?.abort(), []);
 
-  const alternar = () => {
-    if (escuchando) {
-      actual.current?.stop();
-      return;
-    }
+  const detener = () => actual.current?.abort();
+
+  const iniciar = () => {
+    actual.current?.abort();
     const reconocimiento = new Reconocimiento();
     reconocimiento.lang = 'es-CL';
     reconocimiento.onresult = (evento) => alEscuchar(evento.results[0][0].transcript);
     reconocimiento.onerror = ({ error: motivo }) => {
       if (motivo === 'aborted') return;
-      setError(motivo === 'not-allowed' ? 'Permite el micrófono en tu navegador para dictar.' : 'No pude escucharte. Inténtalo de nuevo.');
+      setError(motivo === 'not-allowed' ? 'Permite el micrófono en tu navegador para hablar con Santi.' : 'No pude escucharte. Inténtalo de nuevo.');
     };
-    reconocimiento.onend = () => setEscuchando(false);
+    reconocimiento.onend = () => actual.current === reconocimiento && setEscuchando(false);
     actual.current = reconocimiento;
     setError('');
     setEscuchando(true);
     reconocimiento.start();
   };
 
-  return { disponible: Boolean(Reconocimiento), escuchando, error, alternar };
+  const alternar = () => (escuchando ? actual.current?.stop() : iniciar());
+
+  return { disponible: Boolean(Reconocimiento), escuchando, error, alternar, iniciar, detener };
 }

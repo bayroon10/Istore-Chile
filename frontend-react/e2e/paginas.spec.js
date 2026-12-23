@@ -51,3 +51,20 @@ test('si un archivo diferido no se descarga, se avisa en vez de dejar la página
   await page.getByRole('link', { name: 'Catálogo' }).click()
   await expect(page.locator('[data-stagger]')).toHaveCount(12)
 })
+
+test('la página del proyecto explica los recorridos, mide el servidor y abre a Santi', async ({ page }) => {
+  await simularApi(page)
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Cómo está hecho' }).click()
+  await expect(page).toHaveTitle('Cómo está hecho | iStore Chile')
+
+  await page.getByRole('button', { name: 'Pagas un pedido' }).click()
+  await expect(page.getByRole('heading', { name: 'n8n' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Gemini' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Medir ahora' }).click()
+  await expect(page.getByText(/El servidor respondió en \d/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Setup para streaming con 800 mil' }).click()
+  await expect(page.getByRole('region', { name: 'Chat con Santi' }).getByText(/setup para streaming con 4 productos/)).toBeVisible()
+})

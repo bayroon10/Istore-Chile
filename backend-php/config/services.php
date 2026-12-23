@@ -55,4 +55,11 @@ return [
         'timeout' => env('GEMINI_TIMEOUT', 15),
     ],
 
+    // Opcional: sin dirección o sin clave no se envía nada.
+    'n8n' => [
+        'webhook_url' => env('N8N_WEBHOOK_URL'),
+        'webhook_secret' => env('N8N_WEBHOOK_SECRET'),
+        'timeout' => env('N8N_TIMEOUT', 3),
+    ],
+
 ];

@@ -37,9 +37,9 @@ test('todas las fotos de los créditos existen', async ({ page, request }) => {
   const fotos = page.locator('img[src^="/fotos/"]')
   await expect(fotos).toHaveCount(47)
   const chicas = await fotos.evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src')))
-  for (const url of chicas.flatMap((u) => [u, u.replace('-400', '-800')])) {
+  await Promise.all(chicas.flatMap((u) => [u, u.replace('-400', '-800')]).map(async (url) => {
     expect((await request.get(url)).headers()['content-type'], url).toBe('image/webp')
-  }
+  }))
 })
 
 test('el video de la portada se puede pausar', async ({ page }) => {

@@ -1,0 +1,20 @@
+# n8n local para las automatizaciones de iStore. Ver README.md.
+name: istore-n8n
+services:
+  n8n:
+    image: n8nio/n8n:3.7.4
+    ports:
+      - "127.0.0.1:5690:5678"
+    environment:
+      TZ: America/Santiago
+      GENERIC_TIMEZONE: America/Santiago
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      # El flujo comprueba la firma con el módulo crypto y lee la clave desde aquí.
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?Define N8N_WEBHOOK_SECRET con la misma clave que usa Laravel}
+    volumes:
+      - datos:/home/node/.n8n
+      - ./pedido-pagado.json:/flujos/pedido-pagado.json:ro
+volumes:
+  datos:

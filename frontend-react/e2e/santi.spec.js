@@ -106,3 +106,75 @@ test('en el celular el chat cabe en pantalla y se cierra al abrir un producto', 
   await expect(chat(page)).toHaveCount(0)
   await expect(page).toHaveURL('/producto/lg-gram-17-2024-lg1')
 })
+
+test('Santi arma un setup con el presupuesto y lo lleva completo a la bolsa', async ({ page }) => {
+  const recibidos = []
+  const registro = await simularApi(page, { santi: (cuerpo) => { recibidos.push(cuerpo); return { status: 503, json: {} } } })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Abrir asistente de compras Santi' }).click()
+  await preguntar(page, 'Ármame un setup para streaming con 800 mil')
+  await expect(chat(page).getByText(/setup para streaming con 4 productos por \$789\.960\. Te sobran \$10\.040/)).toBeInViewport()
+
+  // El seguimiento cambia solo el presupuesto.
+  await preguntar(page, '¿y con 600 mil?')
+  await expect(chat(page).getByText(/setup para streaming con 3 productos/)).toBeVisible()
+  expect(recibidos).toEqual([])
+
+  await chat(page).getByRole('button', { name: 'Agregar todo a la bolsa' }).last().click()
+  await expect.poll(() => registro.agregados.length).toBe(3)
+  await expect(page.getByRole('dialog', { name: 'Bolsa de compras' })).toBeVisible()
+})
+
+test('si falla un producto del setup, reintentar agrega solo los que faltan', async ({ page }) => {
+  const registro = await simularApi(page)
+  let intentos = 0
+  await page.route('**/api/cart/items', (route) => {
+    intentos += 1
+    return intentos === 2 ? route.fulfill({ status: 422, json: { message: 'Sin stock' } }) : route.fallback()
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Abrir asistente de compras Santi' }).click()
+  await preguntar(page, 'hazme un setup')
+  await page.getByRole('button', { name: 'Setup para streaming con 800 mil' }).click()
+  await page.getByRole('button', { name: 'Agregar todo a la bolsa' }).click()
+  await expect(page.getByRole('alert')).toContainText('No pude agregar')
+  await page.getByRole('button', { name: 'Agregar los que faltan' }).click()
+  await expect.poll(() => registro.agregados.length).toBe(4)
+  expect(new Set(registro.agregados).size).toBe(4)
+})
+
+test('se puede conversar por voz: escucha, responde hablando y vuelve a escuchar', async ({ page }) => {
+  await page.addInitScript(() => {
+    const frases = ['ármame un setup gamer con un millón', 'gracias']
+    window.escuchas = 0
+    window.leido = []
+    window.SpeechRecognition = class {
+      start() {
+        window.escuchas += 1
+        const frase = frases.shift()
+        if (frase) setTimeout(() => { this.onresult({ results: [[{ transcript: frase }]] }); this.onend() }, 50)
+      }
+      stop() { this.onend() }
+      abort() { this.onend?.() }
+    }
+    window.SpeechSynthesisUtterance = class { constructor(texto) { this.text = texto } }
+    Object.defineProperty(window, 'speechSynthesis', { value: {
+      getVoices: () => [],
+      cancel() {},
+      speak(frase) { window.leido.push(frase.text); setTimeout(() => frase.onend(), 50) },
+    } })
+  })
+  await simularApi(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Abrir asistente de compras Santi' }).click()
+  await page.getByRole('button', { name: 'Hablar', exact: true }).click()
+
+  await expect.poll(() => page.evaluate(() => window.escuchas)).toBe(3)
+  const leido = await page.evaluate(() => window.leido)
+  expect(leido[0]).toContain('709970 pesos')
+  expect(leido[1]).toContain('De nada')
+  await expect(page.getByText('Te escucho…')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Terminar' }).click()
+  await expect(page.getByRole('button', { name: 'Hablar', exact: true })).toBeVisible()
+})

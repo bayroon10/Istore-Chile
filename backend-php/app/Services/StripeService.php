@@ -225,6 +225,9 @@ class StripeService
                 'processed_at' => now(),
             ])->save();
 
+            // Después de confirmar la transacción y de responderle a Stripe, para no hacerlo esperar.
+            DB::afterCommit(fn () => defer(fn () => app(AutomatizacionService::class)->pedidoPagado($order)));
+
             Log::info('Stripe payment event completed.', [
                 'event_id' => $eventId,
                 'order_id' => $order->id,

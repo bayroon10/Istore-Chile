@@ -18,6 +18,7 @@ const Favoritos = lazy(() => import('./pages/Favoritos'))
 const Comparar = lazy(() => import('./pages/Comparar'))
 const Privacidad = lazy(() => import('./pages/Privacidad'))
 const Creditos = lazy(() => import('./pages/Creditos'))
+const Proyecto = lazy(() => import('./pages/Proyecto'))
 const Login = lazy(() => import('./pages/login'))
 const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -73,6 +74,7 @@ export default function App() {
               <Route path="/comparar" element={<Comparar />} />
               <Route path="/privacidad" element={<Privacidad />} />
               <Route path="/creditos" element={<Creditos />} />
+              <Route path="/proyecto" element={<Proyecto />} />
               <Route path="/admin/login" element={<Login />} />
 
               {/* RUTAS PRIVADAS (ADMIN) */}

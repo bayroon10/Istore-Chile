@@ -116,6 +116,54 @@ class WebhookControllerTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_paid_order_notifies_n8n_once_with_a_signature_and_without_personal_data(): void
+    {
+        config(['services.n8n.webhook_url' => 'https://n8n.test/webhook/istore', 'services.n8n.webhook_secret' => 'clave-de-prueba']);
+        $order = $this->createPendingStripeOrder('pi_n8n');
+        $order->items()->create(['product_name' => 'Audífonos 5/8"', 'product_price' => $order->total, 'quantity' => 2, 'subtotal' => $order->total]);
+        $this->stubPaymentIntent($order, 'pi_n8n');
+
+        $this->postPaymentIntentSucceeded('evt_n8n', 'pi_n8n')->assertOk();
+        $this->postPaymentIntentSucceeded('evt_n8n', 'pi_n8n')->assertOk();
+
+        Http::assertSentCount(1);
+        Http::assertSent(function ($request) use ($order) {
+            $datos = $request->data()['datos'];
+
+            return $request->url() === 'https://n8n.test/webhook/istore'
+                && $request->header('X-Istore-Firma')[0] === hash_hmac('sha256', $request->header('X-Istore-Hora')[0].'.'.$request->body(), 'clave-de-prueba')
+                && $request->data()['evento'] === 'pedido.pagado'
+                && array_keys($datos) === ['pedido', 'total', 'moneda', 'pagado_en', 'productos']
+                && $datos['pedido'] === $order->order_number
+                && $datos['productos'] === [['nombre' => 'Audífonos 5/8"', 'cantidad' => 2]];
+        });
+    }
+
+    public function test_n8n_failure_does_not_affect_the_payment(): void
+    {
+        config(['services.n8n.webhook_url' => 'https://n8n-caido.test/webhook/istore', 'services.n8n.webhook_secret' => 'clave-de-prueba']);
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(['n8n-caido.test/*' => Http::response('', 500)]);
+        $order = $this->createPendingStripeOrder('pi_n8n_caido');
+        $this->stubPaymentIntent($order, 'pi_n8n_caido');
+
+        $this->postPaymentIntentSucceeded('evt_n8n_caido', 'pi_n8n_caido')->assertOk()->assertJson(['status' => 'success']);
+
+        Http::assertSentCount(1);
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'paid']);
+    }
+
+    public function test_rejected_payment_does_not_notify_n8n(): void
+    {
+        config(['services.n8n.webhook_url' => 'https://n8n.test/webhook/istore', 'services.n8n.webhook_secret' => 'clave-de-prueba']);
+        $order = $this->createPendingStripeOrder('pi_n8n_rechazado');
+        $this->stubPaymentIntent($order, 'pi_n8n_rechazado', amount: 9999, amountReceived: 9999);
+
+        $this->postPaymentIntentSucceeded('evt_n8n_rechazado', 'pi_n8n_rechazado')->assertOk();
+
+        Http::assertNothingSent();
+    }
+
     public function test_amount_mismatch_rejects_event_without_changing_order(): void
     {
         $order = $this->createPendingStripeOrder('pi_amount_mismatch');

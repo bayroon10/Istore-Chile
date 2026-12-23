@@ -1,20 +1,35 @@
 import { useState, useRef, useEffect } from 'react';
-import { Bot, Mic, Send, X } from 'lucide-react';
+import { AudioLines, Bot, Mic, Send, X } from 'lucide-react';
 import api from '../lib/api';
 import useDictado from '../hooks/useDictado';
+import useVoz from '../hooks/useVoz';
 import { productosNombrados } from '../lib/catalogo';
 import { alAbrirSanti } from '../lib/santi';
 import { responderAlInstante, responderSinIA } from '../lib/santiLocal';
+import { responderSetup } from '../lib/setups';
 import MiniProducto from './MiniProducto';
+import SetupArmado from './SetupArmado';
 
-const SALUDO = { role: 'bot', text: '¡Hola! Soy Santi, el asistente de iStore. Cuéntame qué buscas o cuánto quieres gastar.' };
-const SUGERENCIAS = ['Audífonos para viajar', 'Un mouse por menos de 150 mil', 'Compara la RTX 4090 con la 4070'];
+const SALUDO = { role: 'bot', text: '¡Hola! Soy Santi, el asistente de iStore. Cuéntame qué buscas, o dime para qué lo usarás y cuánto quieres gastar y te armo el setup completo.' };
+const SUGERENCIAS = ['Audífonos para viajar', 'Ármame un setup gamer con 1 millón', 'Compara la RTX 4090 con la 4070'];
 const ESPERA_MAXIMA_MS = 20000;
 // Si la IA falla, las preguntas siguientes se responden al tiro durante este rato.
 const PAUSA_SIN_IA_MS = 60000;
 const MENSAJES_DE_CONTEXTO = 10;
 
 const vencer = (ms) => new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('Santi tardó demasiado.')), ms));
+
+function Sugerencias({ textos, alElegir }) {
+  return (
+    <div className="flex flex-col items-start gap-2">
+      {textos.map((texto) => (
+        <button key={texto} onClick={() => alElegir(texto)} className="cursor-pointer rounded-full border border-urban-blue/50 px-4 py-2 text-left text-sm text-blue-300 transition-colors hover:bg-urban-blue hover:text-white">
+          {texto}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function ChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
@@ -24,16 +39,27 @@ export default function ChatAssistant() {
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const sinIAHasta = useRef(0);
+  const [modoVoz, setModoVoz] = useState(false);
+  // La conversación por voz sigue entre renders: lo que pase al terminar de leer se decide con el valor al día.
+  const enVoz = useRef(false);
+  const voz = useVoz();
+  // Lo dicho llega segundos después de empezar a escuchar: se entrega a la versión más nueva de esta función.
+  const alOir = useRef(null);
+  const dictado = useDictado((texto) => alOir.current(texto.slice(0, 500)));
 
   useEffect(() => {
     if (isOpen) inputRef.current?.focus();
   }, [isOpen]);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+    const caja = scrollRef.current;
+    if (!caja) return;
+    // Una respuesta larga se muestra desde su inicio; lo demás, desde el final.
+    const ultima = !loading && messages.length > 1 && messages.at(-1).role === 'bot' ? caja.lastElementChild : null;
+    caja.scrollTo({ top: ultima ? ultima.offsetTop - caja.offsetTop - 16 : caja.scrollHeight });
   }, [messages, loading, isOpen]);
 
-  const responder = async (pregunta, history) => {
+  const responder = async (pregunta, history, anteriores) => {
     if (Date.now() >= sinIAHasta.current) {
       try {
         const { reply, result_type: tipo } = await Promise.race([api.post('/chatbot', { message: pregunta, history }), vencer(ESPERA_MAXIMA_MS)]);
@@ -43,13 +69,14 @@ export default function ChatAssistant() {
       }
       sinIAHasta.current = Date.now() + PAUSA_SIN_IA_MS;
     }
-    const anteriores = messages.filter(({ role }) => role === 'user').map(({ text }) => text);
     return { ...await responderSinIA(pregunta, anteriores), sinIA: true };
   };
 
   const enviar = async (texto) => {
     const pregunta = texto.trim();
     if (!pregunta || loading) return;
+    voz.callar();
+    dictado.detener();
 
     // Solo viajan los intercambios que respondió la IA, sin el saludo ni las búsquedas locales.
     const history = messages
@@ -61,7 +88,8 @@ export default function ChatAssistant() {
     setInput('');
     setLoading(true);
 
-    const respuesta = responderAlInstante(pregunta) ?? await responder(pregunta, history);
+    const anteriores = messages.filter(({ role }) => role === 'user').map(({ text }) => text);
+    const respuesta = responderAlInstante(pregunta) ?? responderSetup(pregunta, anteriores) ?? await responder(pregunta, history, anteriores);
 
     setMessages((previos) => [
       ...previos.slice(0, -1),
@@ -69,6 +97,7 @@ export default function ChatAssistant() {
       { role: 'bot', ...respuesta },
     ]);
     setLoading(false);
+    if (enVoz.current) voz.leer(respuesta.text, () => enVoz.current && dictado.iniciar());
   };
 
   // Otras partes del sitio abren el chat, a veces con una pregunta lista.
@@ -77,12 +106,42 @@ export default function ChatAssistant() {
     if (pregunta) enviar(pregunta);
   }));
 
-  const dictado = useDictado((texto) => setInput(texto.slice(0, 500)));
+  useEffect(() => {
+    alOir.current = (dicho) => (enVoz.current ? enviar(dicho) : setInput(dicho));
+  });
+
+  const empezarVoz = () => {
+    enVoz.current = true;
+    setModoVoz(true);
+    dictado.iniciar();
+  };
+
+  const terminarVoz = () => {
+    enVoz.current = false;
+    setModoVoz(false);
+    voz.callar();
+    dictado.detener();
+  };
+
+  const cerrar = () => {
+    terminarVoz();
+    setIsOpen(false);
+  };
+
+  // Un toque interrumpe a Santi y deja hablar; si estaba escuchando, lo detiene.
+  const tocarVoz = () => {
+    voz.callar();
+    if (dictado.escuchando) dictado.detener();
+    else if (!loading) dictado.iniciar();
+  };
 
   // En el celular el chat tapa la página, así que se cierra al abrir un producto.
   const alAbrirProducto = () => {
-    if (window.matchMedia('(max-width: 640px)').matches) setIsOpen(false);
+    if (window.matchMedia('(max-width: 640px)').matches) cerrar();
   };
+
+  const puedeConversar = dictado.disponible && voz.disponible;
+  const estadoVoz = dictado.escuchando ? 'Te escucho…' : loading ? 'Pensando…' : voz.hablando ? 'Santi está hablando. Toca para interrumpir.' : 'Toca el círculo para hablar';
 
   if (!isOpen) {
     return (
@@ -99,7 +158,7 @@ export default function ChatAssistant() {
   return (
     <section
       aria-label="Chat con Santi"
-      onKeyDown={(e) => e.key === 'Escape' && setIsOpen(false)}
+      onKeyDown={(e) => e.key === 'Escape' && cerrar()}
       className="fixed inset-x-3 bottom-3 z-[90] flex h-[75dvh] max-h-[600px] flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0d0f14]/95 backdrop-blur-xl shadow-2xl sm:inset-x-auto sm:bottom-8 sm:right-8 sm:w-[400px]"
     >
       <header className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
@@ -108,7 +167,12 @@ export default function ChatAssistant() {
           <h2 className="font-black leading-tight">Santi</h2>
           <p className="text-xs text-gray-400">Asistente con IA. Puede equivocarse.</p>
         </div>
-        <button onClick={() => setIsOpen(false)} aria-label="Cerrar asistente de chat" className="cursor-pointer rounded-full p-2 text-gray-400 transition-colors hover:bg-white/10 hover:text-white">
+        {puedeConversar && !modoVoz && (
+          <button onClick={empezarVoz} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-gray-200 transition-colors hover:border-urban-blue hover:bg-urban-blue/20">
+            <AudioLines aria-hidden="true" className="h-4 w-4" /> Hablar
+          </button>
+        )}
+        <button onClick={cerrar} aria-label="Cerrar asistente de chat" className="cursor-pointer rounded-full p-2 text-gray-400 transition-colors hover:bg-white/10 hover:text-white">
           <X aria-hidden="true" className="h-5 w-5" />
         </button>
       </header>
@@ -120,18 +184,14 @@ export default function ChatAssistant() {
               {msg.text}
             </p>
             {msg.productos?.map((p) => <MiniProducto key={p.id} producto={p} onClick={alAbrirProducto} />)}
+            {msg.setup && <SetupArmado setup={msg.setup} alAbrirProducto={alAbrirProducto} alAgregar={cerrar} />}
+            {msg.opciones && i === messages.length - 1 && <Sugerencias textos={msg.opciones} alElegir={enviar} />}
             {msg.sinIA && <p className="px-1 text-xs text-gray-400">Respuesta automática, sin IA</p>}
           </div>
         ))}
 
         {messages.length === 1 && (
-          <div className="flex flex-col items-start gap-2">
-            {SUGERENCIAS.map((sugerencia) => (
-              <button key={sugerencia} onClick={() => enviar(sugerencia)} className="cursor-pointer rounded-full border border-urban-blue/50 px-4 py-2 text-left text-sm text-blue-300 transition-colors hover:bg-urban-blue hover:text-white">
-                {sugerencia}
-              </button>
-            ))}
-          </div>
+          <Sugerencias textos={SUGERENCIAS} alElegir={enviar} />
         )}
 
         {loading && (
@@ -146,6 +206,18 @@ export default function ChatAssistant() {
 
       {dictado.error && <p role="alert" className="px-5 pb-2 text-xs text-amber-300">{dictado.error}</p>}
 
+      {modoVoz && (
+        <div className="flex items-center gap-4 border-t border-white/10 px-5 py-4">
+          <button
+            onClick={tocarVoz}
+            aria-label={dictado.escuchando ? 'Dejar de escuchar' : 'Hablarle a Santi'}
+            className={`orbe size-14 shrink-0 cursor-pointer rounded-full ${dictado.escuchando ? 'orbe-escucha' : voz.hablando ? 'orbe-habla' : ''}`}
+          />
+          <p role="status" className="flex-1 text-sm font-bold text-gray-200">{estadoVoz}</p>
+          <button onClick={terminarVoz} className="cursor-pointer rounded-full border border-white/20 px-4 py-2 text-xs font-bold text-gray-200 transition-colors hover:border-white/60">Terminar</button>
+        </div>
+      )}
+
       <form onSubmit={(e) => { e.preventDefault(); enviar(input); }} className="flex gap-2 border-t border-white/10 p-4">
         <input
           ref={inputRef}
@@ -157,7 +229,7 @@ export default function ChatAssistant() {
           onChange={(e) => setInput(e.target.value)}
           className="h-12 min-w-0 flex-1 rounded-full border border-white/10 bg-black/40 px-5 text-base text-white outline-none transition-colors focus:border-urban-blue sm:text-sm"
         />
-        {dictado.disponible && (
+        {dictado.disponible && !modoVoz && (
           <button
             type="button"
             onClick={dictado.alternar}

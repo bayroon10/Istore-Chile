@@ -169,6 +169,25 @@
   100% { transform: rotateX(0deg);  opacity: 1; }
 }
 
+/* ── CONVERSACIÓN POR VOZ ──────────────────────────────────────────── */
+.orbe {
+  background:
+    radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.75), transparent 40%),
+    conic-gradient(from 0deg, #22d3ee, #3b82f6, #8b5cf6, #22d3ee);
+  box-shadow: 0 0 24px rgba(59, 130, 246, 0.45);
+}
+
+.orbe-escucha { animation: latir 1.4s ease-in-out infinite; }
+.orbe-habla { animation: latir 0.6s ease-in-out infinite, girar 3s linear infinite; }
+
+@keyframes latir {
+  50% { scale: 1.12; box-shadow: 0 0 40px rgba(34, 211, 238, 0.75); }
+}
+
+@keyframes girar {
+  to { rotate: 360deg; }
+}
+
 /* ── REDUCED MOTION OVERRIDE ──────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
