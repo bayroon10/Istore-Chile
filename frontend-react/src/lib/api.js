@@ -143,9 +143,10 @@ async function apiRequest(endpoint, options = {}) {
 const api = {
   get: (endpoint) => apiRequest(endpoint),
 
-  post: (endpoint, body) => apiRequest(endpoint, {
+  post: (endpoint, body, headers) => apiRequest(endpoint, {
     method: 'POST',
     body: JSON.stringify(body),
+    headers,
   }),
 
   put: (endpoint, body) => apiRequest(endpoint, {

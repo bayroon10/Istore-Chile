@@ -125,8 +125,8 @@ function ProductSkeleton() {
 
       {/* 💳 MODAL DE CHECKOUT (GLASSMORPHISM) */}
       {mostrarCheckout && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-xl bg-black/60 transition-all duration-300">
-          <div className="glass-dark w-full max-w-md p-8 rounded-[2.5rem] shadow-neon-glow border border-white/10 animate-in fade-in zoom-in duration-300">
+        <div className="fixed inset-0 z-[100] flex overflow-y-auto p-4 backdrop-blur-xl bg-black/60 transition-all duration-300">
+          <div className="glass-dark m-auto w-full max-w-md p-6 sm:p-8 rounded-[2.5rem] shadow-neon-glow border border-white/10 animate-in fade-in zoom-in duration-300">
             <div className="text-center mb-8">
               <h2 className="text-3xl font-black text-white mb-2 leading-tight">Checkout Seguro</h2>
               <p className="text-gray-400 text-sm">Completa tu orden con tecnología de encriptación Stripe.</p>
@@ -135,7 +135,11 @@ function ProductSkeleton() {
             <CargaDiferida alCerrar={() => setMostrarCheckout(false)}>
               <CheckoutPago
                 total={totalPrice}
-                cerrarModal={() => setMostrarCheckout(false)}
+                cerrarModal={() => {
+                  // Si el pedido alcanzó a crearse, el servidor ya vació la bolsa.
+                  refreshCart();
+                  setMostrarCheckout(false);
+                }}
                 onSuccess={() => {
                   refreshCart();
                   setMostrarCheckout(false);

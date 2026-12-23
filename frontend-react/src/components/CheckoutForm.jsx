@@ -2,6 +2,14 @@ import { useState } from 'react';
 import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import api from '../lib/api';
 import Swal from 'sweetalert2';
+import { formatearPrecio } from '../lib/formato';
+
+// Mismos costos que cobra el backend (OrderService::createOrderFromCart).
+const ENVIOS = [
+  { metodo: 'Starken', detalle: 'Envío a Domicilio', costo: 3990 },
+  { metodo: 'Chilexpress', detalle: 'Envío Express', costo: 4500 },
+  { metodo: 'Retiro', detalle: 'Retiro en Tienda', costo: 0 },
+];
 
 export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
   const stripe = useStripe();
@@ -21,6 +29,14 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
   const [shippingMethod, setShippingMethod] = useState('Starken');
 
   const [errors, setErrors] = useState({});
+
+  // El backend crea el pedido y vacía la bolsa antes del cobro. Una sola clave por
+  // checkout y guardar el pedido permiten reintentar el pago sin duplicarlo.
+  const [claveCheckout] = useState(() => crypto.randomUUID());
+  const [pedido, setPedido] = useState(null);
+
+  const costoEnvio = ENVIOS.find((envio) => envio.metodo === shippingMethod).costo;
+  const totalAPagar = pedido ? pedido.total : total + costoEnvio;
 
   const handleChange = (e) => {
     setDatos({ ...datos, [e.target.name]: e.target.value });
@@ -57,22 +73,23 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
     setCargando(true);
 
     try {
-      // 1. Crear Orden y obtener Client Secret de Stripe
-      const response = await api.post('/orders/checkout', {
-        shipping_name: datos.nombre,
-        shipping_email: datos.email,
-        shipping_street: datos.direccion,
-        shipping_city: datos.ciudad,
-        shipping_region: datos.region,
-        shipping_phone: datos.telefono,
-        shipping_method: shippingMethod
-      });
-
-      const { client_secret, data } = response.data;
-      const order_id = data?.id;
+      // 1. Crear el pedido, salvo que un intento anterior ya lo haya creado
+      let actual = pedido;
+      if (!actual) {
+        const { client_secret, data } = await api.post('/orders/checkout', {
+          shipping_name: datos.nombre,
+          shipping_street: datos.direccion,
+          shipping_city: datos.ciudad,
+          shipping_region: datos.region,
+          shipping_phone: datos.telefono,
+          shipping_method: shippingMethod
+        }, { 'Idempotency-Key': claveCheckout });
+        actual = { id: data.id, numero: data.order_number, total: Number(data.total), clientSecret: client_secret };
+        setPedido(actual);
+      }
 
       // 2. Confirmar pago con Stripe
-      const result = await stripe.confirmCardPayment(client_secret, {
+      const result = await stripe.confirmCardPayment(actual.clientSecret, {
         payment_method: {
           card: elements.getElement(CardElement),
           billing_details: {
@@ -82,30 +99,33 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
         },
       });
 
-      if (result.error) {
+      // Si un intento anterior sí se cobró, Stripe responde con error pero incluye el pago exitoso.
+      const pago = result.paymentIntent ?? result.error?.payment_intent;
+
+      if (pago?.status === 'succeeded') {
+        // Sigue en «Procesando» hasta salir de la página, para que no se pueda pagar de nuevo.
         Swal.fire({
-          title: 'Error en el pago',
-          text: result.error.message,
+          title: '¡Pago Exitoso!',
+          text: `Tu orden ${actual.numero} ha sido procesada con éxito. Redirigiendo a tu perfil...`,
+          icon: 'success',
+          timer: 2000,
+          showConfirmButton: false,
+          background: '#000',
+          color: '#fff'
+        }).then(() => {
+          onSuccess();
+          window.location.href = `/mi-cuenta?order_id=${actual.id}`;
+        });
+      } else {
+        Swal.fire({
+          title: 'Pago no completado',
+          text: `${result.error?.message ?? 'Stripe todavía no confirma el pago.'} Tu pedido sigue pendiente: puedes intentarlo otra vez.`,
           icon: 'error',
           background: '#000',
           color: '#fff',
           confirmButtonColor: '#0071e3'
         });
-      } else {
-        if (result.paymentIntent.status === 'succeeded') {
-          Swal.fire({
-            title: '¡Pago Exitoso!',
-            text: `Tu orden #${order_id} ha sido procesada con éxito. Redirigiendo a tu perfil...`,
-            icon: 'success',
-            timer: 2000,
-            showConfirmButton: false,
-            background: '#000',
-            color: '#fff'
-          }).then(() => {
-            onSuccess();
-            window.location.href = `/mi-cuenta?order_id=${order_id}`;
-          });
-        }
+        setCargando(false);
       }
     } catch (error) {
       Swal.fire({
@@ -116,7 +136,6 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
         color: '#fff',
         confirmButtonColor: '#0071e3'
       });
-    } finally {
       setCargando(false);
     }
   };
@@ -125,7 +144,7 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
     <form onSubmit={handleSubmit} className="space-y-6">
 
       {/* SECCIÓN DE DATOS (CON FLOATING LABELS TECH) */}
-      <div className="grid grid-cols-1 gap-4">
+      <fieldset disabled={Boolean(pedido)} className="grid grid-cols-1 gap-4 disabled:opacity-50">
         {[
           { label: 'Nombre Completo', name: 'nombre', type: 'text', placeholder: ' ' },
           { label: 'Correo Electrónico', name: 'email', type: 'email', placeholder: ' ' },
@@ -181,7 +200,7 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
           </label>
           <span className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">▼</span>
         </div>
-      </div>
+      </fieldset>
 
       {/* MÉTODO DE ENVÍO (SINCRONIZADO CON BACKEND) */}
       <div className="space-y-3">
@@ -189,12 +208,16 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
         <div className="relative group">
           <select
             value={shippingMethod}
+            disabled={Boolean(pedido)}
+            aria-label="Método de envío"
             onChange={(e) => setShippingMethod(e.target.value)}
-            className="w-full h-14 bg-carbon-grey/40 border border-white/5 rounded-[1.2rem] px-5 text-white text-sm outline-none focus:border-urban-blue/50 focus:shadow-neon-blue transition-all appearance-none cursor-pointer"
+            className="w-full h-14 bg-carbon-grey/40 border border-white/5 rounded-[1.2rem] px-5 text-white text-sm outline-none focus:border-urban-blue/50 focus:shadow-neon-blue transition-all appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <option value="Starken" className="bg-space-grey">Starken (Envío a Domicilio - $3.990)</option>
-            <option value="Chilexpress" className="bg-space-grey">Chilexpress (Envío Express - $4.500)</option>
-            <option value="Retiro" className="bg-space-grey">Retiro en Tienda (Gratis)</option>
+            {ENVIOS.map(({ metodo, detalle, costo }) => (
+              <option key={metodo} value={metodo} className="bg-space-grey">
+                {metodo} ({detalle} - {costo ? formatearPrecio(costo) : 'Gratis'})
+              </option>
+            ))}
           </select>
           <span className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">▼</span>
         </div>
@@ -218,6 +241,12 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
         </div>
       </div>
 
+      {pedido && !cargando && (
+        <p role="status" className="text-sm text-amber-300">
+          Tu pedido {pedido.numero} está creado y pendiente de pago. Revisa la tarjeta e intenta de nuevo.
+        </p>
+      )}
+
       <div className="flex gap-3 pt-4">
         <button
           type="button"
@@ -230,7 +259,7 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
           disabled={!stripe || cargando}
           className="flex-[2] py-4 rounded-2xl bg-urban-blue text-white font-black uppercase text-xs tracking-widest shadow-neon-blue hover:shadow-neon-glow transition-all disabled:opacity-50 disabled:grayscale"
         >
-          {cargando ? 'PROCESANDO...' : `CONFIRMAR — $${total.toLocaleString()}`}
+          {cargando ? 'PROCESANDO...' : pedido ? `REINTENTAR — ${formatearPrecio(totalAPagar)}` : `CONFIRMAR — ${formatearPrecio(totalAPagar)}`}
         </button>
       </div>
 
