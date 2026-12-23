@@ -48,7 +48,7 @@ export default function BotonAgregar({ producto, className = '' }) {
     <button
       onClick={() => visible === 'listo' && agregar()}
       disabled={visible === 'agotado' || visible === 'loading'}
-      className={`w-full py-4 rounded-2xl font-black uppercase text-xs tracking-widest transition-all duration-300 flex items-center justify-center gap-2 ${ESTILOS[visible]} ${className}`}
+      className={`w-full px-2 py-3 sm:py-4 rounded-2xl font-black uppercase text-[11px] sm:text-xs tracking-wide sm:tracking-widest transition-all duration-300 flex items-center justify-center gap-2 ${ESTILOS[visible]} ${className}`}
     >
       {visible === 'loading' && <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />}
       {TEXTOS[visible]}

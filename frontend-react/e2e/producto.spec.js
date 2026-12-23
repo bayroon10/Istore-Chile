@@ -7,7 +7,7 @@ const agregar = (page) => page.getByRole('button', { name: 'Añadir a la bolsa' 
 test('la tarjeta del catálogo abre la página del producto', async ({ page }) => {
   await simularApi(page)
   await page.goto('/')
-  await page.locator('[data-stagger]').nth(2).click()
+  await page.getByRole('link', { name: 'Producto 3', exact: true }).click()
 
   await expect(page).toHaveURL('/producto/producto-3')
   await expect(page.getByRole('heading', { level: 1, name: 'Producto 3' })).toBeInViewport()
@@ -18,7 +18,7 @@ test('la tarjeta del catálogo abre la página del producto', async ({ page }) =
 test('el botón de la tarjeta agrega a la bolsa sin salir del catálogo', async ({ page }) => {
   const registro = await simularApi(page)
   await page.goto('/')
-  await page.locator('[data-stagger]').first().getByRole('button').click()
+  await page.locator('[data-stagger]').filter({ has: page.getByRole('link', { name: 'Producto 1', exact: true }) }).getByRole('button').click()
 
   await expect(bolsa(page)).toBeInViewport()
   await expect(bolsa(page)).toContainText('(1)')
@@ -35,7 +35,7 @@ test('muestra precio, precio anterior y stock, y agrega a la bolsa', async ({ pa
   await expect(page.getByText('$1.999.990')).toBeVisible()
   await expect(page.getByText('-25%')).toBeVisible()
   await expect(page.getByText('Quedan 3 unidades')).toBeVisible()
-  await expect(page.getByRole('img', { name: 'Producto 9 (sin foto)' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Producto 9 (ilustración)' })).toBeVisible()
 
   await agregar(page).click()
   await expect(bolsa(page)).toBeInViewport()
@@ -61,6 +61,17 @@ test('un producto inexistente o desactivado muestra un aviso y lleva al catálog
 
   await page.getByRole('link', { name: 'Ver el catálogo' }).click()
   await expect(page.getByPlaceholder('Busca tu equipamiento...')).toBeInViewport()
+})
+
+test('un producto de la copia se ve aunque el servidor no responda, sin afirmar su stock', async ({ page }) => {
+  await simularApi(page)
+  await page.route('**/api/products/sony-wh-1000xm5-sony1', (route) => route.fulfill({ status: 503, json: {} }))
+  await page.goto('/producto/sony-wh-1000xm5-sony1')
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Sony WH-1000XM5' })).toBeVisible()
+  await expect(page.getByText('El servidor está despertando')).toBeVisible()
+  await expect(page.getByText('Confirmando el stock…')).toBeVisible()
+  await expect(page.getByText(/En stock/)).toHaveCount(0)
 })
 
 test('muestra la carga y permite reintentar si la conexión falla', async ({ page }) => {

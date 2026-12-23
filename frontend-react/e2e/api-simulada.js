@@ -23,10 +23,10 @@ const carrito = (items) => ({
 
 /**
  * API simulada: las pruebas no dependen del backend ni de internet.
- * `productos` reemplaza o agrega fichas por slug. Devuelve lo que la página pidió:
+ * `productos` reemplaza o agrega fichas por slug; `santi` responde el chat a partir de lo que recibe. Devuelve lo que la página pidió:
  * `agregados` (POST a la bolsa) y `externas` (direcciones de otros sitios, siempre bloqueadas).
  */
-export async function simularApi(page, { productos = {} } = {}) {
+export async function simularApi(page, { productos = {}, santi } = {}) {
   const registro = { agregados: [], externas: [] }
   const items = []
 
@@ -42,7 +42,7 @@ export async function simularApi(page, { productos = {} } = {}) {
     if (!url.pathname.startsWith('/api/')) return route.continue()
 
     if (url.pathname === '/api/categories') {
-      return route.fulfill({ json: { data: [{ id: 1, name: 'Audio', slug: 'audio' }] } })
+      return route.fulfill({ json: { data: [{ id: 1, name: 'Audio', slug: 'audio', products_count: 24 }, { id: 2, name: 'Cables', slug: 'cables', products_count: 0 }] } })
     }
     if (url.pathname === '/api/products') {
       // La demora reproduce el caso real: el catálogo llega después del primer render.
@@ -70,6 +70,9 @@ export async function simularApi(page, { productos = {} } = {}) {
       registro.agregados.push(id)
       items.push({ id, product_id: id, quantity, subtotal: p.price * quantity, product_name: p.name, product_image: null, product: { category: 'Audio' } })
       return route.fulfill({ status: 201, json: carrito(items) })
+    }
+    if (url.pathname === '/api/chatbot' && santi) {
+      return route.fulfill(await santi(peticion.postDataJSON()))
     }
     if (url.pathname === '/api/cart') {
       return route.fulfill({ json: carrito(items) })

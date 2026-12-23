@@ -42,7 +42,7 @@ const NAVEGADOR = [
 
 const SERVICIOS = [
   ['Stripe', 'Procesa los pagos de prueba. Se carga solo al abrir el pago y puede usar sus propias cookies. Recibe los datos de la tarjeta directamente, además de tu nombre, tu correo, el monto y el número de pedido. La tienda no ve ni guarda el número de la tarjeta.'],
-  ['Google Gemini', 'Genera las respuestas del chat. Recibe el mensaje que escribes y los datos del catálogo que necesita para responder. La tienda no le agrega tu nombre ni tu correo, así que evita escribirlos en el chat.'],
+  ['Google Gemini', 'Genera las respuestas del chat. Recibe el mensaje que escribes, los mensajes anteriores de la misma conversación y los datos del catálogo que necesita para responder. La tienda no le agrega tu nombre ni tu correo, así que evita escribirlos en el chat.'],
   ['Google Fonts', 'Entrega las tipografías. Tu navegador las pide directamente a Google, que por eso recibe tu dirección IP.'],
   ['Cloudinary', 'Aloja las fotos que se suben para los productos. Al mostrar una, tu navegador la pide directamente a Cloudinary, que recibe tu dirección IP.'],
   ['Vercel, Render y Neon', 'Vercel publica el sitio, Render ejecuta el servidor y Neon aloja la base de datos. La información de la tienda pasa por ellos.'],

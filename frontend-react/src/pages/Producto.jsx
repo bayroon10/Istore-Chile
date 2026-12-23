@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../lib/api';
+import { productoDeCopia } from '../lib/catalogo';
 import { formatearPrecio } from '../lib/formato';
 import useTituloPagina from '../hooks/useTituloPagina';
+import AvisoServidor from '../components/AvisoServidor';
 import BotonAgregar from '../components/BotonAgregar';
 import Footer from '../components/Footer';
 import ProductoImagen from '../components/ProductoImagen';
@@ -49,7 +51,7 @@ function Aviso({ titulo, texto, children }) {
   );
 }
 
-function Ficha({ producto }) {
+function Ficha({ producto, porConfirmar = false }) {
   useTituloPagina(producto.name);
   const { name, description, price, compare_price: precioAnterior, stock, category } = producto;
   const descuento = precioAnterior > price ? Math.round((1 - price / precioAnterior) * 100) : 0;
@@ -62,7 +64,6 @@ function Ficha({ producto }) {
           nombre={name}
           categoria={category?.name}
           className="max-h-full max-w-full object-contain"
-          iconClassName="w-28 h-28 md:w-48 md:h-48 opacity-80"
         />
       </div>
 
@@ -89,7 +90,9 @@ function Ficha({ producto }) {
           )}
         </div>
 
-        <Stock cantidad={stock} />
+        {porConfirmar
+          ? <p className="text-gray-400 font-bold text-sm">Confirmando el stock…</p>
+          : <Stock cantidad={stock} />}
 
         <p className="text-gray-300 leading-relaxed whitespace-pre-line">
           {description?.trim() || 'Este producto todavía no tiene descripción.'}
@@ -126,6 +129,22 @@ function CargarProducto({ slug }) {
     setResultado({ estado: 'cargando' });
     setIntento((n) => n + 1);
   };
+
+  // Mientras el servidor responde o si falla, la copia del catálogo permite ver el producto igual.
+  const copia = productoDeCopia(slug);
+  if (copia && (resultado.estado === 'cargando' || resultado.estado === 'error')) {
+    return (
+      <>
+        {resultado.estado === 'error' && (
+          <div className="mb-6 space-y-3">
+            <AvisoServidor />
+            <button onClick={reintentar} className="text-sm font-bold text-blue-400 hover:text-white cursor-pointer">Reintentar ahora</button>
+          </div>
+        )}
+        <Ficha producto={copia} porConfirmar />
+      </>
+    );
+  }
 
   switch (resultado.estado) {
     case 'cargando':
