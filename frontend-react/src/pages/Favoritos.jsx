@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { Heart } from 'lucide-react';
 import AvisoServidor from '../components/AvisoServidor';
+import Encabezado from '../components/Encabezado';
 import Footer from '../components/Footer';
+import Paradero from '../components/Paradero';
 import TarjetaProducto from '../components/TarjetaProducto';
 import useCatalogo from '../hooks/useCatalogo';
 import { useFavoritos } from '../hooks/useLista';
@@ -15,25 +16,22 @@ export default function Favoritos() {
 
   return (
     <>
-      <div className="mx-auto min-h-[70vh] max-w-7xl px-4 pt-6 sm:px-6 lg:px-10">
-        <h1 className="text-4xl font-black tracking-tighter sm:text-5xl">Favoritos</h1>
-        <p className="mb-8 mt-2 text-gray-400">Se guardan en este navegador, sin necesidad de una cuenta.</p>
-        {fallo && <AvisoServidor className="mb-6" />}
-
-        {guardados.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+      {guardados.length > 0 ? (
+        <>
+          <Encabezado titulo="Favoritos"><p>Se guardan en este navegador, sin necesidad de una cuenta.</p></Encabezado>
+          {fallo && <AvisoServidor />}
+          <h2 className="sr-only">Productos guardados</h2>
+          <div className="grid min-h-[40vh] grid-cols-2 bg-asfalto-2 lg:grid-cols-3 xl:grid-cols-4">
             {guardados.map((p, i) => <TarjetaProducto key={p.slug} producto={p} orden={i} />)}
           </div>
-        ) : (
-          <div className="rounded-3xl border border-dashed border-white/15 px-6 py-20 text-center">
-            <Heart aria-hidden="true" className="mx-auto mb-4 h-10 w-10 text-rose-400" />
-            <p className="mb-6 text-lg text-gray-300">Toca el corazón de un producto para encontrarlo aquí después.</p>
-            <Link to="/#catalogo" className="inline-block rounded-2xl bg-white px-6 py-4 text-sm font-black text-black transition-colors hover:bg-blue-500 hover:text-white">
-              Buscar productos
-            </Link>
-          </div>
-        )}
-      </div>
+        </>
+      ) : (
+        <Paradero>
+          <h1 className="letrero text-6xl sm:text-7xl">Favoritos</h1>
+          <p className="mt-4 text-xl font-medium leading-snug">Toca el corazón de un producto para encontrarlo aquí después. Santi te los cuida.</p>
+          <Link to="/#catalogo" className="boton boton-negro mt-6">Buscar productos</Link>
+        </Paradero>
+      )}
       <Footer />
     </>
   );

@@ -14,8 +14,8 @@ export default class CargaDiferida extends Component {
   render() {
     if (!this.state.fallo) {
       const cargando = (
-        <div role="status" className="flex flex-col items-center justify-center gap-4 py-20 text-gray-400 text-sm font-bold">
-          <div className="w-10 h-10 border-4 border-urban-blue border-t-transparent rounded-full animate-spin" />
+        <div role="status" className="flex flex-col items-center justify-center gap-4 py-24 font-bold">
+          <span className="size-10 animate-spin rounded-full border-4 border-current border-t-transparent" />
           Cargando...
         </div>
       );
@@ -23,23 +23,11 @@ export default class CargaDiferida extends Component {
     }
 
     return (
-      <div role="alert" className="text-center py-16 px-6 space-y-6">
-        <p className="text-gray-300 font-medium">No pudimos cargar esta sección.</p>
+      <div role="alert" className="space-y-6 px-6 py-20 text-center">
+        <p className="text-lg font-semibold">No pudimos cargar esta sección.</p>
         <div className="flex flex-wrap justify-center gap-3">
-          <button
-            onClick={() => window.location.reload()}
-            className="px-6 py-3 rounded-2xl bg-white text-black font-black text-sm hover:bg-blue-500 hover:text-white transition-all cursor-pointer"
-          >
-            Recargar la página
-          </button>
-          {this.props.alCerrar && (
-            <button
-              onClick={this.props.alCerrar}
-              className="px-6 py-3 rounded-2xl bg-white/10 text-white font-black text-sm hover:bg-white/15 transition-all cursor-pointer"
-            >
-              Volver a la tienda
-            </button>
-          )}
+          <button onClick={() => window.location.reload()} className="boton boton-negro">Recargar la página</button>
+          {this.props.alCerrar && <button onClick={this.props.alCerrar} className="boton boton-linea">Volver a la tienda</button>}
         </div>
       </div>
     );

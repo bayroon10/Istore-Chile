@@ -6,12 +6,11 @@ import Tienda from './pages/Tienda'
 import Producto from './pages/Producto'
 import MiCuenta from './pages/MiCuenta'
 import BarraComparar from './components/BarraComparar'
-import ChatAssistant from './components/ChatAssistant'
 import CartDrawer from './components/CartDrawer'
 import CargaDiferida from './components/CargaDiferida'
 import DesplazarAlNavegar from './components/DesplazarAlNavegar'
-import Fondo from './components/Fondo'
 import Navbar from './components/Navbar'
+import Lanzador from './components/santi/Lanzador'
 
 // Páginas que la mayoría de las visitas no abre: se descargan solo al entrar en ellas.
 const Favoritos = lazy(() => import('./pages/Favoritos'))
@@ -19,6 +18,8 @@ const Comparar = lazy(() => import('./pages/Comparar'))
 const Privacidad = lazy(() => import('./pages/Privacidad'))
 const Creditos = lazy(() => import('./pages/Creditos'))
 const Proyecto = lazy(() => import('./pages/Proyecto'))
+const Santi = lazy(() => import('./pages/Santi'))
+const NoEncontrada = lazy(() => import('./pages/NoEncontrada'))
 const Login = lazy(() => import('./pages/login'))
 const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -33,11 +34,9 @@ function RutaProtegida({ children }) {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-screen text-white text-lg">
-        <div className="animate-pulse flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-urban-blue border-t-transparent rounded-full animate-spin"></div>
-          <span>Identificando sesión...</span>
-        </div>
+      <div role="status" className="flex min-h-[70vh] flex-col items-center justify-center gap-4 text-lg font-bold">
+        <span className="size-12 animate-spin rounded-full border-4 border-current border-t-transparent" />
+        Identificando sesión...
       </div>
     );
   }
@@ -54,13 +53,10 @@ export default function App() {
   return (
     <Router>
       <DesplazarAlNavegar />
-      <div className="relative isolate min-h-screen text-white">
-        <Fondo />
-
-        {/* ✨ NAVEGACIÓN FLOTANTE */}
+      <div className="min-h-screen">
         <Navbar />
 
-        <main className="pt-24 pb-12 transition-all duration-500">
+        <main className="pt-(--barra)">
           <Routes>
             {/* RUTAS PÚBLICAS */}
             <Route path="/" element={<Tienda />} />
@@ -75,6 +71,7 @@ export default function App() {
               <Route path="/privacidad" element={<Privacidad />} />
               <Route path="/creditos" element={<Creditos />} />
               <Route path="/proyecto" element={<Proyecto />} />
+              <Route path="/santi" element={<Santi />} />
               <Route path="/admin/login" element={<Login />} />
 
               {/* RUTAS PRIVADAS (ADMIN) */}
@@ -87,17 +84,17 @@ export default function App() {
                 <Route path="inventario" element={<Inventario />} />
                 <Route path="pedidos" element={<Pedidos />} />
               </Route>
+
+              <Route path="*" element={<NoEncontrada />} />
             </Route>
           </Routes>
         </main>
 
         <BarraComparar />
 
-        {/* 🛒 BOLSA DE COMPRAS (GLOBAL) */}
         <CartDrawer />
 
-        {/* 🤖 ASISTENTE VIRTUAL (GLOBAL) */}
-        <ChatAssistant />
+        <Lanzador />
       </div>
     </Router>
   )

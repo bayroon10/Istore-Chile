@@ -42,24 +42,33 @@ test('todo el catálogo tiene su imagen', async ({ page, request }) => {
   }))
 })
 
-test('el video de la portada se puede pausar', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+test('sin tarjeta gráfica, la portada muestra igual los productos y lleva a cada parte', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (tipo, ...resto) { return tipo === 'webgl2' ? null : original.call(this, tipo, ...resto) }
+  })
   await simularApi(page)
   await page.goto('/')
-  const video = page.locator('video')
-  await expect.poll(() => video.evaluate((v) => !v.paused && v.currentTime > 0), { timeout: 20_000 }).toBe(true)
-  await page.getByRole('button', { name: 'Pausar el video de fondo' }).click()
-  expect(await video.evaluate((v) => v.paused)).toBe(true)
-  await expect(page.getByRole('button', { name: 'Reproducir el video de fondo' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tecnología con calle' })).toBeVisible()
+
+  // Quedan las fotos fijas, una debajo de la otra.
+  await expect(page.locator('.portada-viva')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Súbete' }).click()
+  await expect(page.getByRole('heading', { name: 'Toma asiento' })).toBeInViewport()
+  await expect(page.locator('#adentro').getByRole('link')).toHaveCount(4)
+
+  await page.getByRole('button', { name: /Toca el timbre/ }).click()
+  await expect(page.locator('#catalogo')).toBeInViewport()
 })
 
-test('con movimiento reducido no se descarga el video', async ({ page }) => {
+test('con movimiento reducido, la portada es fija y no descarga su animación', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await simularApi(page)
-  const videos = []
-  page.on('request', (r) => r.url().endsWith('.mp4') && videos.push(r.url()))
+  const animacion = []
+  page.on('request', (r) => /viaje-.*\.js/.test(r.url()) && animacion.push(r.url()))
   await page.goto('/', { waitUntil: 'load' })
   await page.waitForTimeout(800)
-  expect(videos).toEqual([])
-  await expect(page.locator('video')).toHaveCount(0)
+  expect(animacion).toEqual([])
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.locator('#adentro').getByRole('link')).toHaveCount(4)
 })

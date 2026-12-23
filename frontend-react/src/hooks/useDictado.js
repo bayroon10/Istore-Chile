@@ -11,8 +11,11 @@ const ERRORES = {
   'language-not-supported': SIN_SERVICIO,
 };
 
-/** Dictado por voz del navegador. `disponible` es falso donde no existe. */
-export default function useDictado(alEscuchar) {
+/**
+ * Dictado por voz del navegador. `disponible` es falso donde no existe y `alFallar` avisa
+ * cuando no tiene sentido volver a intentarlo.
+ */
+export default function useDictado(alEscuchar, alFallar) {
   const [escuchando, setEscuchando] = useState(false);
   const [error, setError] = useState('');
   const actual = useRef(null);
@@ -29,6 +32,7 @@ export default function useDictado(alEscuchar) {
     reconocimiento.onerror = ({ error: motivo }) => {
       if (motivo === 'aborted') return;
       setError(ERRORES[motivo] ?? 'No pude escucharte. Inténtalo de nuevo.');
+      if (motivo in ERRORES) alFallar?.();
     };
     reconocimiento.onend = () => actual.current === reconocimiento && setEscuchando(false);
     actual.current = reconocimiento;

@@ -1,138 +1,28 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import api from '../lib/api';
-import { productoDeCopia, productosParecidos } from '../lib/catalogo';
-import { formatearPrecio } from '../lib/formato';
-import { fotoReferencial, tieneFotoPropia } from '../lib/fotos';
-import { abrirSanti } from '../lib/santi';
-import useTituloPagina from '../hooks/useTituloPagina';
 import AvisoServidor from '../components/AvisoServidor';
-import BotonAgregar from '../components/BotonAgregar';
-import BotonesLista from '../components/BotonesLista';
-import MiniProducto from '../components/MiniProducto';
 import Footer from '../components/Footer';
-import ProductoImagen from '../components/ProductoImagen';
-
-const POCAS_UNIDADES = 5;
-
-function Stock({ cantidad }) {
-  if (cantidad <= 0) {
-    return <p className="text-red-400 font-bold text-sm">Agotado</p>;
-  }
-  if (cantidad <= POCAS_UNIDADES) {
-    return (
-      <p className="text-amber-400 font-bold text-sm">
-        {cantidad === 1 ? 'Queda 1 unidad' : `Quedan ${cantidad} unidades`}
-      </p>
-    );
-  }
-  return <p className="text-emerald-400 font-bold text-sm">En stock: {cantidad} unidades</p>;
-}
+import SeFue from '../components/SeFue';
+import Ficha from '../components/producto/Ficha';
+import api from '../lib/api';
+import { productoDeCopia } from '../lib/catalogo';
 
 function Esqueleto() {
   return (
-    <div role="status" aria-label="Cargando producto" className="grid md:grid-cols-2 gap-8 lg:gap-16 animate-pulse">
-      <div className="aspect-[4/3] w-full rounded-[2.5rem] bg-white/5" />
-      <div className="space-y-6 md:py-8">
-        <div className="h-6 w-24 rounded-full bg-white/10" />
-        <div className="h-12 w-4/5 rounded-2xl bg-white/10" />
-        <div className="h-10 w-1/2 rounded-2xl bg-white/10" />
-        <div className="h-24 w-full rounded-2xl bg-white/5" />
-        <div className="h-14 w-full rounded-2xl bg-white/10" />
+    <div role="status" aria-label="Cargando producto" className="muro [--corte:0.752] [--muro:#17756f] [--vereda:#a3978a]">
+      <div className="muro-foto" />
+      <div className="flex flex-col justify-center px-3 pb-8 max-md:-mt-14 md:px-6 md:py-10 lg:px-12 xl:px-20">
+        <div className="afiche w-full max-w-[37rem]">
+          <div className="space-y-5 p-8 motion-safe:animate-pulse">
+            <div className="h-6 w-28 bg-cemento-2" />
+            <div className="h-14 w-4/5 bg-cemento-2" />
+            <div className="h-20 bg-cemento" />
+            <div className="h-14 w-1/2 bg-cemento-2" />
+            <div className="h-14 bg-cemento-2" />
+          </div>
+        </div>
       </div>
     </div>
-  );
-}
-
-function Aviso({ titulo, texto, children }) {
-  useTituloPagina(titulo);
-  return (
-    <div className="glass-dark rounded-[2.5rem] text-center px-6 py-20 space-y-6">
-      <h1 className="text-3xl md:text-4xl font-black tracking-tighter">{titulo}</h1>
-      <p className="text-gray-400 max-w-md mx-auto">{texto}</p>
-      {children}
-    </div>
-  );
-}
-
-function Ficha({ producto, porConfirmar = false }) {
-  useTituloPagina(producto.name);
-  const { name, description, price, compare_price: precioAnterior, stock, category } = producto;
-  const descuento = precioAnterior > price ? Math.round((1 - price / precioAnterior) * 100) : 0;
-
-  const parecidos = productosParecidos(producto);
-  const referencial = !tieneFotoPropia(producto.primary_image_url) && fotoReferencial(name);
-
-  return (
-    <>
-    <article className="grid md:grid-cols-2 gap-8 lg:gap-16 items-center">
-      <div className="glass-dark relative rounded-[2.5rem] aspect-[4/3] w-full p-8 md:p-10 flex items-center justify-center overflow-hidden">
-        <ProductoImagen
-          src={producto.primary_image_url}
-          nombre={name}
-          categoria={category?.name}
-          tamano="(min-width: 768px) 560px, 100vw"
-          prioridad
-          className="max-h-full max-w-full object-contain"
-        />
-        <BotonesLista producto={producto} className="absolute right-5 top-5" />
-        {referencial && (
-          <Link to="/creditos" className="absolute bottom-4 left-4 rounded-full bg-black/70 px-3 py-1.5 text-xs font-bold text-gray-200 transition-colors hover:text-white">
-            Imagen referencial hecha con IA
-          </Link>
-        )}
-      </div>
-
-      <div className="space-y-6">
-        {category?.name && (
-          <span className="inline-block text-[10px] font-black tracking-[0.25em] text-blue-400 px-3 py-1 rounded-full glass uppercase">
-            {category.name}
-          </span>
-        )}
-        <h1 className="text-4xl lg:text-5xl font-black tracking-tighter leading-tight break-words">{name}</h1>
-
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <span className="text-3xl font-black tracking-tighter">{formatearPrecio(price)}</span>
-          {descuento > 0 && (
-            <>
-              <s className="text-lg text-gray-400">
-                <span className="sr-only">Precio anterior: </span>
-                {formatearPrecio(precioAnterior)}
-              </s>
-              <span className="text-xs font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded-full px-3 py-1">
-                -{descuento}%
-              </span>
-            </>
-          )}
-        </div>
-
-        {porConfirmar
-          ? <p className="text-gray-400 font-bold text-sm">Confirmando el stock…</p>
-          : <Stock cantidad={stock} />}
-
-        <p className="text-gray-300 leading-relaxed whitespace-pre-line">
-          {description?.trim() || 'Este producto todavía no tiene descripción.'}
-        </p>
-
-        <BotonAgregar producto={producto} className="max-w-md" />
-        <button
-          onClick={() => abrirSanti(`Cuéntame del ${name}`)}
-          className="cursor-pointer text-sm font-bold text-blue-400 transition-colors hover:text-white"
-        >
-          ¿Dudas? Pregúntale a Santi →
-        </button>
-      </div>
-    </article>
-
-    {parecidos.length > 0 && (
-      <section className="mt-16">
-        <h2 className="mb-5 text-2xl font-black tracking-tight">También te puede interesar</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {parecidos.map((p) => <MiniProducto key={p.id} producto={p} />)}
-        </div>
-      </section>
-    )}
-    </>
   );
 }
 
@@ -168,9 +58,9 @@ function CargarProducto({ slug }) {
     return (
       <>
         {resultado.estado === 'error' && (
-          <div className="mb-6 space-y-3">
-            <AvisoServidor />
-            <button onClick={reintentar} className="text-sm font-bold text-blue-400 hover:text-white cursor-pointer">Reintentar ahora</button>
+          <div className="flex flex-wrap items-center bg-cal">
+            <AvisoServidor className="flex-1 basis-72" />
+            <button onClick={reintentar} className="min-h-11 cursor-pointer px-4 font-bold underline decoration-micro decoration-[3px] underline-offset-4">Reintentar ahora</button>
           </div>
         )}
         <Ficha producto={copia} porConfirmar />
@@ -183,19 +73,15 @@ function CargarProducto({ slug }) {
       return <Esqueleto />;
     case 'inexistente':
       return (
-        <Aviso titulo="Producto no encontrado" texto="Puede que ya no esté a la venta o que el enlace tenga un error.">
-          <Link to="/#catalogo" className="inline-block px-8 py-4 rounded-2xl bg-white text-black font-black text-sm hover:bg-blue-500 hover:text-white transition-all">
-            Ver el catálogo
-          </Link>
-        </Aviso>
+        <SeFue titulo="Producto no encontrado" texto="Se te pasó la micro: puede que ya no esté a la venta o que el enlace tenga un error.">
+          <Link to="/#catalogo" className="boton boton-micro">Ver el catálogo</Link>
+        </SeFue>
       );
     case 'error':
       return (
-        <Aviso titulo="No pudimos cargar el producto" texto="Hubo un problema de conexión con la tienda. Inténtalo de nuevo en unos segundos.">
-          <button onClick={reintentar} className="px-8 py-4 rounded-2xl bg-white text-black font-black text-sm hover:bg-blue-500 hover:text-white transition-all cursor-pointer">
-            Reintentar
-          </button>
-        </Aviso>
+        <SeFue titulo="No pudimos cargar el producto" texto="Hubo un problema de conexión con la tienda. Inténtalo de nuevo en unos segundos.">
+          <button onClick={reintentar} className="boton boton-micro">Reintentar</button>
+        </SeFue>
       );
     default:
       return <Ficha producto={resultado.producto} />;
@@ -207,13 +93,8 @@ export default function Producto() {
 
   return (
     <>
-      <div className="max-w-7xl mx-auto px-6 lg:px-10 pt-4 md:pt-8 min-h-[70vh]">
-        <Link to="/#catalogo" className="inline-block mb-8 text-sm font-bold text-gray-400 hover:text-white transition-colors">
-          ← Volver al catálogo
-        </Link>
-        {/* key: al cambiar de producto se parte de cero, sin mostrar el anterior. */}
-        <CargarProducto key={slug} slug={slug} />
-      </div>
+      {/* key: al cambiar de producto se parte de cero, sin mostrar el anterior. */}
+      <CargarProducto key={slug} slug={slug} />
       <Footer />
     </>
   );

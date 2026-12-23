@@ -10,12 +10,12 @@ export default function BarraComparar() {
   if (slugs.length === 0 || !PAGINAS_CON_PRODUCTOS.test(pathname)) return null;
 
   return (
-    <div role="region" aria-label="Productos para comparar" className="fixed bottom-4 left-4 right-20 z-[80] flex items-center gap-3 rounded-2xl border border-white/15 bg-[#0d0f14]/95 p-3 pl-4 shadow-2xl backdrop-blur sm:left-1/2 sm:right-auto sm:-translate-x-1/2">
-      <p className="flex-1 text-sm font-bold sm:pr-6">{slugs.length} de {MAXIMO_COMPARAR}</p>
-      <button onClick={vaciar} className="cursor-pointer px-2 py-2 text-sm font-bold text-gray-400 hover:text-white">Vaciar</button>
+    <div role="region" aria-label="Productos para comparar" className="sobre-oscuro fixed bottom-[calc(1rem+var(--bajo,0px))] left-4 right-24 z-[80] flex items-center gap-2 rounded-[10px] bg-asfalto p-2 pl-4 text-cal shadow-xl sm:left-1/2 sm:right-auto sm:-translate-x-1/2">
+      <p className="flex-1 font-bold sm:pr-4">{slugs.length} de {MAXIMO_COMPARAR}</p>
+      <button onClick={vaciar} className="min-h-11 cursor-pointer px-3 text-[0.9375rem] font-semibold underline-offset-4 hover:underline">Vaciar</button>
       {slugs.length > 1
-        ? <Link to={`/comparar?p=${slugs.join(',')}`} className="rounded-xl bg-urban-blue px-4 py-2 text-sm font-black hover:bg-blue-500">Comparar</Link>
-        : <span className="px-2 text-sm text-gray-400">Elige otro</span>}
+        ? <Link to={`/comparar?p=${slugs.join(',')}`} className="boton boton-micro">Comparar</Link>
+        : <span className="px-3 text-[0.9375rem] font-medium">Elige otro</span>}
     </div>
   );
 }

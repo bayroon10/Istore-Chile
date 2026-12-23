@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { buscarEnFrase, filtrarCopia } from '../lib/catalogo';
 import { abrirSanti } from '../lib/santi';
 import MiniProducto from './MiniProducto';
@@ -75,11 +75,11 @@ export default function Buscador({ abierto, alCerrar, alAbrir }) {
       aria-label="Buscar en la tienda"
       onClose={cerrar}
       onClick={(evento) => evento.target === dialogo.current && cerrar()}
-      className="m-auto mt-[12dvh] w-[calc(100%-2rem)] max-w-xl rounded-3xl border border-white/15 bg-[#0d0f14] p-0 text-white shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      className="m-auto mt-[10dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-[10px] bg-cemento p-0 text-asfalto backdrop:bg-asfalto/75"
     >
       <form onSubmit={elegir}>
-        <label className="flex items-center gap-3 border-b border-white/10 px-5">
-          <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-gray-400" />
+        <label className="flex items-center gap-3 bg-micro px-5">
+          <Search aria-hidden="true" className="size-6 shrink-0" strokeWidth={2.5} />
           <input
             type="text"
             aria-label="Buscar en toda la tienda"
@@ -87,23 +87,23 @@ export default function Buscador({ abierto, alCerrar, alAbrir }) {
             value={texto}
             onChange={(evento) => { setTexto(evento.target.value); setActivo(0); }}
             onKeyDown={mover}
-            className="h-16 w-full bg-transparent text-base outline-none placeholder:text-gray-500"
+            className="h-18 w-full bg-transparent text-xl font-semibold outline-none placeholder:text-asfalto/70"
           />
         </label>
       </form>
 
       <div className="space-y-2 p-3">
-        {!consulta && <p className="px-3 py-6 text-center text-sm text-gray-400">Prueba con «teclado», «Sony» o «monitor hasta 700 mil».</p>}
+        {!consulta && <p className="px-3 py-8 text-center font-medium text-humo">Prueba con «teclado», «Sony» o «monitor hasta 700 mil».</p>}
         {resultados.map((p, i) => (
-          <MiniProducto key={p.id} producto={p} onClick={cerrar} className={i === activo ? 'border-urban-blue bg-urban-blue/15' : ''} />
+          <MiniProducto key={p.id} producto={p} onClick={cerrar} className={i === activo ? 'shadow-[inset_0_0_0_3px_var(--color-asfalto)]!' : ''} />
         ))}
         {consulta && (
           <button
             type="button"
             onClick={preguntar}
-            className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-4 text-left text-sm font-bold transition-colors hover:border-urban-blue ${activo === resultados.length ? 'border-urban-blue bg-urban-blue/15' : 'border-white/10'}`}
+            className={`flex w-full cursor-pointer items-center gap-3 rounded-chapa bg-turquesa p-2.5 text-left font-bold text-cal ${activo === resultados.length ? 'shadow-[inset_0_0_0_3px_var(--color-asfalto)]' : ''}`}
           >
-            <Bot aria-hidden="true" className="h-5 w-5 shrink-0 text-blue-400" />
+            <img src="/calle/santi-atento-192.webp" alt="" className="size-12 shrink-0 rounded-full object-cover" />
             <span className="min-w-0 truncate">Preguntarle a Santi: «{consulta}»</span>
           </button>
         )}

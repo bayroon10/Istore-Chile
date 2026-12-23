@@ -1,0 +1,100 @@
+import { useState } from 'react';
+
+// Describe lo que hace el código. Si cambia un recorrido, hay que actualizarlo aquí.
+const RECORRIDOS = [
+  {
+    nombre: 'Le preguntas a Santi',
+    color: 'bg-turquesa text-cal -rotate-1',
+    pasos: [
+      ['Tu navegador', 'Los saludos, las cuentas y los setups con presupuesto se resuelven aquí mismo, sin gastar IA. El setup prueba las combinaciones del catálogo y elige la que mejor aprovecha tu dinero.', 'lib/santi/charla.js'],
+      ['Laravel', 'Recibe el resto de las preguntas, revisa el mensaje, la foto y la conversación, y limita cuántas acepta por minuto.', 'ChatbotController.php'],
+      ['Gemini', 'Decide qué herramienta usar: buscar productos, consultar stock o preparar una propuesta. Los precios y el stock salen de la base de datos.', 'SantiAgentService.php'],
+      ['Tu pantalla', 'La respuesta llega por partes y se lee mientras la IA la escribe, junto a los productos que consultó.', 'lib/santi/conexion.js'],
+      ['Respaldo', 'Si la IA no responde, Santi contesta con las fichas de la tienda, su glosario y Wikipedia. Y avisa que lo hizo sin ella.', 'lib/santi/local.js'],
+    ],
+  },
+  {
+    nombre: 'Pagas un pedido',
+    color: 'bg-micro text-asfalto rotate-1',
+    pasos: [
+      ['Laravel', 'Usa los precios de la base de datos, no los del navegador. Reserva el stock en una transacción y, si aprietas dos veces, crea un solo pedido.', 'OrderService.php'],
+      ['Stripe', 'Procesa la tarjeta en modo de prueba. La tienda nunca ve el número.', 'CheckoutPago.jsx'],
+      ['Confirmación', 'Stripe avisa que se pagó. Se comprueban la firma, el monto y la moneda antes de marcar el pedido, y cada aviso se procesa una vez.', 'StripeService.php'],
+      ['n8n', 'Recibe un aviso firmado, sin datos personales, y escribe el mensaje para el equipo. Es opcional: si falla, la venta sigue igual.', 'AutomatizacionService.php'],
+    ],
+  },
+  {
+    nombre: 'Abres el catálogo',
+    color: 'bg-rosado text-cal -rotate-1',
+    pasos: [
+      ['Copia local', 'Los productos se ven al instante, porque una copia del catálogo viaja con el sitio.', 'data/catalogo.json'],
+      ['Render', 'El servidor gratuito se duerme sin visitas y puede tardar cerca de un minuto. La página avisa y reintenta sola.', 'AvisoServidor.jsx'],
+      ['Neon', 'Cuando responde, los precios y el stock de PostgreSQL reemplazan a la copia.', 'ProductController.php'],
+    ],
+  },
+];
+
+/** La micro vista desde arriba. Baja por la línea a medida que se recorre la página. */
+function Micro() {
+  return (
+    <svg viewBox="0 0 56 150" className="w-14">
+      <defs>
+        <linearGradient id="luces" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fffaf0" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#fffaf0" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M12 116 L2 150 H54 L44 116 Z" fill="url(#luces)" />
+      <rect x="1" y="97" width="4" height="9" rx="1.5" fill="#15130f" />
+      <rect x="51" y="97" width="4" height="9" rx="1.5" fill="#15130f" />
+      <rect x="4" y="2" width="48" height="115" rx="8" fill="#ffb800" />
+      <rect x="9" y="8" width="38" height="88" rx="4" fill="#fff3d0" />
+      <path d="M14 14 V90 M42 14 V90" stroke="#e5cf94" strokeWidth="1.5" />
+      <rect x="19" y="20" width="18" height="15" rx="2" fill="#e5cf94" />
+      <rect x="19" y="64" width="18" height="15" rx="2" fill="#e5cf94" />
+      <path d="M8 101 H48 L45 111 H11 Z" fill="#15130f" />
+      <path d="M9 115 h8 M39 115 h8" stroke="#fffaf0" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export default function Recorridos() {
+  const [activo, setActivo] = useState(RECORRIDOS[0]);
+
+  return (
+    <section aria-labelledby="recorridos" className="asfalto sobre-oscuro">
+      <div className="mx-auto grid max-w-[100rem] gap-x-20 gap-y-14 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:px-12 lg:py-32">
+        <div className="lg:sticky lg:top-[calc(var(--barra)+4rem)] lg:self-start">
+          <h2 id="recorridos" className="letrero pintura text-[clamp(3.6rem,8.5vw,8rem)]">Qué pasa cuando…</h2>
+          <div className="mt-8 flex flex-col items-start gap-2.5 text-[clamp(1.9rem,3.4vw,3rem)]">
+            {RECORRIDOS.map((recorrido) => (
+              <button
+                key={recorrido.nombre}
+                onClick={() => setActivo(recorrido)}
+                aria-pressed={activo === recorrido}
+                className={`recorrido cursor-pointer ${recorrido.color} ${activo === recorrido ? 'translate-x-6' : 'bg-asfalto-3! text-cal!'}`}
+              >
+                {recorrido.nombre}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative">
+          <div aria-hidden="true" className="absolute inset-y-0 left-0 z-10 max-sm:origin-top-left max-sm:scale-75">
+            <div className="sticky top-[38vh]"><Micro /></div>
+          </div>
+          <ol key={activo.nombre} className="linea-micro">
+            {activo.pasos.map(([lugar, detalle, archivo], i) => (
+              <li key={lugar} data-stagger style={{ '--orden': i }}>
+                <h3 className="letrero text-5xl text-micro sm:text-6xl">{lugar}</h3>
+                <p className="mt-3 max-w-xl text-lg font-medium leading-snug sm:text-xl">{detalle}</p>
+                <code className="mt-4 inline-block rounded-[4px] bg-asfalto px-2.5 py-1.5 text-sm font-semibold break-all">{archivo}</code>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}

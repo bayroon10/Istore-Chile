@@ -6,13 +6,13 @@ import { tipoDeProducto } from './tiposProducto.js';
 // Arma un conjunto de productos para un uso y un presupuesto, con los precios del catálogo.
 // Las piezas van por prioridad: si el dinero no alcanza, se quitan desde el final.
 const USOS = [
-  { nombre: 'para streaming', patron: /stream|twitch|youtube|podcast|contenido/, piezas: ['microfono', 'camara', 'audifonos', 'botonera'] },
-  { nombre: 'gamer', patron: /gamer|gaming|jugar|juegos/, piezas: ['mouse', 'teclado', 'audifonos', 'monitor'] },
-  { nombre: 'para hacer música', patron: /musica|grabar|produccion|estudio en casa|home studio/, piezas: ['interfaz', 'microfono', 'audifonos'] },
-  { nombre: 'para diseñar', patron: /disen|dibuj|ilustra|editar/, piezas: ['tableta', 'mouse', 'monitor'] },
-  { nombre: 'para trabajar', patron: /oficina|trabaj|programar|home office|teletrabajo|estudiar/, piezas: ['mouse', 'teclado', 'monitor', 'brazo'] },
+  { id: 'streaming', nombre: 'para streaming', patron: /stream|twitch|youtube|podcast|contenido/, piezas: ['microfono', 'camara', 'audifonos', 'botonera'] },
+  { id: 'gamer', nombre: 'gamer', patron: /gamer|gaming|jugar|juegos/, piezas: ['mouse', 'teclado', 'audifonos', 'monitor'] },
+  { id: 'musica', nombre: 'para hacer música', patron: /musica|grabar|produccion|estudio en casa|home studio/, piezas: ['interfaz', 'microfono', 'audifonos'] },
+  { id: 'diseno', nombre: 'para diseñar', patron: /disen|dibuj|ilustra|editar/, piezas: ['tableta', 'mouse', 'monitor'] },
+  { id: 'trabajo', nombre: 'para trabajar', patron: /oficina|trabaj|programar|home office|teletrabajo|estudiar|escritorio/, piezas: ['mouse', 'teclado', 'monitor', 'brazo'] },
   // La placa del catálogo es para Intel, así que el procesador también debe serlo.
-  { nombre: 'de PC por partes', patron: /\bpc\b|computador|torre/, piezas: ['cpu', 'placa', 'ram', 'ssd', 'fuente', 'disipador', 'gpu'], excluir: /ryzen/i, minimo: 6, nota: 'No incluye el gabinete, porque no hay en el catálogo.' },
+  { id: 'pc', nombre: 'de PC por partes', patron: /\bpc\b|computador|torre/, piezas: ['cpu', 'placa', 'ram', 'ssd', 'fuente', 'disipador', 'gpu'], excluir: /ryzen/i, minimo: 6, nota: 'No incluye el gabinete, porque no hay en el catálogo.' },
 ];
 
 const PIDE_SETUP = /set ?up|\barm(a|ame|ar|arme|emos)\b|\bkit\b|\bpack\b|\bcombo\b|equipar|todo lo necesario/;
@@ -20,7 +20,8 @@ const SEGUIMIENTO = /^(y )?(con|por|si tengo|tengo|hasta|mejor con|y si)\b/;
 
 /** «1,5 millones», «800 mil», «un palo y medio» o «$1.200.000» → pesos, o null. */
 export function montoEnFrase(frase) {
-  const texto = normalizar(frase).replace(/medio (millon|palo)/, '0,5 $1').replace(/\bun (millon|palo)/, '1 $1');
+  // «4K» y «8K» son resoluciones, no miles de pesos.
+  const texto = normalizar(frase).replace(/\b[248] ?k\b/g, ' ').replace(/medio (millon|palo)/, '0,5 $1').replace(/\bun (millon|palo)/, '1 $1');
   const calce = texto.match(/(\d[\d.]*(?:,\d+)?)\s*(mil\b|lucas?\b|k\b|millon(?:es)?\b|palos?\b)(\s+y medio)?/);
   if (calce) {
     const numero = Number(calce[1].replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')) + (calce[3] ? 0.5 : 0);
@@ -66,6 +67,9 @@ function armar({ nombre, piezas, excluir, minimo = 2, nota }, tope) {
   const basico = total(mejorCombinacion(opciones.slice(0, minimo), null));
   return { text: `Con ${formatearPrecio(tope)} no alcanza para un setup ${nombre}. Lo mínimo del catálogo parte en ${formatearPrecio(basico)}.` };
 }
+
+/** Setup para un uso ('gamer', 'pc'…) y un presupuesto. Trae `setup` solo si el dinero alcanza. */
+export const armarSetup = (id, tope) => armar(USOS.find((uso) => uso.id === id), tope);
 
 /** Respuesta con un setup armado, o null si la frase no pide uno. `anteriores` permite seguir con «¿y con 2 millones?». */
 export function responderSetup(pregunta, anteriores = []) {

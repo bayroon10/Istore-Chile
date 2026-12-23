@@ -1,35 +1,26 @@
-import { Link, Outlet } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 
+const SECCIONES = [['/admin', 'Terminal'], ['/admin/inventario', 'Inventario'], ['/admin/pedidos', 'Pedidos']];
+
+/** El marco de la administración: un recorrido con tres paradas bajo la barra de la tienda. */
 export default function AdminLayout() {
   const { logout } = useAuth();
 
+  const salir = async () => {
+    await logout().catch(() => {});
+    window.location.href = '/admin/login';
+  };
+
   return (
-    <div style={{ minHeight: '100vh', background: '#121212', color: 'white' }}>
-      
-      {/* BARRA DE NAVEGACIÓN */}
-      <nav style={{ background: '#1d1d1f', padding: '15px 40px', display: 'flex', gap: '20px', alignItems: 'center', borderBottom: '1px solid #333' }}>
-        <h3 style={{ color: 'white', margin: 0, marginRight: '20px' }}> iStore Admin</h3>
-        <Link to="/admin" style={{ color: '#f5f5f7', textDecoration: 'none', fontWeight: 'bold' }}>Panel</Link>
-        <Link to="/admin/inventario" style={{ color: '#f5f5f7', textDecoration: 'none', fontWeight: 'bold' }}>Inventario</Link>
-        <Link to="/admin/pedidos" style={{ color: '#f5f5f7', textDecoration: 'none', fontWeight: 'bold' }}>Órdenes y Envíos</Link>
-        
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: '20px', alignItems: 'center' }}>
-          <Link to="/" style={{ color: '#ff9500', textDecoration: 'none', fontWeight: 'bold' }}>Ir a la Tienda ➔</Link>
-          <button onClick={() => { 
-              logout(); 
-              window.location.href = '/admin/login'; 
-            }} style={{ background: 'transparent', border: '1px solid #ff3b30', color: '#ff3b30', padding: '5px 15px', borderRadius: '20px', cursor: 'pointer', fontWeight: 'bold', transition: '0.2s' }}>
-            Salir
-          </button>
-        </div>
+    <div className="flex min-h-[calc(100svh-var(--barra))] flex-col">
+      <nav aria-label="Administración" className="sobre-oscuro flex items-center gap-1 overflow-x-auto bg-asfalto px-3 py-2 text-cal sm:px-6 lg:px-12">
+        {SECCIONES.map(([destino, texto]) => (
+          <NavLink key={destino} to={destino} end className={({ isActive }) => `flex min-h-11 items-center rounded-chapa px-3 font-bold transition-colors sm:px-4 ${isActive ? 'bg-micro text-asfalto' : 'hover:bg-asfalto-3'}`}>{texto}</NavLink>
+        ))}
+        <button onClick={salir} className="ml-auto min-h-11 cursor-pointer rounded-chapa px-3 font-bold transition-colors hover:bg-asfalto-3 sm:px-4">Salir</button>
       </nav>
-
-      {/* CONTENIDO */}
-      <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', fontFamily: 'sans-serif' }}>
-        <Outlet />
-      </div>
-
+      <div className="flex-1"><Outlet /></div>
     </div>
-  )
+  );
 }

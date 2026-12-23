@@ -4,67 +4,62 @@ import { Heart, LayoutGrid, Search, ShieldCheck, ShoppingBag, User } from 'lucid
 import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { useFavoritos } from '../hooks/useLista';
-import useScrollShrink from '../hooks/useScrollShrink';
 import Buscador from './Buscador';
 
-const ICONO = { 'aria-hidden': true, className: 'h-4.5 w-4.5' };
-const BOTON = 'relative flex h-10 cursor-pointer items-center gap-2 rounded-full px-2.5 text-sm font-bold transition-colors sm:px-3.5';
+const ICONO = { 'aria-hidden': true, className: 'size-5', strokeWidth: 2.25 };
+const BOTON = 'relative flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-chapa px-2.5 text-[0.9375rem] font-bold transition-colors';
 
-function Contador({ valor }) {
+function Contador({ valor, className }) {
   if (valor === 0) return null;
   return (
-    <span key={valor} style={{ animation: 'flip-number 300ms ease-in-out' }} className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-urban-blue px-1 text-[10px] font-black text-white">
+    <span key={valor} aria-hidden="true" style={{ animation: 'flip-number 300ms ease-in-out' }} className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-extrabold ${className}`}>
       {valor}
     </span>
   );
 }
 
-function Enlace({ to, texto, icono, contador = 0 }) {
+function Enlace({ to, texto, icono, contador = 0, className = '' }) {
   return (
     <NavLink
       to={to}
       end
-      aria-label={contador > 0 ? `${texto} (${contador})` : texto}
-      className={({ isActive }) => `${BOTON} ${isActive ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'}`}
+      className={({ isActive }) => `${BOTON} hover:bg-asfalto/12 ${isActive ? 'lg:underline lg:decoration-[3px] lg:underline-offset-[6px]' : ''} ${className}`}
     >
       {icono}
-      <span className="hidden sm:inline">{texto}</span>
-      <Contador valor={contador} />
+      <span className="max-lg:sr-only">{texto}{contador > 0 && <span className="sr-only"> ({contador})</span>}</span>
+      <Contador valor={contador} className="absolute -right-0.5 -top-0.5 bg-asfalto text-micro lg:static" />
     </NavLink>
   );
 }
 
+/** Barra del sitio, amarilla y con la franja negra de las micros. */
 export default function Navbar() {
   const { user } = useAuth();
   const { totalItems, toggleCarrito } = useCart();
   const favoritos = useFavoritos();
-  const scrolled = useScrollShrink();
   const [buscando, setBuscando] = useState(false);
   const abrir = useCallback(() => setBuscando(true), []);
   const cerrar = useCallback(() => setBuscando(false), []);
 
   return (
-    <header className="fixed inset-x-0 top-3 z-50 mx-auto w-full max-w-4xl px-3 sm:top-5 sm:px-4">
-      <nav
-        aria-label="Principal"
-        className={`flex items-center gap-1 rounded-full border border-white/10 bg-[#0a0c12]/80 pl-5 pr-2 shadow-2xl backdrop-blur-xl transition-all duration-300 ${scrolled ? 'py-1.5' : 'py-2.5'}`}
-      >
-        <Link to="/" className="mr-auto text-lg font-black tracking-tighter sm:text-xl">
-          iStore<span className="text-urban-blue">.</span>
-        </Link>
+    <header className="fixed inset-x-0 top-0 z-50 h-(--barra) border-b-4 border-asfalto bg-micro text-asfalto [view-transition-name:barra]">
+      <nav aria-label="Principal" className="mx-auto flex h-full max-w-[110rem] items-center gap-0.5 px-3 sm:gap-1 sm:px-6">
+        <Link to="/" className="letrero mr-auto whitespace-nowrap pt-1 text-[1.7rem] normal-case! sm:text-[2.1rem] lg:mr-6">iStore Chile</Link>
 
-        <Enlace to="/" texto="Catálogo" icono={<LayoutGrid {...ICONO} />} />
+        <Enlace to="/#catalogo" texto="Catálogo" icono={<LayoutGrid {...ICONO} />} className="hidden sm:flex" />
         <Enlace to="/favoritos" texto="Favoritos" icono={<Heart {...ICONO} />} contador={favoritos.slugs.length} />
         <Enlace to="/mi-cuenta" texto="Cuenta" icono={<User {...ICONO} />} />
         {user?.role === 'admin' && <Enlace to="/admin" texto="Admin" icono={<ShieldCheck {...ICONO} />} />}
 
-        <button onClick={abrir} aria-label="Buscar en la tienda" className={`${BOTON} text-gray-400 hover:text-white`}>
-          <Search aria-hidden="true" className="h-4.5 w-4.5" />
-          <kbd className="hidden rounded-md border border-white/15 px-1.5 py-0.5 font-sans text-[10px] text-gray-400 lg:inline">Ctrl K</kbd>
+        <button onClick={abrir} className={`${BOTON} hover:bg-asfalto/12 lg:ml-auto lg:w-80 lg:justify-start lg:bg-cal lg:px-3.5 lg:font-medium lg:text-humo lg:hover:bg-papel`}>
+          <Search {...ICONO} />
+          <span className="max-lg:sr-only">Buscar en la tienda o preguntar</span>
+          <kbd aria-hidden="true" className="ml-auto hidden rounded border border-humo/40 px-1.5 py-0.5 font-sans text-xs lg:inline">Ctrl K</kbd>
         </button>
-        <button onClick={toggleCarrito} aria-label="Abrir bolsa de compras" className={`${BOTON} bg-white text-black hover:bg-blue-500 hover:text-white`}>
-          <ShoppingBag aria-hidden="true" className="h-4.5 w-4.5" />
-          <Contador valor={totalItems} />
+        <button onClick={toggleCarrito} aria-label={`Abrir bolsa de compras${totalItems > 0 ? ` (${totalItems})` : ''}`} className={`${BOTON} ml-1 bg-asfalto text-cal hover:bg-azul lg:px-4`}>
+          <ShoppingBag {...ICONO} />
+          <span className="hidden lg:inline">Bolsa</span>
+          <Contador valor={totalItems} className="bg-micro text-asfalto" />
         </button>
       </nav>
       <Buscador abierto={buscando} alAbrir={abrir} alCerrar={cerrar} />

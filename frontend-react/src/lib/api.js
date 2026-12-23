@@ -88,7 +88,11 @@ function apiUrl(endpoint) {
     : `${API_BASE}${path}`;
 }
 
-async function apiRequest(endpoint, options = {}) {
+// Los formularios con archivos viajan tal cual: el navegador les pone el tipo y el separador.
+const esFormulario = (cuerpo) => cuerpo instanceof FormData;
+const preparar = (cuerpo) => (esFormulario(cuerpo) ? cuerpo : JSON.stringify(cuerpo));
+
+async function apiRequest(endpoint, { comoArchivo = false, ...options } = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const xsrfToken = MUTATING_METHODS.has(method) ? await ensureCsrf() : getXsrfToken();
   const token = getToken();
@@ -96,7 +100,7 @@ async function apiRequest(endpoint, options = {}) {
 
   const headers = {
     Accept: 'application/json',
-    'Content-Type': 'application/json',
+    ...(esFormulario(options.body) ? {} : { 'Content-Type': 'application/json' }),
     'X-Session-Id': sessionId,
     ...(xsrfToken ? { 'X-XSRF-TOKEN': xsrfToken } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -128,6 +132,10 @@ async function apiRequest(endpoint, options = {}) {
     throw error;
   }
 
+  if (comoArchivo && response.ok) {
+    return response.blob();
+  }
+
   const data = await response.json();
 
   if (!response.ok) {
@@ -143,9 +151,12 @@ async function apiRequest(endpoint, options = {}) {
 const api = {
   get: (endpoint) => apiRequest(endpoint),
 
+  /** Descarga un archivo del servidor, como un Blob. */
+  archivo: (endpoint) => apiRequest(endpoint, { comoArchivo: true }),
+
   post: (endpoint, body, headers) => apiRequest(endpoint, {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: preparar(body),
     headers,
   }),
 

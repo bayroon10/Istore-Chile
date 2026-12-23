@@ -1,35 +1,51 @@
-import ProductoImagen from './ProductoImagen';
 import { useEffect, useState } from 'react';
-import { ShoppingBag, X } from 'lucide-react';
-import Swal from 'sweetalert2';
-import { useCart } from '../contexts/CartContext';
+import { Minus, Plus, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useCart } from '../contexts/CartContext';
+import { avisar } from '../lib/aviso';
 import { formatearPrecio } from '../lib/formato';
+import ProductoImagen from './ProductoImagen';
 
-export default function CartDrawer({ onCheckoutStart }) {
+const CANTIDAD = 'flex size-9 cursor-pointer items-center justify-center rounded-chapa bg-cemento transition-colors hover:bg-micro disabled:cursor-not-allowed disabled:opacity-40';
+
+function Linea({ item, ocupado, alCambiar, alQuitar }) {
+  return (
+    <li className={`flex gap-3 border-b border-cemento-2 py-4 last:border-0 ${ocupado ? 'opacity-50' : ''}`}>
+      <span className="relative h-24 w-[4.8rem] shrink-0 overflow-hidden bg-turquesa">
+        <ProductoImagen src={item.product_image} nombre={item.product_name || 'Producto'} categoria={item.product?.category} tamano="77px" className="size-full object-contain" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col justify-between">
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-bold leading-snug">{item.product_name}</p>
+          <p className="angosta shrink-0">{formatearPrecio(item.subtotal)}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button disabled={ocupado} onClick={() => alCambiar(item.quantity - 1)} aria-label={`Disminuir cantidad de ${item.product_name}`} className={CANTIDAD}><Minus aria-hidden="true" className="size-4" strokeWidth={3} /></button>
+          <span className="min-w-6 text-center font-bold">{item.quantity}</span>
+          <button disabled={ocupado} onClick={() => alCambiar(item.quantity + 1)} aria-label={`Aumentar cantidad de ${item.product_name}`} className={CANTIDAD}><Plus aria-hidden="true" className="size-4" strokeWidth={3} /></button>
+          <button disabled={ocupado} onClick={alQuitar} className="ml-auto cursor-pointer py-2 text-sm font-semibold text-rojo underline-offset-4 hover:underline disabled:cursor-not-allowed">Eliminar</button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** La bolsa, como un boleto de micro que sale por la derecha. */
+export default function CartDrawer() {
   const { verCarrito, cerrarCarrito, items, totalItems, totalPrice, updateQuantity, removeItem } = useCart();
   const { isAuthenticated } = useAuth();
+  const navegar = useNavigate();
+  // Mientras una línea espera al servidor no acepta otro cambio.
+  const [ocupados, setOcupados] = useState({});
 
-  // Estado para bloquear peticiones concurrentes por ítem individual
-  const [updatingItems, setUpdatingItems] = useState({});
-
-  const handleUpdateQuantity = async (productId, newQuantity) => {
-    if (updatingItems[productId]) return; // Prevenir peticiones concurrentes en vuelo
-    setUpdatingItems(prev => ({ ...prev, [productId]: true }));
+  const conEspera = async (id, accion) => {
+    if (ocupados[id]) return;
+    setOcupados((previos) => ({ ...previos, [id]: true }));
     try {
-      await updateQuantity(productId, newQuantity);
+      await accion();
     } finally {
-      setUpdatingItems(prev => ({ ...prev, [productId]: false }));
-    }
-  };
-
-  const handleRemoveItem = async (productId) => {
-    if (updatingItems[productId]) return; // Prevenir peticiones concurrentes en vuelo
-    setUpdatingItems(prev => ({ ...prev, [productId]: true }));
-    try {
-      await removeItem(productId);
-    } finally {
-      setUpdatingItems(prev => ({ ...prev, [productId]: false }));
+      setOcupados((previos) => ({ ...previos, [id]: false }));
     }
   };
 
@@ -40,143 +56,74 @@ export default function CartDrawer({ onCheckoutStart }) {
     return () => window.removeEventListener('keydown', alPresionar);
   }, [verCarrito, cerrarCarrito]);
 
+  const irAlCatalogo = () => {
+    cerrarCarrito();
+    navegar('/#catalogo');
+  };
+
+  const pagar = async () => {
+    if (!isAuthenticated) {
+      await avisar({ title: 'Inicia Sesión', text: 'Debes estar autenticado para comprar.', icon: 'info' });
+      window.location.href = '/mi-cuenta';
+      return;
+    }
+    cerrarCarrito();
+    window.location.href = '/tienda?checkout=true';
+  };
+
   return (
     <>
-    <div
-      aria-hidden="true"
-      onClick={cerrarCarrito}
-      className={`fixed inset-0 z-[140] bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${verCarrito ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-    />
-    <div
-      role="dialog"
-      aria-label="Bolsa de compras"
-      inert={!verCarrito}
-      className={`fixed inset-y-0 right-0 z-[150] w-full max-w-sm bg-[#0a0c12]/95 backdrop-blur-xl border-l border-white/10 shadow-[-20px_0_50px_rgba(0,0,0,0.5)] transform transition-transform duration-500 ease-out p-6 flex flex-col ${
-        verCarrito ? 'translate-x-0' : 'translate-x-full'
-      }`}
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8 border-b border-white/10 pb-4">
-        <h3 className="text-2xl font-black">
-          Tu Bolsa <span className="text-urban-blue">({totalItems})</span>
-        </h3>
-        <button
-          onClick={cerrarCarrito}
-          aria-label="Cerrar bolsa de compras"
-          className="p-2 hover:bg-white/5 rounded-full transition-colors text-gray-400 hover:text-white cursor-pointer"
-        >
-          <X aria-hidden="true" className="h-5 w-5" />
-        </button>
-      </div>
+      <div
+        aria-hidden="true"
+        onClick={cerrarCarrito}
+        className={`fixed inset-0 z-[140] bg-asfalto/70 transition-opacity duration-300 ${verCarrito ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+      />
+      <div
+        role="dialog"
+        aria-label="Bolsa de compras"
+        inert={!verCarrito}
+        className={`fixed inset-y-0 right-0 z-[150] flex w-full max-w-md flex-col bg-papel text-asfalto transition-[translate,visibility] duration-500 ease-frenada ${verCarrito ? 'translate-x-0' : 'invisible translate-x-full'}`}
+      >
+        <div className="solera flex items-center justify-between px-5 py-4">
+          <h2 className="letrero text-4xl">Tu bolsa ({totalItems})</h2>
+          <button onClick={cerrarCarrito} aria-label="Cerrar bolsa de compras" className="flex size-11 cursor-pointer items-center justify-center rounded-chapa hover:bg-asfalto hover:text-micro">
+            <X aria-hidden="true" className="size-6" strokeWidth={2.5} />
+          </button>
+        </div>
 
-      {/* Item list */}
-      <div className="flex-1 overflow-y-auto pr-2 space-y-6">
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-52 text-center space-y-4">
-            <ShoppingBag aria-hidden="true" className="mb-2 h-12 w-12 text-gray-500" />
-            <p className="text-gray-400 font-bold text-sm">Tu bolsa está vacía.</p>
-            <button
-              onClick={() => {
-                cerrarCarrito();
-                const el = document.getElementById('catalogo');
-                if (el) {
-                  el.scrollIntoView({ behavior: 'smooth' });
-                } else {
-                  window.location.href = '/#catalogo';
-                }
-              }}
-              className="px-6 py-3 rounded-full bg-urban-blue/10 border border-urban-blue/30 text-urban-blue text-xs font-black uppercase tracking-widest hover:bg-urban-blue hover:text-white transition-all cursor-pointer"
-            >
-              Ver productos
-            </button>
+          <div className="relative flex flex-1 flex-col overflow-hidden bg-[#4d9a95]">
+            <img src="/calle/paradero-1100.webp" alt="" loading="lazy" className="absolute inset-x-0 bottom-0 h-3/5 w-full object-cover object-[78%_100%]" />
+            <div className="relative bg-linear-to-b from-[#3b8680] from-70% to-transparent px-6 pb-24 pt-12 text-cal">
+              <p className="letrero text-5xl">Aquí no ha subido nadie</p>
+              <p className="mt-3 text-lg font-medium leading-snug">Tu bolsa está vacía.</p>
+              <button onClick={irAlCatalogo} className="boton boton-micro mt-6">Ver productos</button>
+            </div>
           </div>
         ) : (
-          items.map((item) => {
-            const isItemUpdating = !!updatingItems[item.product_id];
-            return (
-              <div
-                key={item.id}
-                className={`flex items-center gap-4 group transition-all duration-300 ${
-                  isItemUpdating ? 'opacity-40 pointer-events-none animate-pulse' : ''
-                }`}
-              >
-                <div className="relative w-20 h-20 bg-space-grey rounded-2xl flex items-center justify-center border border-white/5 group-hover:border-urban-blue/30 transition-all shrink-0">
-                  <ProductoImagen
-                    src={item.product_image}
-                    nombre={item.product_name || 'Producto'}
-                    categoria={item.product?.category}
-                    className="w-16 h-16 object-contain"
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-bold text-sm truncate">{item.product_name}</p>
-                  <div className="flex items-center gap-3 mt-2">
-                    <button
-                      disabled={isItemUpdating}
-                      onClick={() => handleUpdateQuantity(item.product_id, item.quantity - 1)}
-                      aria-label={`Disminuir cantidad de ${item.product_name}`}
-                      className="w-8 h-8 rounded-full glass border border-white/10 flex items-center justify-center hover:bg-urban-blue/20 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                    >
-                      -
-                    </button>
-                    <span className="text-sm font-black">{item.quantity}</span>
-                    <button
-                      disabled={isItemUpdating}
-                      onClick={() => handleUpdateQuantity(item.product_id, item.quantity + 1)}
-                      aria-label={`Aumentar cantidad de ${item.product_name}`}
-                      className="w-8 h-8 rounded-full glass border border-white/10 flex items-center justify-center hover:bg-urban-blue/20 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                    >
-                      +
-                    </button>
-                    <button
-                      disabled={isItemUpdating}
-                      onClick={() => handleRemoveItem(item.product_id)}
-                      className="ml-auto text-xs font-bold text-red-500/80 hover:text-red-500 transition-colors uppercase tracking-widest cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                    >
-                      Eliminar
-                    </button>
-                  </div>
-                </div>
-                <div className="text-right font-black text-urban-blue shrink-0">{formatearPrecio(item.subtotal)}</div>
-              </div>
-            );
-          })
+          <>
+            <ul className="flex-1 overflow-y-auto px-5">
+              {items.map((item) => (
+                <Linea
+                  key={item.id}
+                  item={item}
+                  ocupado={Boolean(ocupados[item.product_id])}
+                  alCambiar={(cantidad) => conEspera(item.product_id, () => updateQuantity(item.product_id, cantidad))}
+                  alQuitar={() => conEspera(item.product_id, () => removeItem(item.product_id))}
+                />
+              ))}
+            </ul>
+            <div className="border-t-2 border-dashed border-asfalto px-5 pb-6 pt-4">
+              <p className="flex items-baseline justify-between">
+                <span className="text-lg font-bold">Total</span>
+                <span className="letrero text-5xl">{formatearPrecio(totalPrice)}</span>
+              </p>
+              <button onClick={pagar} className="boton boton-negro mt-4 min-h-14 w-full text-lg">Pagar ahora</button>
+              <p className="mt-3 text-center text-sm font-medium text-humo">El envío se elige en el paso siguiente.</p>
+            </div>
+          </>
         )}
       </div>
-
-      {/* Footer / Total & Checkout button */}
-      <div className="mt-8 pt-6 border-t border-white/10">
-        <div className="flex justify-between items-center mb-6 px-2">
-          <span className="text-gray-400 font-bold uppercase tracking-tight">Total</span>
-          <span className="text-3xl font-black text-white">{formatearPrecio(totalPrice)}</span>
-        </div>
-        <button
-          disabled={items.length === 0}
-          onClick={() => {
-            if (!isAuthenticated) {
-              Swal.fire({
-                title: 'Inicia Sesión',
-                text: 'Debes estar autenticado para comprar.',
-                icon: 'info',
-                background: '#000',
-                color: '#fff',
-                confirmButtonColor: '#0071e3',
-              }).then(() => (window.location.href = '/mi-cuenta'));
-              return;
-            }
-            cerrarCarrito();
-            if (onCheckoutStart) {
-              onCheckoutStart();
-            } else {
-              window.location.href = '/tienda?checkout=true';
-            }
-          }}
-          className="w-full py-5 rounded-[1.2rem] bg-urban-blue text-white font-black text-lg shadow-neon-blue hover:shadow-neon-glow transition-all duration-300 disabled:opacity-50 disabled:grayscale cursor-pointer"
-        >
-          Pagar ahora
-        </button>
-      </div>
-    </div>
     </>
   );
 }

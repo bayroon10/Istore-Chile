@@ -6,6 +6,22 @@ import { tipoDeProducto } from './tiposProducto.js';
 
 export const normalizar = (texto = '') => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+/** Alterna las categorías: el más nuevo de cada una, después el segundo de cada una, y así. */
+export function intercalar(lista) {
+  const grupos = {};
+  lista.forEach((p) => (grupos[p.category?.slug] ??= []).push(p));
+  const columnas = Object.values(grupos);
+  const filas = Math.max(0, ...columnas.map((grupo) => grupo.length));
+  return Array.from({ length: filas }, (_, i) => columnas.map((grupo) => grupo[i])).flat().filter(Boolean);
+}
+
+/** Corre cada fila de cuatro un puesto, para que los muros del mismo color no queden en columna. */
+export const alternarMuros = (lista) => lista.map((_, i) => {
+  const fila = Math.floor(i / 4) * 4;
+  const largo = Math.min(4, lista.length - fila);
+  return lista[fila + ((i - fila + fila / 4) % largo)];
+});
+
 /** Productos de la copia que calzan con los filtros de la tienda. */
 export function filtrarCopia({ busqueda = '', categoria = 'Todas', orden = '', ofertas = false } = {}) {
   const texto = normalizar(busqueda.trim());
@@ -16,7 +32,7 @@ export function filtrarCopia({ busqueda = '', categoria = 'Todas', orden = '', o
   ));
   if (orden === 'price_asc') lista.sort((a, b) => a.price - b.price);
   if (orden === 'price_desc') lista.sort((a, b) => b.price - a.price);
-  return lista;
+  return orden === 'variado' ? intercalar(lista) : lista;
 }
 
 export const productoDeCopia = (slug) => copia.find((p) => p.slug === slug) ?? null;
@@ -49,6 +65,7 @@ export function productosNombrados(texto, maximo = 3) {
 // Cómo pide la gente cada tipo de producto. El texto llega sin tildes y en minúsculas.
 const PEDIDOS = [
   [/audifono|auricular|headset/, ['audifonos', 'buds']],
+  [/\bbuds\b|in-? ?ear/, ['buds']],
   [/microfono/, ['microfono', 'inalambrico']],
   [/notebook|laptop|portatil|computador|macbook/, ['laptop']],
   [/monitor|pantalla/, ['monitor', 'curvo']],
@@ -61,12 +78,17 @@ const PEDIDOS = [
   [/\bssd\b|disco|almacenamiento/, ['ssd']],
   [/fuente/, ['fuente']],
   [/placa/, ['placa']],
+  [/disipador|\bcooler\b/, ['disipador']],
+  [/interfaz de audio|tarjeta de sonido/, ['interfaz']],
+  [/tableta/, ['tableta']],
+  [/brazo|soporte (para|de) (monitor|pantalla)/, ['brazo']],
+  [/botonera/, ['botonera']],
 ];
 
 const PALABRAS_COMUNES = new Set(['para', 'tienen', 'tienes', 'stock', 'quiero', 'busco', 'necesito', 'algo', 'menos', 'hasta', 'barato', 'cuanto', 'cuesta', 'precio', 'mas', 'pro', 'ultra', 'los', 'las', 'del', 'una', 'uno', 'que', 'con', 'por', 'hay', 'gen', 'plus', 'tech', 'usb', 'core', 'mil', 'laptop', 'notebook', 'monitor', 'mouse', 'keyboard', 'caro', 'mejor', 'economico', 'comprar', 'recomiendas', 'recomienda']);
 
 /** "menos de 500 mil", "hasta $300.000" o "bajo 1,5 millones" → precio máximo en pesos. */
-function precioMaximo(texto) {
+export function precioMaximo(texto) {
   const calce = texto.match(/(?:menos de|hasta|bajo|maximo|max)\s*\$?\s*(\d[\d.]*(?:,\d+)?)\s*(mil\b|lucas?\b|k\b|millon(?:es)?\b|palos?\b)?/);
   if (!calce) return Infinity;
   const numero = Number(calce[1].replace(/\./g, '').replace(',', '.'));

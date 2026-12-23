@@ -1,0 +1,62 @@
+import { test, expect } from '@playwright/test'
+import { responderAlInstante, responderLocal } from '../src/lib/santi/local.js'
+
+// Lo que Santi responde por su cuenta, sin navegador ni red. Cada fila: pregunta, lo que debe decir y los productos que muestra.
+const RESPUESTAS = [
+  ['¿Qué notebook me sirve para programar y editar video?', /para programar y editar video/, ['acer-swift', 'macbook-pro', 'framework']],
+  ['un mouse por menos de 100 mil', /hasta \$100\.000/, ['logitech-mx-master']],
+  ['un teclado por 50 mil', /Con \$50\.000 no alcanza/, ['keychron']],
+  ['monitor 4k para diseñar', /para diseñar/, ['benq', 'lg-ultragear']],
+  ['¿qué tarjeta de video me conviene para jugar en 4k?', /para jugar/, ['nvidia-geforce-rtx-4090']],
+  ['necesito un notebook liviano para la u hasta 1,5 millones', /para estudiar hasta \$1\.500\.000/, ['macbook-air', 'microsoft-surface', 'lg-gram']],
+  ['un notebook oled', /Yo miraría estos/, ['acer-swift']],
+  ['un teclado mecánico', /Yo miraría estos/, ['keychron', 'das-keyboard']],
+  ['cual es el notebook mas barato', /del más económico al más caro/, ['acer-swift', 'framework', 'lg-gram']],
+  ['¿qué hay en oferta?', /17 % menos/, ['samsung-990', 'sony', 'ergotron']],
+  ['¿Sony WH-1000XM5 me sirve para jugar?', /Para jugar no es lo suyo/, ['beyerdynamic', 'logitech-g-pro-x-2', 'sony']],
+  ['¿cuánto pesa el macbook air?', /1,51 kg/, ['macbook-air']],
+  ['¿el xps tiene hdmi?', /no menciona HDMI/, ['dell-xps']],
+  ['¿La 4090 funciona con la Seasonic?', /van bien juntos/, ['nvidia-geforce-rtx-4090', 'seasonic']],
+  ['¿el ryzen es compatible con la maximus z790?', /No los juntes/, ['amd-ryzen', 'asus-rog-maximus']],
+  ['¿Qué disipador le sirve al i9?', /Intel Core i9/, ['noctua']],
+  ['el macbook air en 12 cuotas', /\$125\.000 al mes/, ['macbook-air']],
+  ['¿qué es un SSD?', /guarda tus archivos en chips/, []],
+  ['¿intel o amd?', /Los dos son buenos/, []],
+  ['¿qué es mejor, oled o ips?', /negros perfectos/, []],
+  ['¿cómo se paga?', /modo de prueba/, []],
+  ['¿tienen parlantes?', /No encontré «parlantes»/, []],
+  ['¿tienen la ps5 de Sony?', /No encontré/, []],
+  ['quiero un regalo para mi mamá', /qué le gusta hacer/, []],
+]
+
+for (const [pregunta, texto, productos] of RESPUESTAS) {
+  test(`sin IA: ${pregunta}`, async () => {
+    const respuesta = await responderLocal(pregunta)
+    expect(respuesta.texto).toMatch(texto)
+    const slugs = respuesta.productos ?? []
+    expect(slugs.length).toBeGreaterThanOrEqual(productos.length)
+    if (productos.length === 0) expect(slugs).toEqual([])
+    productos.forEach((inicio, i) => expect(slugs[i]).toContain(inicio))
+  })
+}
+
+test('lo que se puede calcular se responde al instante y sin error', () => {
+  const ahora = (pregunta) => responderAlInstante(pregunta)?.texto
+  expect(ahora('¿cuánto es 19% de 250000?')).toContain('47.500')
+  expect(ahora('(12 + 8) x 3')).toContain('60')
+  expect(ahora('300 mil con 15% de descuento')).toContain('255.000')
+  expect(ahora('¿cuánto es 1 TB en GB?')).toMatch(/1\.0(00|24)/)
+  expect(ahora('¿Cuánto falta para navidad?')).toMatch(/Navidad/)
+  expect(ahora('un teclado mecánico')).toBeFalsy()
+})
+
+test('entiende a qué se refiere una pregunta que sigue a otra', async () => {
+  const seguir = async (pregunta, contexto) => (await responderLocal(pregunta, contexto)).texto
+  expect(await seguir('¿y el más caro?', { anteriores: ['busco un mouse'], slug: 'logitech-mx-master-3s-logi1' })).toContain('Razer DeathAdder V3 Pro')
+  expect(await seguir('¿y para jugar?', { anteriores: ['un notebook para estudiar'] })).toContain('ASUS ROG Zephyrus G16')
+  expect(await seguir('¿y con 250 mil?', { anteriores: ['audífonos para viajar'] })).toContain('hasta $250.000')
+  expect(await seguir('¿cuánto pesa?', { slug: 'sony-wh-1000xm5-sony1' })).toContain('250 g')
+  expect(await seguir('¿qué cambia con los bose?', { slug: 'sony-wh-1000xm5-sony1' })).toContain('$100.000 más')
+  // Otra cosa distinta no se confunde con el producto anterior.
+  expect(await seguir('busco un teclado', { slug: 'sony-wh-1000xm5-sony1' })).toContain('Keychron')
+})

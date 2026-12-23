@@ -65,6 +65,41 @@ test('la página del proyecto explica los recorridos, mide el servidor y abre a 
   await page.getByRole('button', { name: 'Medir ahora' }).click()
   await expect(page.getByText(/El servidor respondió en \d/)).toBeVisible()
 
+  // La línea de la portada separa la foto de su mapa de profundidad, y también se mueve con el teclado.
+  const linea = page.getByRole('slider', { name: 'Mover la línea entre la foto y su mapa de profundidad' })
+  await linea.focus()
+  await page.keyboard.press('Home')
+  await expect(linea).toHaveValue('0')
+
   await page.getByRole('button', { name: 'Setup para streaming con 800 mil' }).click()
   await expect(page.getByRole('region', { name: 'Chat con Santi' }).getByText(/setup para streaming con 4 productos/)).toBeVisible()
+})
+
+test('la página del proyecto muestra el panel por dentro sin pedir datos ni dejar entrar', async ({ page }) => {
+  await simularApi(page)
+  const peticiones = []
+  page.on('request', (peticion) => /\/api\/(admin|estadisticas)/.test(peticion.url()) && peticiones.push(peticion.url()))
+  await page.goto('/proyecto')
+
+  await expect(page.getByRole('heading', { name: 'Puertas adentro' })).toBeVisible()
+  await expect(page.getByText('aquí con pedidos inventados')).toBeVisible()
+  await expect(page.getByText('Punta Arenas')).toBeVisible()
+  // Es una vista: sus enlaces no se alcanzan con el teclado ni con un lector de pantalla.
+  await expect(page.locator('a[href^="/admin/pedidos?pedido="]')).toHaveCount(6)
+  await expect(page.getByRole('link', { name: /pedido demo-/ })).toHaveCount(0)
+  expect(peticiones).toEqual([])
+})
+
+test('apagar la IA desde la página del proyecto muestra lo que Santi responde solo', async ({ page }) => {
+  await simularApi(page)
+  const alChat = []
+  page.on('request', (peticion) => peticion.url().includes('/api/chatbot') && alChat.push(peticion.url()))
+  await page.goto('/proyecto')
+  await page.getByRole('button', { name: 'Apagarla y preguntar' }).click()
+
+  const santi = page.getByRole('region', { name: 'Chat con Santi' })
+  await expect(santi.getByText(/el mueble donde guardas todo/)).toBeVisible()
+  await expect(santi.getByText('Respuesta automática, sin IA')).toBeVisible()
+  await expect(santi.getByRole('button', { name: 'Reintentar' })).toBeVisible()
+  expect(alChat).toEqual([])
 })

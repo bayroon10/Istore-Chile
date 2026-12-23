@@ -1,25 +1,26 @@
 import { useState } from 'react';
-import Swal from 'sweetalert2';
+import { Check } from 'lucide-react';
 import { useCart } from '../contexts/CartContext';
+import { avisar } from '../lib/aviso';
 
 const ESTILOS = {
-  agotado: 'opacity-50 grayscale cursor-not-allowed bg-white text-black',
-  loading: 'bg-white/10 text-gray-400 cursor-not-allowed',
-  success: 'bg-emerald-500 text-white',
-  error: 'bg-red-500/20 text-red-400 border border-red-500/30 animate-shake',
-  listo: 'bg-white text-black hover:bg-blue-500 hover:text-white hover:shadow-neon-blue cursor-pointer',
+  agotado: 'bg-cemento-2 text-humo',
+  loading: 'bg-asfalto-3 text-cal',
+  success: 'bg-verde text-cal',
+  error: 'bg-rojo text-cal animate-shake',
+  listo: 'boton-negro',
 };
 
 const TEXTOS = {
-  agotado: 'AGOTADO',
-  loading: 'AÑADIENDO...',
-  success: '✓ AÑADIDO',
-  error: 'ERROR — REINTENTAR',
-  listo: 'AÑADIR A LA BOLSA',
+  agotado: 'Agotado',
+  loading: 'Añadiendo…',
+  success: 'Añadido',
+  error: 'No se pudo. Reintentar',
+  listo: 'Añadir a la bolsa',
 };
 
-/** Agrega una unidad del producto y abre la bolsa. Lo usan las tarjetas y la página del producto. */
-export default function BotonAgregar({ producto, className = '' }) {
+/** Agrega una unidad del producto y abre la bolsa. `texto` cambia el del botón cuando hay poco espacio. */
+export default function BotonAgregar({ producto, className = '', texto = TEXTOS.listo }) {
   const { addItem, abrirCarrito } = useCart();
   const [estado, setEstado] = useState('listo');
   const visible = producto.stock > 0 ? estado : 'agotado';
@@ -30,28 +31,19 @@ export default function BotonAgregar({ producto, className = '' }) {
     setEstado(resultado.success ? 'success' : 'error');
     setTimeout(() => setEstado('listo'), 1500);
 
-    if (resultado.success) {
-      abrirCarrito();
-    } else {
-      Swal.fire({
-        title: 'Error',
-        text: resultado.error,
-        icon: 'warning',
-        background: '#000',
-        color: '#fff',
-        confirmButtonColor: '#3b82f6',
-      });
-    }
+    if (resultado.success) abrirCarrito();
+    else avisar({ title: 'No se pudo agregar', text: resultado.error, icon: 'warning' });
   };
 
   return (
     <button
       onClick={() => visible === 'listo' && agregar()}
       disabled={visible === 'agotado' || visible === 'loading'}
-      className={`w-full px-2 py-3 sm:py-4 rounded-2xl font-black uppercase text-[11px] sm:text-xs tracking-wide sm:tracking-widest transition-all duration-300 flex items-center justify-center gap-2 ${ESTILOS[visible]} ${className}`}
+      className={`boton ${ESTILOS[visible]} ${className}`}
     >
-      {visible === 'loading' && <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />}
-      {TEXTOS[visible]}
+      {visible === 'loading' && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+      {visible === 'success' && <Check aria-hidden="true" className="size-4" strokeWidth={3} />}
+      {visible === 'listo' ? texto : TEXTOS[visible]}
     </button>
   );
 }

@@ -10,8 +10,8 @@ function vozEnEspanol() {
   return voces.sort((a, b) => lugar(a) - lugar(b))[0];
 }
 
-/** «$299.990» se lee mejor como «299990 pesos». */
-export const paraLeer = (texto) => texto.replace(/\$\s?(\d[\d.]*\d|\d)/g, (_, monto) => `${monto.replace(/\./g, '')} pesos`).replace(/[*_#«»]/g, '');
+/** Deja lo que se entiende al oído: sin tablas ni código, y «$299.990» como «299990 pesos». */
+export const paraLeer = (texto) => texto.replace(/```[\s\S]*?```|^\|.*$/gm, '').replace(/\$\s?(\d[\d.]*\d|\d)/g, (_, monto) => `${monto.replace(/\./g, '')} pesos`).replace(/[*_#«»]/g, '');
 
 /** Lee textos en voz alta con las voces del navegador. */
 export default function useVoz() {

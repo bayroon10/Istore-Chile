@@ -1,417 +1,159 @@
+import { useCallback, useMemo, useState } from 'react';
+import { FileSpreadsheet, Pencil, Plus, Search } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import Encabezado from '../components/Encabezado';
 import ProductoImagen from '../components/ProductoImagen';
-import { useState, useEffect } from 'react';
-import Swal from 'sweetalert2';
+import AjusteStock from '../components/terminal/AjusteStock';
+import Espera from '../components/terminal/Espera';
+import FormularioProducto from '../components/terminal/FormularioProducto';
+import useCarga from '../hooks/useCarga';
+import useTituloPagina from '../hooks/useTituloPagina';
 import api from '../lib/api';
-import { Package, Pencil, Trash2, Download, Plus, X, Image } from 'lucide-react';
+import { avisar } from '../lib/aviso';
+import { normalizar } from '../lib/catalogo';
+import { colorDeCategoria } from '../lib/categorias';
+import { formatearPrecio } from '../lib/formato';
+import { POCO_STOCK, traerTodo } from '../lib/terminal';
+
+// `anotado` es el stock que había al elegir el filtro: así una fila no se mueve ni se va mientras la ajustas.
+const anotar = (productos) => productos.map((p) => ({ ...p, anotado: p.stock }));
+
+const ORDENES = {
+  recientes: ['Más nuevos', () => 0],
+  stock: ['Menos stock', (a, b) => a.anotado - b.anotado],
+  nombre: ['Nombre', (a, b) => a.name.localeCompare(b.name, 'es')],
+  valor: ['Más plata en bodega', (a, b) => b.price * b.anotado - a.price * a.anotado],
+};
+
+const cargar = async () => {
+  const [productos, categorias] = await Promise.all([traerTodo('/products'), api.get('/categories')]);
+  return { productos: anotar(productos), categorias: categorias.data ?? [] };
+};
+
+function Filtro({ activo, children, ...resto }) {
+  return (
+    <button aria-pressed={activo} className={`min-h-11 shrink-0 cursor-pointer rounded-chapa px-4 font-bold transition-colors ${activo ? 'bg-asfalto text-micro' : 'bg-papel hover:bg-micro'}`} {...resto}>{children}</button>
+  );
+}
+
+async function descargarExcel() {
+  try {
+    const url = URL.createObjectURL(await api.archivo('/reports/products'));
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = 'Inventario_iStore.xlsx';
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  } catch {
+    avisar({ title: 'No se descargó', text: 'El servidor no pudo crear el Excel. Prueba otra vez en un momento.', icon: 'error' });
+  }
+}
 
 export default function Inventario() {
-  const [productos, setProductos] = useState([]);
-  const [categorias, setCategorias] = useState([]);
-  const [formulario, setFormulario] = useState({ name: '', category_id: '', price: '', stock: '', description: '' });
-  const [imagenActual, setImagenActual] = useState(null);
-  const [editandoId, setEditandoId] = useState(null);
-  const [loading, setLoading] = useState(true);
+  useTituloPagina('Inventario');
+  const { datos, fallo, cambiar, reintentar } = useCarga(cargar);
+  const [parametros] = useSearchParams();
+  const [busqueda, setBusqueda] = useState('');
+  const [filtro, setFiltro] = useState(parametros.get('quedan') === 'pocos' ? 'pocos' : 'todos');
+  const [orden, setOrden] = useState('recientes');
+  const [editando, setEditando] = useState(null); // {} es un producto nuevo.
+  const [aviso, setAviso] = useState('');
 
-  const cargarDatos = async () => {
-    setLoading(true);
-    try {
-      const [resProd, resCat] = await Promise.all([
-        api.get('/products'),
-        api.get('/categories')
-      ]);
-      setProductos(resProd.data || []);
-      setCategorias(resCat.data || []);
-    } catch (err) {
-      Swal.fire({
-        title: 'Error',
-        text: 'No se pudieron cargar los datos del inventario',
-        icon: 'error',
-        background: '#000',
-        color: '#fff',
-        confirmButtonColor: '#0071e3'
-      });
-    } finally {
-      setLoading(false);
-    }
+  const productos = datos?.productos;
+  const visibles = useMemo(() => {
+    const texto = normalizar(busqueda.trim());
+    return (productos ?? [])
+      .filter((p) => normalizar(p.name).includes(texto) && (filtro === 'todos' || (filtro === 'pocos' ? p.anotado <= POCO_STOCK : p.category?.slug === filtro)))
+      .sort(ORDENES[orden][1]);
+  }, [productos, busqueda, filtro, orden]);
+
+  const reemplazar = useCallback((producto) => cambiar((antes) => ({
+    ...antes,
+    productos: antes.productos.some(({ id }) => id === producto.id)
+      ? antes.productos.map((p) => (p.id === producto.id ? { ...p, ...producto } : p))
+      : [...anotar([producto]), ...antes.productos],
+  })), [cambiar]);
+
+  // Con cada filtro u orden nuevo se vuelve a mirar cuánto queda.
+  const elegir = (hacer) => {
+    cambiar((antes) => ({ ...antes, productos: anotar(antes.productos) }));
+    hacer();
   };
 
-  useEffect(() => { cargarDatos() }, []);
+  if (!datos) return <Espera fallo={fallo} que="el inventario" alReintentar={reintentar} />;
 
-  const guardarProducto = async (e) => {
-    e.preventDefault();
-    const formData = new FormData();
-    formData.append('name', formulario.name);
-    formData.append('category_id', formulario.category_id);
-    formData.append('price', formulario.price);
-    formData.append('stock', formulario.stock);
-    formData.append('description', formulario.description);
-    
-    if (imagenActual) { 
-      formData.append('image', imagenActual); 
-    }
-    
-    if (editandoId) { 
-      formData.append('_method', 'PUT'); 
-    }
-
-    const url = editandoId ? `/products/${editandoId}` : '/products';
-
-    try {
-      // Usamos fetch directo para Multipart/Form-Data con el helper de token
-      const token = api.getToken();
-      const response = await fetch(`${api.API_BASE}${url}`, {
-        method: 'POST',
-        headers: { 
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        },
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        Swal.fire({
-          title: '¡Éxito!',
-          text: 'Producto guardado correctamente',
-          icon: 'success',
-          background: '#000',
-          color: '#fff',
-          confirmButtonColor: '#0071e3'
-        });
-        resetFormulario();
-        cargarDatos();
-      } else {
-        Swal.fire({
-          title: 'Error',
-          text: data.message || 'No se pudo guardar el producto',
-          icon: 'error',
-          background: '#000',
-          color: '#fff',
-          confirmButtonColor: '#0071e3'
-        });
-      }
-    } catch (error) {
-      Swal.fire({
-        title: 'Error de Conexión',
-        text: 'No se pudo contactar al servidor',
-        icon: 'error',
-        background: '#000',
-        color: '#fff',
-        confirmButtonColor: '#0071e3'
-      });
-    }
-  };
-
-  const resetFormulario = () => {
-    setFormulario({ name: '', category_id: '', price: '', stock: '', description: '' });
-    setImagenActual(null);
-    setEditandoId(null);
-    if (document.getElementById('fileInput')) {
-      document.getElementById('fileInput').value = "";
-    }
-  }
-
-  const eliminarProducto = (id) => {
-    Swal.fire({
-      title: '¿Estás seguro?', 
-      text: "¡No podrás revertir esto!", 
-      icon: 'warning',
-      showCancelButton: true, 
-      confirmButtonColor: '#ff3b30', 
-      cancelButtonColor: '#333', 
-      confirmButtonText: 'Sí, borrar', 
-      cancelButtonText: 'Cancelar',
-      background: '#000',
-      color: '#fff'
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        try {
-          await api.delete(`/products/${id}`);
-          Swal.fire({
-            title: '¡Borrado!',
-            text: 'El producto ha sido eliminado.',
-            icon: 'success',
-            background: '#000',
-            color: '#fff',
-            confirmButtonColor: '#0071e3'
-          });
-          cargarDatos();
-        } catch (err) {
-          Swal.fire({
-            title: 'Error',
-            text: err.message,
-            icon: 'error',
-            background: '#000',
-            color: '#fff',
-            confirmButtonColor: '#0071e3'
-          });
-        }
-      }
-    });
-  };
-
-  const editarProducto = (p) => {
-    setFormulario({ 
-      name: p.name, 
-      category_id: p.category?.id || '', 
-      price: p.price, 
-      stock: p.stock,
-      description: p.description || ''
-    });
-    setEditandoId(p.id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const descargarExcel = async () => {
-    try {
-      const response = await fetch(`${api.API_BASE}/reports/products`, {
-        method: 'GET',
-        headers: { 
-          'Authorization': `Bearer ${api.getToken()}`
-        }
-      });
-
-      if (!response.ok) throw new Error('Error al generar el reporte');
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', 'Inventario_iStore.xlsx');
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode.removeChild(link);
-      
-      Swal.fire({
-        title: '¡Listo!',
-        text: 'El Excel se descargó correctamente',
-        icon: 'success',
-        background: '#000',
-        color: '#fff',
-        confirmButtonColor: '#0071e3'
-      });
-    } catch (error) {
-      Swal.fire({
-        title: 'Error',
-        text: 'No se pudo descargar el Excel',
-        icon: 'error',
-        background: '#000',
-        color: '#fff',
-        confirmButtonColor: '#0071e3'
-      });
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="space-y-8 animate-pulse">
-        <div className="flex justify-between items-center">
-          <div className="space-y-2">
-            <div className="h-8 w-48 bg-white/5 rounded-lg"></div>
-            <div className="h-4 w-64 bg-white/5 rounded-lg"></div>
-          </div>
-          <div className="h-12 w-40 bg-white/5 rounded-xl"></div>
-        </div>
-        <div className="h-48 w-full bg-white/5 rounded-[2rem]"></div>
-        <div className="space-y-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-20 w-full bg-white/5 rounded-[1.5rem]"></div>
-          ))}
-        </div>
-      </div>
-    );
-  }
+  const { categorias } = datos;
+  const pocos = productos.filter(({ stock }) => stock <= POCO_STOCK).length;
+  const unidades = productos.reduce((suma, { stock }) => suma + stock, 0);
 
   return (
-    <div className="space-y-8">
-      {/* HEADER DE INVENTARIO */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-3">
-            <Package className="text-urban-blue" size={32} /> Inventario
-          </h2>
-          <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-1">
-            Gestiona los productos del marketplace.
-          </p>
+    <>
+      <Encabezado titulo="Inventario" bajo>
+        <p><b className="text-micro">{productos.length} productos</b> y {unidades.toLocaleString('es-CL')} unidades en bodega.</p>
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <button onClick={() => setEditando({})} className="boton boton-micro"><Plus aria-hidden="true" className="size-5" strokeWidth={3} /> Producto nuevo</button>
+          <button onClick={descargarExcel} className="boton boton-linea"><FileSpreadsheet aria-hidden="true" className="size-5" strokeWidth={2.25} /> Descargar Excel</button>
         </div>
-        
-        <button 
-          onClick={descargarExcel}
-          className="px-6 py-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-black uppercase text-xs tracking-widest hover:bg-emerald-500/20 hover:text-emerald-300 hover:shadow-[0_0_20px_rgba(16,185,129,0.15)] transition-all flex items-center gap-2 cursor-pointer"
-        >
-          <Download size={16} />
-          Descargar Excel
-        </button>
+      </Encabezado>
+
+      <div className="top-(--barra) z-20 flex flex-wrap lg:sticky items-center gap-2 border-b-2 border-cemento-2 bg-cemento px-3 py-3 sm:px-6 lg:px-12">
+        <label className="relative max-lg:w-full lg:w-72">
+          <Search aria-hidden="true" className="absolute left-3.5 top-3 size-5" strokeWidth={2.5} />
+          <input type="search" aria-label="Buscar en el inventario" placeholder="Buscar producto" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} className="h-11 w-full rounded-chapa bg-papel pl-11 pr-3 font-medium outline-none placeholder:text-humo focus:shadow-[inset_0_0_0_3px_var(--color-asfalto)]" />
+        </label>
+        <div role="group" aria-label="Filtrar" className="-mx-3 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] lg:mx-0 lg:px-0">
+          <Filtro activo={filtro === 'todos'} onClick={() => elegir(() => setFiltro('todos'))}>Todos</Filtro>
+          {pocos > 0 && <Filtro activo={filtro === 'pocos'} onClick={() => elegir(() => setFiltro('pocos'))}>Quedan pocos ({pocos})</Filtro>}
+          {categorias.map(({ slug, name }) => <Filtro key={slug} activo={filtro === slug} onClick={() => elegir(() => setFiltro(slug))}>{name}</Filtro>)}
+        </div>
+        <label className="flex items-center gap-2 font-medium max-lg:w-full">
+          <span className="shrink-0">Ordenar por</span>
+          <select value={orden} onChange={(evento) => elegir(() => setOrden(evento.target.value))} className="h-11 min-w-0 cursor-pointer rounded-chapa bg-papel px-3 font-bold max-lg:flex-1">
+            {Object.entries(ORDENES).map(([clave, [nombre]]) => <option key={clave} value={clave}>{nombre}</option>)}
+          </select>
+        </label>
       </div>
 
-      {/* FORMULARIO EDITAR/CREAR */}
-      <div className="glass-dark rounded-[2rem] p-8 border border-white/10 shadow-2xl relative overflow-hidden">
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-6 flex items-center gap-2">
-          {editandoId ? <Pencil size={12} className="text-amber-400" /> : <Plus size={12} className="text-urban-blue" />}
-          {editandoId ? 'Editar Producto' : 'Crear Nuevo Producto'}
-        </p>
+      <p role="status" className="bg-verde px-4 py-2.5 text-center font-bold text-cal empty:hidden">{aviso}</p>
 
-        <form onSubmit={guardarProducto} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {/* Nombre */}
-          <div className="relative">
-            <input 
-              type="text" 
-              placeholder="Nombre del Producto" 
-              required 
-              value={formulario.name} 
-              onChange={e => setFormulario({...formulario, name: e.target.value})} 
-              className="w-full h-14 bg-white/5 border border-white/10 rounded-[1.2rem] px-5 text-white text-sm outline-none focus:border-urban-blue/50 focus:shadow-neon-blue transition-all"
-            />
-          </div>
-
-          {/* Categoría */}
-          <div className="relative">
-            <select 
-              required 
-              value={formulario.category_id} 
-              onChange={e => setFormulario({...formulario, category_id: e.target.value})} 
-              className="w-full h-14 bg-white/5 border border-white/10 rounded-[1.2rem] px-5 text-white text-sm outline-none focus:border-urban-blue/50 focus:shadow-neon-blue transition-all appearance-none cursor-pointer"
-            >
-              <option value="" className="bg-pitch-black text-gray-400">Categoría</option>
-              {categorias.map(cat => (
-                <option key={cat.id} value={cat.id} className="bg-pitch-black text-white">{cat.name}</option>
-              ))}
-            </select>
-            <span className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">▼</span>
-          </div>
-
-          {/* Precio */}
-          <div className="relative">
-            <input 
-              type="number" 
-              placeholder="Precio ($)" 
-              required 
-              value={formulario.price} 
-              onChange={e => setFormulario({...formulario, price: e.target.value})} 
-              className="w-full h-14 bg-white/5 border border-white/10 rounded-[1.2rem] px-5 text-white text-sm outline-none focus:border-urban-blue/50 focus:shadow-neon-blue transition-all"
-            />
-          </div>
-
-          {/* Stock */}
-          <div className="relative">
-            <input 
-              type="number" 
-              placeholder="Stock" 
-              required 
-              value={formulario.stock} 
-              onChange={e => setFormulario({...formulario, stock: e.target.value})} 
-              className="w-full h-14 bg-white/5 border border-white/10 rounded-[1.2rem] px-5 text-white text-sm outline-none focus:border-urban-blue/50 focus:shadow-neon-blue transition-all"
-            />
-          </div>
-
-          {/* Subir Imagen */}
-          <div className="col-span-1 md:col-span-2 lg:col-span-3 flex items-center gap-4 bg-white/5 border border-dashed border-white/10 rounded-[1.2rem] px-5 h-14 relative group hover:border-white/20 transition-all overflow-hidden">
-            <Image size={18} className="text-gray-400 group-hover:text-urban-blue transition-colors" />
-            <span className="text-gray-400 text-sm font-semibold truncate">
-              {imagenActual ? imagenActual.name : "Subir Imagen del Producto"}
-            </span>
-            <input 
-              type="file" 
-              id="fileInput" 
-              onChange={e => setImagenActual(e.target.files[0])} 
-              className="absolute inset-0 opacity-0 cursor-pointer"
-            />
-          </div>
-
-          {/* Botones */}
-          <div className="col-span-1 flex gap-3 h-14">
-            {editandoId && (
-              <button 
-                type="button" 
-                onClick={resetFormulario} 
-                className="flex-1 rounded-[1.2rem] bg-white/5 border border-white/10 text-gray-400 font-bold hover:bg-white/10 hover:text-white transition-all text-sm flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <X size={16} /> Cancelar
-              </button>
-            )}
-            <button 
-              type="submit" 
-              className={`${editandoId ? 'flex-[1.5]' : 'w-full'} h-full rounded-[1.2rem] bg-urban-blue text-white font-black uppercase text-xs tracking-widest shadow-neon-blue hover:shadow-neon-glow hover:scale-[1.02] active:scale-100 transition-all flex items-center justify-center gap-2 cursor-pointer`}
-            >
-              {editandoId ? <Pencil size={14} /> : <Plus size={14} />}
-              {editandoId ? 'Actualizar' : 'Guardar'}
-            </button>
-          </div>
-        </form>
-      </div>
-
-      {/* LISTA DE PRODUCTOS */}
-      <div className="glass-dark rounded-[2.5rem] border border-white/10 overflow-hidden shadow-2xl">
-        {/* Header de la lista (oculto en mobile) */}
-        <div className="hidden md:flex items-center justify-between px-8 py-5 bg-white/5 border-b border-white/10 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
-          <div className="flex-1 flex items-center gap-4">
-            <span className="w-14 text-center">Imagen</span>
-            <span>Producto</span>
-          </div>
-          <div className="w-32 text-left">Precio</div>
-          <div className="w-24 text-left">Stock</div>
-          <div className="w-48 text-center">Acciones</div>
-        </div>
-
-        {/* Filas */}
-        <div className="divide-y divide-white/5">
-          {productos.map(p => (
-            <div key={p.id} className="flex flex-col md:flex-row md:items-center justify-between px-8 py-5 hover:bg-white/[0.02] transition-colors gap-4">
-              {/* Información */}
-              <div className="flex-1 flex items-center gap-5">
-                {/* Imagen del Producto */}
-                <div className="relative w-14 h-14 rounded-2xl bg-white flex items-center justify-center p-1.5 border border-white/10 overflow-hidden shrink-0 shadow-inner">
-                  <ProductoImagen
-                    src={p.primary_image_url}
-                    nombre={p.name}
-                    categoria={p.category?.name}
-                    className="max-h-full max-w-full object-contain"
-                  />
-                </div>
-
-                {/* Textos del Producto */}
-                <div className="truncate">
-                  <h4 className="text-white font-bold text-base tracking-tight hover:text-urban-blue transition-colors truncate">{p.name}</h4>
-                  <p className="text-gray-400 font-bold uppercase tracking-wider text-[10px] mt-0.5">{p.category?.name || "Sin Categoría"}</p>
-                </div>
-              </div>
-
-              {/* Precio */}
-              <div className="w-full md:w-32 flex md:block items-center justify-between">
-                <span className="md:hidden text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Precio</span>
-                <span className="text-white font-black tracking-tight text-lg">${p.price.toLocaleString()}</span>
-              </div>
-
-              {/* Stock */}
-              <div className="w-full md:w-24 flex md:block items-center justify-between">
-                <span className="md:hidden text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Stock</span>
-                <span className={`font-bold text-sm px-3 py-1 rounded-full ${p.stock <= 3 ? 'bg-red-500/10 text-red-400 border border-red-500/20' : 'bg-white/5 text-gray-300 border border-white/5'}`}>
-                  {p.stock} {p.stock === 1 ? 'unidad' : 'unidades'}
-                </span>
-              </div>
-
-              {/* Acciones */}
-              <div className="w-full md:w-48 flex items-center justify-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-white/5 md:justify-center">
-                <button 
-                  onClick={() => editarProducto(p)}
-                  className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 font-bold text-xs uppercase tracking-widest hover:bg-amber-500/20 hover:text-amber-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Pencil size={12} />
-                  Editar
-                </button>
-                <button 
-                  onClick={() => eliminarProducto(p.id)}
-                  className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 font-bold text-xs uppercase tracking-widest hover:bg-red-500/20 hover:text-red-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Trash2 size={12} />
-                  Borrar
-                </button>
-              </div>
-            </div>
+      {visibles.length === 0 ? (
+        <p className="px-4 py-24 text-center text-xl font-medium">No hay productos con ese nombre o filtro.</p>
+      ) : (
+        <ul aria-label="Productos" className="divide-y-2 divide-cemento bg-papel">
+          {visibles.map((p) => (
+            <li key={p.id} className="grid grid-cols-[3.2rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-3 py-3 sm:px-6 md:grid-cols-[3.2rem_minmax(0,1fr)_8.5rem_13.5rem_auto] lg:px-12">
+              <span style={{ background: colorDeCategoria(p.category?.slug) }} className="relative flex h-16 items-center justify-center overflow-hidden">
+                <ProductoImagen src={p.primary_image_url} nombre={p.name} categoria={p.category?.name} className="size-full object-contain" />
+              </span>
+              <p className="text-lg font-bold leading-snug">{p.name}<span className="block text-base font-medium text-humo">{p.category?.name ?? 'Sin categoría'}</span></p>
+              <p className="angosta text-right text-xl leading-tight md:text-left">
+                {formatearPrecio(p.price)}
+                {p.compare_price > p.price && <s className="block text-sm font-medium text-humo"><span className="sr-only">Antes: </span>{formatearPrecio(p.compare_price)}</s>}
+              </p>
+              <div className="col-span-2 md:col-span-1"><AjusteStock producto={p} alGuardar={reemplazar} /></div>
+              <button onClick={() => setEditando(p)} className="boton boton-linea px-4!"><Pencil aria-hidden="true" className="size-4" strokeWidth={2.5} /> Editar<span className="sr-only"> {p.name}</span></button>
+            </li>
           ))}
-        </div>
-      </div>
-    </div>
+        </ul>
+      )}
+
+      {editando && (
+        <FormularioProducto
+          producto={editando.id ? editando : null}
+          categorias={categorias}
+          alCerrar={() => setEditando(null)}
+          alGuardar={(guardado) => {
+            reemplazar(guardado);
+            setAviso(editando.id ? `«${guardado.name}» quedó actualizado.` : `«${guardado.name}» ya está en la tienda.`);
+            setEditando(null);
+          }}
+          alBorrar={({ id, name }) => {
+            cambiar((antes) => ({ ...antes, productos: antes.productos.filter((p) => p.id !== id) }));
+            setAviso(`«${name}» se borró.`);
+            setEditando(null);
+          }}
+        />
+      )}
+    </>
   );
 }

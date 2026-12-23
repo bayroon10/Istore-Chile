@@ -1,0 +1,225 @@
+import { Buffer } from 'node:buffer'
+import { expect, test } from '@playwright/test'
+import { producto, simularApi } from './api-simulada'
+
+const HACE = (horas) => new Date(Date.now() - horas * 3_600_000).toISOString()
+const NOMBRES = { pending: 'Pendiente', paid: 'Pagado', processing: 'En preparación', shipped: 'Enviado', delivered: 'Entregado', cancelled: 'Cancelado' }
+
+const pedido = (id, status, nombre, horas) => ({
+  id,
+  order_number: `IST-20270101-000${id}`,
+  status,
+  status_label: NOMBRES[status],
+  shipping: { name: nombre, phone: '900000000', street: 'Calle Falsa 123', city: 'Temuco', region: 'La Araucanía', method: 'Starken' },
+  total: 103990,
+  items: [{ id: id * 10, product_id: 1, product_name: 'Producto 1', product_price: 50000, product_image: null, quantity: 2, subtotal: 100000 }],
+  customer: { id: 1, name: nombre, email: 'cliente@example.com' },
+  created_at: HACE(horas),
+})
+
+const SEMANA = ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'].map((dia, i) => ({ dia, fecha: `0${i + 1}/01`, ingresos: i === 2 ? 500000 : i === 4 ? 250000 : 0 }))
+
+/** La administración con datos simulados. `envios` guarda lo que el panel manda al servidor. */
+async function abrirTerminal(page, ruta = '/admin', { fallarStock = false } = {}) {
+  await simularApi(page)
+  const envios = []
+  const pedidos = [pedido(4, 'shipped', 'Diego Ficticio', 2), pedido(3, 'paid', 'Camila Prueba', 5), pedido(2, 'paid', 'Benjamín Test', 50), pedido(1, 'cancelled', 'Sofía Muestra', 90)]
+  const productos = Array.from({ length: 130 }, (_, i) => producto(i + 1, { stock: i < 2 ? i * 3 : 10, primary_image_url: null }))
+
+  await page.route('**/api/**', async (route) => {
+    const peticion = route.request()
+    const url = new URL(peticion.url())
+    const metodo = peticion.method()
+    const camino = url.pathname.replace('/api', '')
+    if (metodo !== 'GET' && /^\/(products|admin)/.test(camino)) {
+      envios.push({ metodo, camino, tipo: peticion.headers()['content-type'] ?? '', token: peticion.headers()['x-xsrf-token'], cuerpo: peticion.postDataBuffer()?.toString('utf8') ?? '' })
+    }
+
+    if (camino === '/cliente/perfil') return route.fulfill({ json: { user: { name: 'Admin', role: 'admin' } } })
+    if (camino === '/estadisticas') return route.fulfill({ json: { kpis: { total_revenue: 415960, total_orders: 3 } } })
+    if (camino === '/admin/stats/sales-trend') return route.fulfill({ json: SEMANA })
+    if (camino === '/admin/orders') return route.fulfill({ json: { data: pedidos, meta: { current_page: 1, last_page: 1 } } })
+    if (/^\/admin\/orders\/\d+\/status$/.test(camino)) {
+      const cual = pedidos.find(({ id }) => id === Number(camino.split('/')[3]))
+      Object.assign(cual, { status: peticion.postDataJSON().status, status_label: NOMBRES[peticion.postDataJSON().status] })
+      return route.fulfill({ json: { data: cual } })
+    }
+    if (camino === '/products' && metodo === 'GET') {
+      // El servidor entrega 100 como máximo: el resto está en la segunda página.
+      const [pagina, cuantos] = [Number(url.searchParams.get('page')), Number(url.searchParams.get('per_page'))]
+      return route.fulfill({ json: { data: productos.slice((pagina - 1) * cuantos, pagina * cuantos), meta: { current_page: pagina, last_page: Math.ceil(productos.length / cuantos) } } })
+    }
+    // Igual que el servidor real, devuelve las unidades como texto cuando llegan por formulario.
+    if (camino === '/products') return route.fulfill({ status: 201, json: { data: producto(500, { name: 'Parlante nuevo', stock: '9', primary_image_url: null }) } })
+    if (/^\/products\/\d+$/.test(camino)) {
+      if (fallarStock) return route.fulfill({ status: 500, json: { message: 'Error' } })
+      return route.fulfill({ json: { data: producto(Number(camino.split('/')[2]), { price: 7990, primary_image_url: null }) } })
+    }
+    return route.fallback()
+  })
+
+  await page.goto(ruta)
+  return envios
+}
+
+test('el terminal muestra los pedidos en espera y cifras que vienen del servidor', async ({ page }) => {
+  await abrirTerminal(page)
+
+  // Primero lo pagado que lleva más tiempo; lo cancelado no sale.
+  const filas = page.getByRole('table').getByRole('row')
+  await expect(filas).toHaveCount(4)
+  await expect(filas.nth(1)).toContainText('Benjamín Test')
+  await expect(filas.nth(2)).toContainText('Camila Prueba')
+  await expect(filas.nth(3)).toContainText('En camino')
+  await expect(page.getByText('Sofía Muestra')).toHaveCount(0)
+
+  const resumen = page.getByRole('list', { name: 'Resumen' })
+  await expect(resumen).toContainText('$415.960vendidos en 3 pedidos')
+  await expect(resumen).toContainText('2pedidos por despachar')
+  await expect(resumen).toContainText('1.283 unidades')
+
+  const semana = page.getByRole('region', { name: 'La semana' })
+  await expect(semana).toContainText('$750.000')
+  await expect(semana.getByRole('listitem').filter({ hasText: 'Mié' })).toContainText('$500.000')
+  await expect(semana.getByText('Sin ventas')).toHaveCount(5)
+
+  // El botón de Santi taparía los controles de las tablas.
+  await expect(page.getByRole('button', { name: 'Preguntarle a Santi' })).toHaveCount(0)
+})
+
+test('desde el tablero se llega al pedido, con sus productos', async ({ page }) => {
+  await abrirTerminal(page)
+  await page.getByRole('link', { name: /^Benjamín Test/ }).click()
+
+  const boletos = page.getByRole('list', { name: 'Pedidos' }).getByRole('article')
+  await expect(boletos).toHaveCount(1)
+  await expect(boletos).toContainText('Producto 1')
+  await expect(boletos).toContainText('2 unidades')
+  await expect(boletos).toContainText('$100.000')
+  await expect(page.locator('main')).not.toContainText('NaN')
+})
+
+test('un pedido avanza a la parada siguiente y se puede deshacer', async ({ page }) => {
+  const envios = await abrirTerminal(page, '/admin/pedidos')
+  const boletos = page.getByRole('list', { name: 'Pedidos' }).getByRole('article')
+  await expect(boletos).toHaveCount(2)
+
+  await boletos.first().getByRole('button', { name: 'Empezar a preparar' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Benjamín Test: Preparando' })).toBeVisible()
+  await expect(boletos.first().getByRole('button', { name: 'Despachar' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(boletos.first().getByRole('button', { name: 'Empezar a preparar' })).toBeVisible()
+  expect(envios.map(({ camino, cuerpo }) => [camino, JSON.parse(cuerpo).status])).toEqual([
+    ['/admin/orders/2/status', 'processing'],
+    ['/admin/orders/2/status', 'paid'],
+  ])
+})
+
+test('el inventario trae todos los productos y se filtra', async ({ page }) => {
+  await abrirTerminal(page, '/admin/inventario')
+  const filas = page.getByRole('list', { name: 'Productos' }).getByRole('listitem')
+  await expect(filas).toHaveCount(130)
+
+  await page.getByRole('searchbox', { name: 'Buscar en el inventario' }).fill('producto 12')
+  await expect(filas).toHaveCount(11)
+  await page.getByRole('searchbox', { name: 'Buscar en el inventario' }).fill('')
+  await page.getByRole('button', { name: 'Quedan pocos (2)' }).click()
+  await expect(filas).toHaveCount(2)
+})
+
+test('varios toques al stock se guardan en un solo envío y la fila no se mueve', async ({ page }) => {
+  const envios = await abrirTerminal(page, '/admin/inventario?quedan=pocos')
+  const filas = page.getByRole('list', { name: 'Productos' }).getByRole('listitem')
+  const agregar = filas.nth(1).getByRole('button', { name: 'Agregar una unidad' })
+  await agregar.click()
+  await agregar.click()
+  await agregar.click()
+
+  await expect(filas.nth(1).getByRole('status')).toHaveText('Guardado')
+  expect(envios).toHaveLength(1)
+  expect(envios[0]).toMatchObject({ metodo: 'PUT', camino: '/products/2', token: 'prueba' })
+  expect(JSON.parse(envios[0].cuerpo)).toEqual({ stock: 6 })
+  // Con 6 unidades ya no «quedan pocas», pero la fila sigue ahí mientras la ajustas.
+  await expect(filas).toHaveCount(2)
+  await expect(filas.nth(1).getByRole('textbox')).toHaveValue('6')
+})
+
+test('el stock escrito justo antes de cambiar de página también se guarda', async ({ page }) => {
+  const envios = await abrirTerminal(page, '/admin/inventario')
+  await page.getByRole('textbox', { name: 'Unidades de Producto 3', exact: true }).fill('77')
+  await page.getByRole('link', { name: 'Pedidos', exact: true }).click()
+  await expect.poll(() => envios.map(({ camino, cuerpo }) => [camino, cuerpo])).toEqual([['/products/3', '{"stock":77}']])
+})
+
+test('si el stock no se guarda, lo dice y vuelve al número anterior', async ({ page }) => {
+  await abrirTerminal(page, '/admin/inventario', { fallarStock: true })
+  const fila = page.getByRole('group', { name: 'Stock de Producto 3', exact: true })
+  await fila.getByRole('button', { name: 'Quitar una unidad' }).click()
+  await expect(fila.getByRole('status')).toHaveText('No se guardó')
+  await expect(fila.getByRole('textbox')).toHaveValue('10')
+})
+
+test('editar un producto manda solo lo que cambió, con el token de la sesión', async ({ page }) => {
+  const envios = await abrirTerminal(page, '/admin/inventario')
+  await page.getByRole('button', { name: 'Editar Producto 5', exact: true }).click()
+  const ventana = page.getByRole('dialog', { name: 'Editar producto' })
+  await expect(ventana.getByRole('textbox', { name: 'Nombre' })).toHaveValue('Producto 5')
+
+  await ventana.getByLabel('Precio', { exact: true }).fill('7990')
+  await ventana.getByRole('button', { name: 'Guardar cambios' }).click()
+  await expect(page.getByText('«Producto 5» quedó actualizado.')).toBeVisible()
+  await expect(ventana).toHaveCount(0)
+
+  const [{ metodo, camino, tipo, token, cuerpo }] = envios
+  expect({ metodo, camino, token }).toEqual({ metodo: 'POST', camino: '/products/5', token: 'prueba' })
+  expect(tipo).toContain('multipart/form-data; boundary=')
+  expect(cuerpo).toMatch(/name="_method"\s+PUT/)
+  expect(cuerpo).toMatch(/name="price"\s+7990/)
+  // El nombre renueva la dirección del producto: no viaja si no cambió.
+  expect(cuerpo).not.toContain('name="name"')
+})
+
+test('crear un producto con foto lo agrega a la lista', async ({ page }) => {
+  const envios = await abrirTerminal(page, '/admin/inventario')
+  await page.getByRole('button', { name: 'Producto nuevo' }).click()
+  const ventana = page.getByRole('dialog', { name: 'Producto nuevo' })
+  await ventana.getByRole('textbox', { name: 'Nombre' }).fill('Parlante nuevo')
+  await ventana.getByLabel('Categoría').selectOption('Audio')
+  await ventana.getByLabel('Unidades').fill('9')
+  await ventana.getByLabel('Precio', { exact: true }).fill('45990')
+
+  const foto = ventana.getByLabel('Foto del producto')
+  await foto.setInputFiles({ name: 'grande.png', mimeType: 'image/png', buffer: Buffer.alloc(2_100_000) })
+  await expect(ventana.getByRole('alert')).toHaveText('La foto pesa más de 2 MB.')
+  await foto.setInputFiles({ name: 'parlante.png', mimeType: 'image/png', buffer: Buffer.from('foto') })
+  await expect(ventana.getByText('parlante.png')).toBeVisible()
+
+  await ventana.getByRole('button', { name: 'Crear producto' }).click()
+  await expect(page.getByText('«Parlante nuevo» ya está en la tienda.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Productos' }).getByRole('listitem').first()).toContainText('Parlante nuevo')
+  await expect(page.getByText('131 productos y 1.292 unidades en bodega.')).toBeVisible()
+  expect(envios).toHaveLength(1)
+  expect(envios[0].cuerpo).toMatch(/name="image"; filename="parlante.png"/)
+})
+
+test('borrar un producto pide confirmarlo', async ({ page }) => {
+  const envios = await abrirTerminal(page, '/admin/inventario')
+  await page.getByRole('button', { name: 'Editar Producto 5', exact: true }).click()
+  await page.getByRole('button', { name: 'Borrar producto' }).click()
+  expect(envios).toHaveLength(0)
+
+  await page.getByRole('button', { name: 'Confirmar: borrar para siempre' }).click()
+  await expect(page.getByText('«Producto 5» se borró.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Productos' }).getByRole('listitem')).toHaveCount(129)
+  expect(envios.map(({ metodo, camino }) => [metodo, camino])).toEqual([['DELETE', '/products/5']])
+})
+
+test('si el servidor no responde, el terminal deja reintentar', async ({ page }) => {
+  await abrirTerminal(page, '/admin/pedidos')
+  await page.route('**/api/admin/orders?**', (route) => route.fulfill({ status: 500, json: { message: 'Error' } }), { times: 1 })
+  await page.reload()
+
+  await page.getByRole('alert').getByRole('button', { name: 'Reintentar' }).click()
+  await expect(page.getByRole('list', { name: 'Pedidos' }).getByRole('article')).toHaveCount(2)
+})

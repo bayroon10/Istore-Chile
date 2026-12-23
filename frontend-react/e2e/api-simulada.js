@@ -21,12 +21,16 @@ const carrito = (items) => ({
   },
 })
 
+/** Los eventos que manda el servidor mientras Santi responde en vivo: `[['texto', { t: 'Hola' }], …]`. */
+const comoEventos = (eventos) => eventos.map(([tipo, datos]) => `event: ${tipo}\ndata: ${JSON.stringify(datos)}\n\n`).join('')
+
 /**
  * API simulada: las pruebas no dependen del backend ni de internet.
- * `productos` reemplaza o agrega fichas por slug; `santi` responde el chat a partir de lo que recibe. Devuelve lo que la página pidió:
- * `agregados` (POST a la bolsa) y `externas` (direcciones de otros sitios, siempre bloqueadas).
+ * `productos` reemplaza o agrega fichas por slug. `enVivo` entrega los eventos del chat a partir de lo que recibe;
+ * sin él, el servidor se comporta como la versión anterior, que responde de una vez con `santi`.
+ * Devuelve lo que la página pidió: `agregados` (POST a la bolsa) y `externas` (direcciones de otros sitios, siempre bloqueadas).
  */
-export async function simularApi(page, { productos = {}, santi } = {}) {
+export async function simularApi(page, { productos = {}, santi, enVivo } = {}) {
   const registro = { agregados: [], externas: [] }
   const items = []
 
@@ -70,6 +74,9 @@ export async function simularApi(page, { productos = {}, santi } = {}) {
       registro.agregados.push(id)
       items.push({ id, product_id: id, quantity, subtotal: p.price * quantity, product_name: p.name, product_image: null, product: { category: 'Audio' } })
       return route.fulfill({ status: 201, json: carrito(items) })
+    }
+    if (url.pathname === '/api/chatbot/stream' && enVivo) {
+      return route.fulfill({ contentType: 'text/event-stream', body: comoEventos(await enVivo(peticion.postDataJSON())) })
     }
     if (url.pathname === '/api/chatbot' && santi) {
       return route.fulfill(await santi(peticion.postDataJSON()))
