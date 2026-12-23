@@ -41,7 +41,7 @@ class ReviewTest extends TestCase
 
         // Su autora la ve de inmediato. El resto, todavía no.
         $this->getJson('/api/products/sony-xm5/review')->assertJsonPath('data.rating', 4);
-        $this->getJson('/api/products/sony-xm5/reviews')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/products/sony-xm5/reviews')->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('rating_avg', null);
         $this->getJson('/api/products/sony-xm5')->assertJsonPath('data.rating_avg', null)->assertJsonPath('data.reviews_count', 0);
 
         $this->actingAsAdmin();
@@ -52,7 +52,8 @@ class ReviewTest extends TestCase
         $this->decide($pending, true)->assertOk()->assertJsonPath('data.is_approved', true);
         $this->getJson('/api/admin/reviews?status=pending')->assertJsonCount(0, 'data');
 
-        $published = $this->getJson('/api/products/sony-xm5/reviews')->assertOk()->assertJsonCount(1, 'data');
+        $published = $this->getJson('/api/products/sony-xm5/reviews')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('rating_avg', 4)->assertJsonPath('reviews_count', 1);
         $this->assertSame('Ana', $published->json('data.0.author'));
         foreach (['Pérez', 'ana@example.com', $order->order_number, 'user_id', 'order_number'] as $private) {
             $this->assertStringNotContainsString($private, $published->getContent());

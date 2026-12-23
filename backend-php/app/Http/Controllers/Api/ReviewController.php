@@ -25,7 +25,8 @@ class ReviewController extends Controller
     /** GET /api/products/{idOrSlug}/reviews: las aprobadas. Primero las que cuentan algo, después las que son solo una nota. */
     public function index(string $idOrSlug): AnonymousResourceCollection
     {
-        $reviews = $this->product($idOrSlug)->reviews()
+        $product = $this->product($idOrSlug);
+        $reviews = $product->reviews()
             ->approved()
             ->with('user:id,name')
             ->orderByRaw('comment IS NULL')
@@ -33,7 +34,10 @@ class ReviewController extends Controller
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE);
 
-        return ReviewResource::collection($reviews);
+        return ReviewResource::collection($reviews)->additional([
+            'rating_avg' => $product->reviews_count > 0 ? $product->rating_avg : null,
+            'reviews_count' => $product->reviews_count,
+        ]);
     }
 
     // -------------------------------------------------------
