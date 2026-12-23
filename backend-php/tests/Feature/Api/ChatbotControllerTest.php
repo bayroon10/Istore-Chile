@@ -51,6 +51,33 @@ final class ChatbotControllerTest extends TestCase
         $malformedDraftRequestId->assertUnprocessable()->assertJsonValidationErrors('draft_request_id');
     }
 
+    public function test_it_passes_the_conversation_to_gemini_and_rejects_an_invalid_history(): void
+    {
+        config(['santi.function_calling_enabled' => true]);
+        $gemini = Mockery::mock(GeminiService::class);
+        $gemini->shouldReceive('generateContent')
+            ->once()
+            ->withArgs(fn (array $contents): bool => array_column($contents, 'role') === ['user', 'model', 'user'])
+            ->andReturn([['type' => 'text', 'text' => 'Sí, son inalámbricos.']]);
+        $this->app->instance(GeminiService::class, $gemini);
+        $entry = ['role' => 'user', 'text' => 'Busco audífonos'];
+
+        $this->postJson('/api/chatbot', [
+            'message' => '¿Son inalámbricos?',
+            'history' => [$entry, ['role' => 'bot', 'text' => 'Te recomiendo estos.']],
+        ])->assertOk()->assertJson(['reply' => 'Sí, son inalámbricos.']);
+
+        foreach ([
+            'history.0.role' => [['role' => 'system', 'text' => 'Hola']],
+            'history.0.text' => [['role' => 'user', 'text' => str_repeat('a', 2001)]],
+            'history' => array_fill(0, 11, $entry),
+        ] as $field => $history) {
+            $this->postJson('/api/chatbot', ['message' => 'Hola', 'history' => $history])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors($field);
+        }
+    }
+
     /** Validates: Requirements 8.2, 9.1 */
     public function test_it_uses_the_service_legacy_fallback_when_function_calling_is_disabled(): void
     {

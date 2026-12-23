@@ -26,6 +26,9 @@ class ChatbotController extends Controller
         $validated = $request->validate([
             'message' => 'required|string|max:500',
             'draft_request_id' => 'nullable|uuid',
+            'history' => 'sometimes|array|max:10',
+            'history.*.role' => 'required|string|in:user,bot',
+            'history.*.text' => 'required|string|max:2000',
         ]);
         $correlationId = (string) Str::uuid();
 
@@ -34,6 +37,7 @@ class ChatbotController extends Controller
                 $validated['message'],
                 $request->user(),
                 $validated['draft_request_id'] ?? null,
+                array_values($validated['history'] ?? []),
             );
         } catch (Throwable $exception) {
             Log::error('santi.agent.unexpected_failure', [

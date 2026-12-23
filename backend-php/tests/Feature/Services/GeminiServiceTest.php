@@ -80,4 +80,56 @@ class GeminiServiceTest extends TestCase
                 'response_body' => $responseBody,
             ]);
     }
+
+    public function test_it_keeps_the_signature_and_skips_reasoning_summaries(): void
+    {
+        config(['services.gemini.api_key' => 'testing-api-key']);
+        Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [
+            ['text' => 'Pensando en voz alta', 'thought' => true],
+            ['functionCall' => ['id' => 'call-1', 'name' => 'check_stock', 'args' => ['product_identifier' => '1']], 'thoughtSignature' => 'firma-1'],
+        ]]]]])]);
+
+        $this->assertSame([[
+            'type' => 'function_call',
+            'name' => 'check_stock',
+            'args' => ['product_identifier' => '1'],
+            'id' => 'call-1',
+            'thought_signature' => 'firma-1',
+        ]], app(GeminiService::class)->generateContent([['role' => 'user', 'parts' => [['text' => 'Hola']]]]));
+    }
+
+    public function test_it_uses_the_fallback_model_when_the_main_one_has_no_quota_and_never_puts_the_key_in_the_url(): void
+    {
+        config([
+            'services.gemini.api_key' => 'testing-api-key',
+            'services.gemini.model' => 'principal',
+            'services.gemini.fallback_model' => 'respaldo',
+        ]);
+        Http::fake([
+            '*/models/principal:*' => Http::response(['error' => []], 429),
+            '*/models/respaldo:*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => 'Hola']]]]]]),
+        ]);
+
+        $service = app(GeminiService::class);
+        $contents = [['role' => 'user', 'parts' => [['text' => 'Hola']]]];
+
+        $this->assertSame([['type' => 'text', 'text' => 'Hola']], $service->generateContent($contents));
+        $service->generateContent($contents);
+
+        // La segunda llamada va directo al modelo que respondió.
+        Http::assertSentCount(3);
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('x-goog-api-key', 'testing-api-key')
+            && ! str_contains($request->url(), 'testing-api-key'));
+    }
+
+    public function test_it_does_not_try_the_fallback_model_when_the_key_is_rejected(): void
+    {
+        config(['services.gemini.api_key' => 'testing-api-key']);
+        Http::fake(['*' => Http::response(['error' => []], 403)]);
+
+        $result = app(GeminiService::class)->generateContent([['role' => 'user', 'parts' => [['text' => 'Hola']]]]);
+
+        $this->assertSame(['error' => 'DEPENDENCY_ERROR'], $result);
+        Http::assertSentCount(1);
+    }
 }

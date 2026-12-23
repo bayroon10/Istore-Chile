@@ -13,6 +13,14 @@ final class SearchProductsTool implements ToolContract
 
     private const FETCH_LIMIT = self::RETURN_LIMIT + 1;
 
+    /** Palabras que usan los clientes y que no aparecen en los nombres del catálogo. */
+    private const CATEGORY_SYNONYMS = [
+        'audio' => 'aud[ií]fono|auricular|micr[oó]fono|parlante',
+        'laptop' => 'notebook|port[aá]til|computador',
+        'perif' => 'mouse|rat[oó]n|teclado|monitor|pantalla|webcam|c[aá]mara|tableta',
+        'componente' => 'procesador|cpu|gpu|tarjeta|memoria|ram|ssd|disco|placa|fuente|ventilador',
+    ];
+
     public function name(): string
     {
         return 'search_products';
@@ -109,16 +117,24 @@ final class SearchProductsTool implements ToolContract
             return ToolResult::error('INVALID_PRICE_RANGE', 'El precio mínimo no puede superar el precio máximo.');
         }
 
-        $pattern = '%'.strtolower($query).'%';
+        $pattern = '%'.mb_strtolower($query).'%';
+        $synonyms = array_keys(array_filter(
+            self::CATEGORY_SYNONYMS,
+            fn (string $words): bool => preg_match("/\\b(?:{$words})/iu", $query) === 1,
+        ));
 
         $products = Product::query()
             ->select(['id', 'category_id', 'slug', 'name', 'price', 'stock', 'is_active'])
             ->with('category:id,name')
             ->where('is_active', true)
-            ->where(function ($productQuery) use ($pattern): void {
+            ->where(function ($productQuery) use ($pattern, $synonyms): void {
                 $productQuery
                     ->whereRaw('LOWER(name) LIKE ?', [$pattern])
                     ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->whereRaw('LOWER(name) LIKE ?', [$pattern]));
+
+                foreach ($synonyms as $category) {
+                    $productQuery->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->whereRaw('LOWER(name) LIKE ?', ["%{$category}%"]));
+                }
             })
             ->when(
                 $args['category'] ?? null,

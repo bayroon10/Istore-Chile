@@ -4,11 +4,19 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class GeminiService
 {
-    private string $apiKey;
-    private string $baseUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent";
+    private const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
+
+    /** Estados en los que otro modelo sí podría responder: sin cupo, retirado o saturado. */
+    private const RETRYABLE_STATUSES = [404, 429, 500, 502, 503, 504];
+
+    private ?string $apiKey;
+
+    /** Modelo que ya respondió: las firmas de una conversación pertenecen a un solo modelo. */
+    private ?string $workingModel = null;
 
     public function __construct()
     {
@@ -17,9 +25,6 @@ class GeminiService
 
     /**
      * Genera una respuesta de texto utilizando Gemini AI.
-     *
-     * @param string $prompt
-     * @return string
      */
     public function generateResponse(string $prompt): string
     {
@@ -28,38 +33,20 @@ class GeminiService
             return "¡Hola! Estoy en modo de mantenimiento por ahora. ¿En qué puedo ayudarte?";
         }
 
-        try {
-            $response = Http::withHeaders(['Content-Type' => 'application/json'])
-                ->post("{$this->baseUrl}?key={$this->apiKey}", [
-                    'contents' => [
-                        [
-                            'parts' => [
-                                ['text' => $prompt]
-                            ]
-                        ]
-                    ],
-                    'generationConfig' => [
-                        'temperature' => 0.7,
-                        'topK' => 40,
-                        'topP' => 0.95,
-                        'maxOutputTokens' => 1024,
-                    ]
-                ]);
+        $data = $this->request(['contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]]]);
 
-            if ($response->failed()) {
-                Log::error("Error de Gemini API: " . $response->body());
-                return "Parece que mi cerebro está un poco lento hoy. ¡Inténtalo de nuevo en un momento!";
-            }
-
-            $data = $response->json();
-            
-            return $data['candidates'][0]['content']['parts'][0]['text'] 
-                ?? "No pude procesar tu solicitud, pero estoy aprendiendo rápido. ¿Puedes repetir eso?";
-
-        } catch (\Exception $e) {
-            Log::error("Excepción en GeminiService: " . $e->getMessage());
-            return "¡Ups! Algo salió mal en mi red neuronal. Vuelve a intentarlo pronto.";
+        if ($data === null) {
+            return "Parece que mi cerebro está un poco lento hoy. ¡Inténtalo de nuevo en un momento!";
         }
+
+        $texts = array_column(
+            array_filter($this->normalizeParts($data), fn (array $part): bool => $part['type'] === 'text'),
+            'text',
+        );
+
+        return $texts !== []
+            ? implode("\n", $texts)
+            : "No pude procesar tu solicitud, pero estoy aprendiendo rápido. ¿Puedes repetir eso?";
     }
 
     /**
@@ -91,61 +78,107 @@ class GeminiService
             $payload['toolConfig'] = $toolConfig;
         }
 
-        $model = config('services.gemini.model');
-        $timeout = (int) config('services.gemini.timeout');
-        $url = sprintf(
-            'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
-            rawurlencode((string) $model),
-            rawurlencode($this->apiKey),
-        );
+        $data = $this->request($payload);
 
-        try {
-            $response = Http::withHeaders(['Content-Type' => 'application/json'])
-                ->timeout($timeout)
-                ->post($url, $payload);
+        return $data === null ? ['error' => 'DEPENDENCY_ERROR'] : $this->normalizeParts($data);
+    }
 
-            if ($response->failed()) {
-                Log::error('Gemini API request failed.', [
+    /**
+     * Llama al modelo configurado y, si no está disponible, al de respaldo.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>|null
+     */
+    private function request(array $payload): ?array
+    {
+        $payload['generationConfig'] = [
+            'thinkingConfig' => ['thinkingLevel' => config('services.gemini.thinking_level', 'low')],
+        ];
+
+        $models = $this->workingModel !== null
+            ? [$this->workingModel]
+            : [config('services.gemini.model'), config('services.gemini.fallback_model')];
+        $models = array_values(array_unique(array_filter($models)));
+
+        foreach ($models as $index => $model) {
+            try {
+                // La clave va en un encabezado: en la URL quedaría escrita en los mensajes de error.
+                $response = Http::withHeaders(['x-goog-api-key' => $this->apiKey])
+                    ->timeout((int) config('services.gemini.timeout'))
+                    ->post(sprintf(self::BASE_URL, rawurlencode((string) $model)), $payload);
+
+                if ($response->successful()) {
+                    $this->workingModel = $model;
+
+                    return $response->json() ?? [];
+                }
+
+                $canRetry = in_array($response->status(), self::RETRYABLE_STATUSES, true);
+                $context = [
                     'status' => $response->status(),
                     'response_size' => strlen($response->body()),
                     'response_body' => $response->body(),
-                ]);
-
-                return ['error' => 'DEPENDENCY_ERROR'];
+                ];
+            } catch (Throwable $e) {
+                $canRetry = true;
+                $context = [
+                    'status' => null,
+                    'response_size' => 0,
+                    'exception_message' => $e->getMessage(),
+                ];
             }
 
-            $parts = $response->json('candidates.0.content.parts', []);
-
-            if (!is_array($parts)) {
-                return [];
-            }
-
-            return array_values(array_filter(array_map(function (array $part): ?array {
-                if (array_key_exists('text', $part)) {
-                    return [
-                        'type' => 'text',
-                        'text' => (string) $part['text'],
-                    ];
-                }
-
-                if (isset($part['functionCall']) && is_array($part['functionCall'])) {
-                    return [
-                        'type' => 'function_call',
-                        'name' => (string) ($part['functionCall']['name'] ?? ''),
-                        'args' => (array) ($part['functionCall']['args'] ?? []),
-                    ];
-                }
+            if (! $canRetry || $index === array_key_last($models)) {
+                Log::error('Gemini API request failed.', $context);
 
                 return null;
-            }, $parts)));
-        } catch (\Throwable $e) {
-            Log::error('Gemini API request failed.', [
-                'status' => null,
-                'response_size' => 0,
-                'exception_message' => $e->getMessage(),
-            ]);
+            }
 
-            return ['error' => 'DEPENDENCY_ERROR'];
+            Log::warning('Gemini model unavailable, trying the fallback model.', [
+                'model' => $model,
+                'status' => $context['status'],
+            ]);
         }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeParts(array $data): array
+    {
+        $parts = $data['candidates'][0]['content']['parts'] ?? [];
+        $normalized = [];
+
+        foreach (is_array($parts) ? $parts : [] as $part) {
+            // Los resúmenes de razonamiento no son parte de la respuesta al cliente.
+            if (! is_array($part) || ($part['thought'] ?? false) === true) {
+                continue;
+            }
+
+            if (isset($part['functionCall']) && is_array($part['functionCall'])) {
+                $call = [
+                    'type' => 'function_call',
+                    'name' => (string) ($part['functionCall']['name'] ?? ''),
+                    'args' => (array) ($part['functionCall']['args'] ?? []),
+                ];
+
+                // Gemini 3 rechaza el turno siguiente si no se le devuelven tal como llegaron.
+                if (isset($part['functionCall']['id'])) {
+                    $call['id'] = (string) $part['functionCall']['id'];
+                }
+                if (isset($part['thoughtSignature'])) {
+                    $call['thought_signature'] = (string) $part['thoughtSignature'];
+                }
+
+                $normalized[] = $call;
+            } elseif (array_key_exists('text', $part)) {
+                $normalized[] = ['type' => 'text', 'text' => (string) $part['text']];
+            }
+        }
+
+        return $normalized;
     }
 }

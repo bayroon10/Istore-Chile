@@ -148,4 +148,22 @@ final class SearchProductsPropertyTest extends TestCase
             }
         });
     }
+
+    public function test_customer_words_find_products_through_their_category(): void
+    {
+        $audio = \App\Models\Category::factory()->create(['name' => 'Audio']);
+        $laptops = \App\Models\Category::factory()->create(['name' => 'Laptops']);
+        \App\Models\Product::factory()->create(['name' => 'Sony WH-1000XM5', 'category_id' => $audio->id, 'is_active' => true]);
+        \App\Models\Product::factory()->create(['name' => 'LG Gram', 'category_id' => $laptops->id, 'is_active' => true]);
+
+        foreach (['Audífonos' => 'Sony WH-1000XM5', 'un notebook' => 'LG Gram'] as $query => $expected) {
+            $response = app(\App\Services\Chatbot\ToolExecutor::class)->execute(
+                'search_products',
+                ['query' => $query],
+                new \App\Services\Chatbot\ToolContext(null, 'prueba', 'prueba'),
+            )->toFunctionResponse();
+
+            $this->assertSame([$expected], array_column($response['data']['results'], 'name'));
+        }
+    }
 }

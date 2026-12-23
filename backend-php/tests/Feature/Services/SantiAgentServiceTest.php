@@ -233,6 +233,56 @@ final class SantiAgentServiceTest extends TestCase
         ];
     }
 
+    public function test_it_returns_the_signature_and_id_of_each_tool_call_to_gemini(): void
+    {
+        config(['santi.function_calling_enabled' => true]);
+        [$executor] = $this->executor();
+        $requests = [];
+        $gemini = Mockery::mock(GeminiService::class);
+        $gemini->shouldReceive('generateContent')->twice()->andReturnUsing(
+            function (array $contents) use (&$requests): array {
+                $requests[] = $contents;
+
+                return count($requests) === 1
+                    ? [
+                        ['type' => 'function_call', 'name' => 'check_stock', 'args' => ['product_identifier' => 'a'], 'id' => 'c1', 'thought_signature' => 'firma'],
+                        ['type' => 'function_call', 'name' => 'check_stock', 'args' => [], 'id' => 'c2'],
+                    ]
+                    : [['type' => 'text', 'text' => 'Quedan 10 unidades.']];
+            },
+        );
+
+        $result = (new SantiAgentService($gemini, $executor))->handle('¿Hay stock?', null, null);
+
+        $this->assertSame('Quedan 10 unidades.', $result->reply);
+        [, $modelTurn, $toolTurn] = json_decode(json_encode($requests[1]), false);
+        $this->assertSame('model', $modelTurn->role);
+        $this->assertSame('firma', $modelTurn->parts[0]->thoughtSignature);
+        $this->assertObjectNotHasProperty('thoughtSignature', $modelTurn->parts[1]);
+        $this->assertIsObject($modelTurn->parts[1]->functionCall->args);
+        $this->assertSame('user', $toolTurn->role);
+        $this->assertSame(['c1', 'c2'], array_map(fn ($part) => $part->functionResponse->id, $toolTurn->parts));
+    }
+
+    public function test_it_sends_the_previous_messages_before_the_new_one(): void
+    {
+        config(['santi.function_calling_enabled' => true]);
+        [$executor] = $this->executor();
+        $gemini = Mockery::mock(GeminiService::class);
+        $gemini->shouldReceive('generateContent')->once()->withArgs(function (array $contents): bool {
+            $this->assertSame(['user', 'model', 'user'], array_column($contents, 'role'));
+            $this->assertSame('Busco audífonos', $contents[0]['parts'][0]['text']);
+            $this->assertStringContainsString('¿Y el más barato?', $contents[2]['parts'][0]['text']);
+
+            return true;
+        })->andReturn([['type' => 'text', 'text' => 'El más barato es este.']]);
+
+        (new SantiAgentService($gemini, $executor))->handle('¿Y el más barato?', null, null, [
+            ['role' => 'user', 'text' => 'Busco audífonos'],
+            ['role' => 'bot', 'text' => 'Tenemos varios.'],
+        ]);
+    }
+
     /** Validates: Requirements 8.2, 9.1 */
     public function test_it_uses_the_legacy_fallback_exactly_once_without_catalog_when_disabled(): void
     {

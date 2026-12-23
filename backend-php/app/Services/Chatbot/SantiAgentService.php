@@ -12,7 +12,11 @@ final class SantiAgentService
     private const SAFE_RETRY_REPLY = 'Perdona, no pude completar la solicitud en este momento. ¿Lo intentamos de nuevo?';
 
     private const SYSTEM_INSTRUCTION = <<<'TEXT'
-Eres Santi, el asistente de iStore Chile. Responde de forma concisa, profesional y en español chileno.
+Eres Santi, el asistente de iStore Chile, una tienda de demostración. Responde de forma concisa, cercana y en español chileno.
+
+El catálogo tiene cuatro categorías: Laptops, Componentes, Periféricos y Audio. Busca con palabras simples (una marca, un tipo de producto o una categoría) y, si no hay resultados, prueba con la categoría más cercana antes de decir que no existe.
+
+Cuando recomiendes, nombra entre uno y tres productos con su nombre exacto del catálogo y su precio con el formato $129.990. Escribe texto simple, sin Markdown, enlaces ni códigos internos.
 
 Para cualquier dato de catálogo —producto, categoría, precio o stock— usa exclusivamente los resultados exitosos de las herramientas. No inventes datos ni asumas que tienes un catálogo precargado.
 
@@ -35,7 +39,8 @@ TEXT;
     ) {
     }
 
-    public function handle(string $message, ?User $user, ?string $draftRequestId): AgentResult
+    /** @param list<array{role: string, text: string}> $history Mensajes anteriores, del más antiguo al más nuevo. */
+    public function handle(string $message, ?User $user, ?string $draftRequestId, array $history = []): AgentResult
     {
         $correlationId = (string) Str::uuid();
         $resolvedDraftRequestId = $this->resolveDraftRequestId($draftRequestId);
@@ -48,6 +53,7 @@ TEXT;
             return $this->handleFunctionCalling(
                 $message,
                 new ToolContext($user, $correlationId, $resolvedDraftRequestId),
+                $history,
             );
         } catch (Throwable) {
             return $this->safeRetry($resolvedDraftRequestId);
@@ -65,12 +71,17 @@ TEXT;
         return new AgentResult($reply, AgentResult::RESULT_TYPE_OK, draftRequestId: $draftRequestId);
     }
 
-    private function handleFunctionCalling(string $message, ToolContext $context): AgentResult
+    /** @param list<array{role: string, text: string}> $history */
+    private function handleFunctionCalling(string $message, ToolContext $context, array $history): AgentResult
     {
-        $contents = [[
+        $contents = array_map(fn (array $entry): array => [
+            'role' => $entry['role'] === 'bot' ? 'model' : 'user',
+            'parts' => [['text' => $entry['text']]],
+        ], $history);
+        $contents[] = [
             'role' => 'user',
             'parts' => [['text' => $this->promptFor($message)]],
-        ]];
+        ];
         $maxRounds = max(0, (int) config('santi.max_tool_rounds', 3));
         $maxCalls = max(0, (int) config('santi.max_tool_calls', 6));
         $rounds = 0;
@@ -120,22 +131,20 @@ TEXT;
                 }
 
                 $calls++;
+                $callId = isset($call['id']) ? ['id' => $call['id']] : [];
+                $args = $this->withoutSensitiveIds($call['args']);
                 $modelCallParts[] = [
-                    'functionCall' => [
-                        'name' => $call['name'],
-                        'args' => $this->withoutSensitiveIds($call['args']),
-                    ],
+                    // Sin argumentos, PHP enviaría [] y Gemini exige un objeto.
+                    'functionCall' => [...$callId, 'name' => $call['name'], 'args' => $args === [] ? (object) [] : $args],
+                    ...(isset($call['thought_signature']) ? ['thoughtSignature' => $call['thought_signature']] : []),
                 ];
                 $functionResponseParts[] = [
-                    'functionResponse' => [
-                        'name' => $call['name'],
-                        'response' => $functionResponse,
-                    ],
+                    'functionResponse' => [...$callId, 'name' => $call['name'], 'response' => $functionResponse],
                 ];
             }
 
             $contents[] = ['role' => 'model', 'parts' => $modelCallParts];
-            $contents[] = ['role' => 'function', 'parts' => $functionResponseParts];
+            $contents[] = ['role' => 'user', 'parts' => $functionResponseParts];
         }
     }
 
@@ -170,7 +179,7 @@ TEXT;
 
     /**
      * @param mixed $parts
-     * @return array{calls: list<array{name: string, args: array<string, mixed>}>, texts: list<string>}|null
+     * @return array{calls: list<array{name: string, args: array<string, mixed>, id?: string, thought_signature?: string}>, texts: list<string>}|null
      */
     private function parseModelResponse(mixed $parts): ?array
     {
@@ -199,7 +208,7 @@ TEXT;
                 && isset($part['args'])
                 && is_array($part['args'])
             ) {
-                $calls[] = ['name' => $part['name'], 'args' => $part['args']];
+                $calls[] = array_intersect_key($part, array_flip(['name', 'args', 'id', 'thought_signature']));
                 continue;
             }
 
