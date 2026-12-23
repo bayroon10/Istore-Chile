@@ -188,9 +188,7 @@ class OrderService
             throw new UserFacingException(self::CANCELLED);
         }
 
-        $paymentIntent = $order->stripe_payment_id === null
-            ? null
-            : $this->stripeService->retrievePaymentIntent($order->stripe_payment_id);
+        $paymentIntent = $this->findPayment($order);
 
         return [
             'order' => $order->load('items'),
@@ -398,14 +396,29 @@ class OrderService
         return $order->stripe_payment_id === null || $this->stripeService->cancelPaymentIntent($order->stripe_payment_id);
     }
 
-    /** Pregunta a Stripe cómo va el cobro y, si ya lo recibió, deja el pedido como pagado. */
-    private function checkPayment(Order $order): ?object
+    /** El cobro del pedido como está ahora en Stripe, o null si todavía no tiene. */
+    private function findPayment(Order $order): ?object
     {
         if ($order->stripe_payment_id === null) {
             return null;
         }
 
-        $paymentIntent = $this->stripeService->retrievePaymentIntent($order->stripe_payment_id);
+        try {
+            return $this->stripeService->retrievePaymentIntent($order->stripe_payment_id);
+        } catch (Throwable $exception) {
+            Log::error('PaymentIntent retrieval failed.', [
+                'order_id' => $order->id,
+                'exception_class' => $exception::class,
+            ]);
+
+            throw new UserFacingException('No pudimos conectar con Stripe. Tu pedido sigue guardado: inténtalo de nuevo.', 0, $exception);
+        }
+    }
+
+    /** Pregunta a Stripe cómo va el cobro y, si ya lo recibió, deja el pedido como pagado. */
+    private function checkPayment(Order $order): ?object
+    {
+        $paymentIntent = $this->findPayment($order);
 
         if (($paymentIntent->status ?? null) === 'succeeded') {
             $this->stripeService->settle($order, $paymentIntent);

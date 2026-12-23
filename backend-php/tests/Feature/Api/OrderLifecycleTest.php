@@ -100,6 +100,13 @@ class OrderLifecycleTest extends TestCase
         $stripe->offline = false;
         $this->checkout($key)->assertOk()->assertJsonPath('client_secret', 'pi_1_secret');
         $this->assertDatabaseCount('orders', 1);
+
+        $stripe->offline = true;
+        $payment = '/api/orders/'.Order::first()->id.'/payment';
+        $this->postJson($payment)->assertConflict()->assertJsonPath('error', 'No pudimos conectar con Stripe. Tu pedido sigue guardado: inténtalo de nuevo.');
+
+        $stripe->offline = false;
+        $this->postJson($payment)->assertOk()->assertJsonPath('client_secret', 'pi_1_secret');
         $this->assertSame(4, $product->refresh()->stock);
     }
 
