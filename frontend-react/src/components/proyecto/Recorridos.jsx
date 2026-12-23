@@ -24,8 +24,18 @@ const RECORRIDOS = [
     ],
   },
   {
+    nombre: 'Opinas de algo',
+    color: 'bg-verde text-cal -rotate-1',
+    pasos: [
+      ['Tu compra', 'Laravel busca un pedido pagado de tu cuenta con ese producto. Si no lo hay, no se puede opinar, aunque alguien se salte la página y le escriba directo a la API.', 'User.php'],
+      ['En revisión', 'Tu opinión nace oculta. Si después la cambias, vuelve a esperar: así nadie consigue que le aprueben un texto y muestra otro.', 'ReviewController.php'],
+      ['El panel', 'La tienda la ve tal como quedará en el muro. Si la cambias justo mientras la leen, el servidor rechaza esa aprobación.', 'pages/Opiniones.jsx'],
+      ['El promedio', 'Lo saca la base de datos, solo con las publicadas. Santi recibe la nota y nunca el texto, para que nadie esconda órdenes para la IA en una opinión.', 'Product.php'],
+    ],
+  },
+  {
     nombre: 'Olvidas tu contraseña',
-    color: 'bg-azul text-cal -rotate-1',
+    color: 'bg-azul text-cal rotate-1',
     pasos: [
       ['Laravel', 'Contesta lo mismo exista o no esa cuenta, y manda el correo después de responder. Así no la delatan ni el texto ni la demora.', 'ContrasenaController.php'],
       ['Brevo', 'Lleva el correo por su API, porque el plan gratuito de Render bloquea los puertos de correo. Sin una clave configurada, la tienda reconoce que todavía no puede enviarlo.', 'AppServiceProvider.php'],
@@ -35,7 +45,7 @@ const RECORRIDOS = [
   },
   {
     nombre: 'Abres el catálogo',
-    color: 'bg-rosado text-cal rotate-1',
+    color: 'bg-rosado text-cal -rotate-1',
     pasos: [
       ['Copia local', 'Los productos se ven al instante, porque una copia del catálogo viaja con el sitio.', 'data/catalogo.json'],
       ['Render', 'El servidor gratuito se duerme sin visitas y puede tardar cerca de un minuto. La página avisa y reintenta sola.', 'AvisoServidor.jsx'],

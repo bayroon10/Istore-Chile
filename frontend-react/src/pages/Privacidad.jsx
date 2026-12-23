@@ -7,6 +7,7 @@ const DATOS = [
   ['Tu cuenta', 'Si te registras, guardamos tu nombre, tu correo y un hash de tu contraseña, que no permite leer la original. Si pides recuperarla, guardamos también un hash del código que va en el enlace. El enlace deja de servir al usarlo o después de una hora.'],
   ['Tu bolsa', 'Guardamos los productos y las cantidades. Sin cuenta, la bolsa se asocia a un código al azar creado en tu navegador; al iniciar sesión, pasa a tu cuenta.'],
   ['Tus pedidos', 'Al hacer un pedido, guardamos el nombre, teléfono, dirección, ciudad y región de envío, junto con los productos, los montos y el número de pago de Stripe.'],
+  ['Tus opiniones', 'Si opinas de un producto que compraste, guardamos tu nota, lo que escribiste, la fecha y el pedido que la respalda. Cuando la tienda la aprueba, cualquiera puede leerla con tu primer nombre. La puedes cambiar o borrar en la página del producto.'],
   ['Tu sesión', 'El registro de sesión del servidor puede incluir tu dirección IP y el navegador que usas.'],
   ['El chat', 'La base de datos de la tienda no guarda tus conversaciones con Santi ni las fotos que le muestras. Quedan en tu navegador.'],
 ];
@@ -77,8 +78,8 @@ export default function Privacidad() {
           <Seccion titulo="Qué servicios externos participan" filas={SERVICIOS} />
           <Seccion titulo="Cuánto tiempo se guardan los datos">
             <p>
-              La tienda no borra automáticamente las cuentas, las bolsas ni los pedidos, y todavía no tiene una opción para
-              eliminar tu cuenta desde el sitio. Por eso te recomendamos usar datos inventados.
+              La tienda no borra automáticamente las cuentas, las bolsas, los pedidos ni las opiniones, y todavía no tiene una
+              opción para eliminar tu cuenta desde el sitio. Por eso te recomendamos usar datos inventados.
             </p>
           </Seccion>
         </div>
