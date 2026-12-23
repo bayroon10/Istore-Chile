@@ -10,6 +10,7 @@ const HOYOS = [
   ['Registrarse daba error al primer intento', 'Navegar gastaba el mismo límite de intentos que crear una cuenta. Ahora cada acción tiene su propio límite.'],
   ['Santi se quedaba callado', 'El servidor esperaba la respuesta completa de la IA antes de contestar. Ahora la reenvía por partes, y se lee mientras se escribe.'],
   ['Guardar un producto fallaba', 'El formulario del panel iba por su cuenta y no mandaba el token de seguridad. Ahora todas las peticiones pasan por el mismo lugar.'],
+  ['El stock no volvía', 'Un pedido sin pagar se quedaba con sus unidades para siempre. Ahora se anula después de una hora: primero el cobro en Stripe, para que nadie pague algo que ya no se le guarda, y después las unidades vuelven a la tienda.'],
   ['Todo dependía de la IA', 'Lo que se puede calcular con certeza ya no pasa por ella: es inmediato, gratis y no se equivoca al sumar.'],
 ];
 
