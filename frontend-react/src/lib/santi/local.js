@@ -33,8 +33,10 @@ const TEMAS = [
   [/que raza/, () => ({ texto: 'Quiltro, y a mucha honra. Mezcla de todo lo bueno del barrio.' })],
   [/chiste|hazme reir/, () => ({ texto: CHISTES[Math.floor(Math.random() * CHISTES.length)], opciones: ['Cuéntame otro chiste'] })],
   [/envio|despacho|reparto|demora en llegar|retiro en/, () => ({ texto: `En el checkout eliges ${ENVIOS.map(({ metodo, costo }) => `**${metodo}** (${costo ? formatearPrecio(costo) : 'gratis'})`).join(' o ')}. Es una tienda de demostración, así que no se despacha nada de verdad.` })],
-  [/(como|donde|puedo) (se )?pag|medios? de pago|formas? de pago|webpay|transferencia|tarjeta de (credito|debito)|cuotas/, () => ({ texto: 'Se paga con tarjeta mediante Stripe, en modo de prueba: no se cobra dinero real. **No uses una tarjeta verdadera.** Para probar sirve la 4242 4242 4242 4242, con cualquier fecha futura y código.' })],
+  [/^como (hago|se hace|puedo hacer) (un |una )?(pedido|compra)|^como (compro|se compra|puedo comprar)( algo)?( aqui| aca)?$/, () => ({ texto: 'Abre un producto, toca **Añadir a la bolsa** y después **Pagar ahora**. Necesitas una cuenta, y la bolsa te espera mientras la creas. Es una tienda de demostración: se paga con una tarjeta de prueba y no se cobra nada.', opciones: ['¿Cómo se paga?', '¿Qué hay en oferta?'] })],
+  [/(como|donde|puedo) (se |hago para |puedo )?pag|medios? de pago|formas? de pago|webpay|transferencia|tarjeta de (credito|debito)|cuotas/, () => ({ texto: 'Se paga con tarjeta mediante Stripe, en modo de prueba: no se cobra dinero real. **No uses una tarjeta verdadera.** Para probar sirve la 4242 4242 4242 4242, con cualquier fecha futura y código.' })],
   [/\bmis? (pedido|compra|orden)|seguimiento|(cancel|anul)\w* (el |un |una |la |mi )?(pedido|compra|orden)|pedido pendiente|pagar (mas tarde|despues)/, () => ({ texto: 'Tus pedidos están en **Cuenta**, después de iniciar sesión. Ahí ves cada uno como un boleto con su recorrido. Si uno está pendiente, puedes pagarlo o cancelarlo ahí mismo. Si pasa una hora sin pago, se anula solo y los productos vuelven a la tienda.' })],
+  [/(olvid|perdi|recuper|restablec|cambi)\w* (.{0,20} )?(contrasena|clave|password)|no (puedo|me deja|logro) (entrar|ingresar|iniciar sesion)/, () => ({ texto: 'En **Cuenta**, toca «¿Olvidaste tu contraseña?», escribe tu correo y te llega un enlace para elegir otra. Dura una hora. Si ya iniciaste sesión, ahí mismo la puedes cambiar.' })],
   [/garantia|devol[uv]|reembolso|boleta|factura/, () => ({ texto: 'No hay garantías, boletas ni devoluciones que ofrecerte: esta es una tienda de demostración y no realiza ventas reales.' })],
   [/(donde|que direccion).*(tienda|estan|quedan|ubica)|sucursal|tienda fisica|telefono de contacto|como los contacto/, () => ({ texto: 'No hay local ni atención de verdad: iStore Chile es un proyecto de portafolio que vive solo en internet.' })],
   [/quien (hizo|creo|desarrollo|programo|diseno)|(como|con que) (esta|fue|se|la) (hech|hizo|hicieron|construi)|que tecnologias|codigo fuente|portafolio|este proyecto|esta (pagina|tienda|web)/, () => ({
@@ -115,7 +117,7 @@ function sobreProductos(pregunta, texto, producto) {
 }
 
 const NOMBRES = { ram: 'memorias RAM', ssd: 'discos SSD', gpu: 'tarjetas de video', cpu: 'procesadores', monitor: 'monitores', laptop: 'notebooks', fuente: 'fuentes de poder', placa: 'placas madre', disipador: 'disipadores', audifonos: 'audífonos', microfono: 'micrófonos', interfaz: 'interfaces de audio', teclado: 'teclados', mouse: 'mouse', brazo: 'brazos para monitor' };
-const DEFINICION = /^(y )?(que (es|son|significa|quiere decir|hace|hacen|tan importante)|para que sirven?|como funcionan?|explica|definicion|cuant[oa]s? (ram|memoria|nucleos|hz|hertz|watts|dpi|fps|nits|vram)|sirve de algo|vale la pena)/;
+const DEFINICION = /^(y )?(que (es|son|significa|quiere decir|hace|hacen|tan importante)|para que sirven?|como funcionan?|explica|definicion|cuant[oa]s? (ram|memoria|nucleos|hz|hertz|watts|dpi|fps|nits|vram)|sirve de algo|vale la pena|como (creo|hago|elijo|invento) una (buena )?(clave|contrasena))/;
 
 function deTecnologia(texto, pregunta) {
   const explicado = explicar(pregunta);

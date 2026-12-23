@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Notifications\RecuperarContrasena;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -46,6 +48,29 @@ class User extends Authenticatable
     public function isCustomer(): bool
     {
         return $this->role === 'customer';
+    }
+
+    /** Laravel la llama al pedir el enlace para recuperar la contraseña. */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new RecuperarContrasena($token));
+    }
+
+    /**
+     * A dónde le llegan los correos. A las cuentas de administración, a ninguna parte: la de ejemplo usa una dirección
+     * inventada, y quien la tenga de verdad podría quedarse con la tienda.
+     */
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->role === 'admin' ? null : $this->email;
+    }
+
+    /** El saludo de sus correos. El nombre lo escribe cualquiera al registrarse: solo va si parece un nombre. */
+    public function saludo(): string
+    {
+        $nombre = Str::before($this->name, ' ');
+
+        return preg_match('/^[\p{L}\'’-]{2,30}$/u', $nombre) ? "Hola, {$nombre}." : 'Hola.';
     }
 
     // -------------------------------------------------------

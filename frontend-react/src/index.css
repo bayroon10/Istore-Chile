@@ -86,6 +86,9 @@
   * {
     scrollbar-color: var(--color-asfalto-3) transparent;
   }
+
+  /* Edge le pone su propio ojo a las contraseñas, y el campo ya trae un botón para verlas. */
+  ::-ms-reveal { display: none; }
 }
 
 /* ── LETRAS ─────────────────────────────────────────────────────────── */
@@ -172,6 +175,17 @@
 @utility boton-linea {
   box-shadow: inset 0 0 0 2px currentColor;
   &:hover:not(:disabled) { background: color-mix(in srgb, currentColor 12%, transparent); }
+}
+
+/* Enlace suelto en un formulario, con alto suficiente para el dedo. */
+@utility enlace {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+  &:hover { color: var(--color-azul); }
 }
 
 /* Letrero de cartulina fluorescente, como los de las ferias. */

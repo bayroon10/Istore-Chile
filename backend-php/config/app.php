@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // La tienda que ven las personas: a ella llevan los enlaces de los correos.
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', 'https://istore-chile.vercel.app'), '/'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

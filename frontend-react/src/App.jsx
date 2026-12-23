@@ -4,7 +4,6 @@ import { useAuth } from './contexts/AuthContext'
 
 import Tienda from './pages/Tienda'
 import Producto from './pages/Producto'
-import MiCuenta from './pages/MiCuenta'
 import BarraComparar from './components/BarraComparar'
 import CartDrawer from './components/CartDrawer'
 import CargaDiferida from './components/CargaDiferida'
@@ -13,11 +12,13 @@ import Navbar from './components/Navbar'
 import Lanzador from './components/santi/Lanzador'
 
 // Páginas que la mayoría de las visitas no abre: se descargan solo al entrar en ellas.
+const MiCuenta = lazy(() => import('./pages/MiCuenta'))
 const Favoritos = lazy(() => import('./pages/Favoritos'))
 const Comparar = lazy(() => import('./pages/Comparar'))
 const Privacidad = lazy(() => import('./pages/Privacidad'))
 const Creditos = lazy(() => import('./pages/Creditos'))
 const Proyecto = lazy(() => import('./pages/Proyecto'))
+const Recuperar = lazy(() => import('./pages/Recuperar'))
 const Santi = lazy(() => import('./pages/Santi'))
 const NoEncontrada = lazy(() => import('./pages/NoEncontrada'))
 const Login = lazy(() => import('./pages/login'))
@@ -62,16 +63,17 @@ export default function App() {
             <Route path="/" element={<Tienda />} />
             <Route path="/tienda" element={<Tienda />} />
             <Route path="/producto/:slug" element={<Producto />} />
-            <Route path="/mi-cuenta" element={<MiCuenta />} />
 
             {/* RUTAS CON CARGA DIFERIDA */}
             <Route element={<CargaDiferida><Outlet /></CargaDiferida>}>
+              <Route path="/mi-cuenta" element={<MiCuenta />} />
               <Route path="/favoritos" element={<Favoritos />} />
               <Route path="/comparar" element={<Comparar />} />
               <Route path="/privacidad" element={<Privacidad />} />
               <Route path="/creditos" element={<Creditos />} />
               <Route path="/proyecto" element={<Proyecto />} />
               <Route path="/santi" element={<Santi />} />
+              <Route path="/recuperar" element={<Recuperar />} />
               <Route path="/admin/login" element={<Login />} />
 
               {/* RUTAS PRIVADAS (ADMIN) */}

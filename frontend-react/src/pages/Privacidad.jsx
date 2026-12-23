@@ -4,7 +4,7 @@ import useTituloPagina from '../hooks/useTituloPagina';
 
 // Describe lo que hace el código. Si cambian los datos, cookies o servicios, hay que actualizarla.
 const DATOS = [
-  ['Tu cuenta', 'Si te registras, guardamos tu nombre, tu correo y un hash de tu contraseña, que no permite leer la original.'],
+  ['Tu cuenta', 'Si te registras, guardamos tu nombre, tu correo y un hash de tu contraseña, que no permite leer la original. Si pides recuperarla, guardamos también un hash del código que va en el enlace. El enlace deja de servir al usarlo o después de una hora.'],
   ['Tu bolsa', 'Guardamos los productos y las cantidades. Sin cuenta, la bolsa se asocia a un código al azar creado en tu navegador; al iniciar sesión, pasa a tu cuenta.'],
   ['Tus pedidos', 'Al hacer un pedido, guardamos el nombre, teléfono, dirección, ciudad y región de envío, junto con los productos, los montos y el número de pago de Stripe.'],
   ['Tu sesión', 'El registro de sesión del servidor puede incluir tu dirección IP y el navegador que usas.'],
@@ -23,6 +23,7 @@ const SERVICIOS = [
   ['Google Gemini', 'Genera las respuestas del chat. Recibe el mensaje que escribes, la foto que adjuntas, los mensajes anteriores de la misma conversación, el producto que estás viendo y los datos del catálogo que necesita para responder. La tienda no le agrega tu nombre ni tu correo, así que evita escribirlos o mostrarlos en una foto.'],
   ['Wikipedia', 'Cuando la IA no está disponible, Santi puede buscar ahí una pregunta de cultura general. Tu navegador le envía las palabras de la búsqueda y, por eso, también tu dirección IP.'],
   ['Conversación por voz', 'Si usas el micrófono del chat, tu navegador convierte tu voz en texto y puede leer en voz alta las respuestas. Según el navegador, el audio y los textos leídos pueden enviarse a su proveedor, como Google en Chrome. La tienda no recibe el audio: solo el texto, al enviarlo o, si estás conversando con «Hablar», apenas terminas la frase.'],
+  ['Brevo', 'Cuando la tienda tiene activado el envío de correos, manda los que sirven para recuperar tu contraseña o avisan que cambió. Recibe tu correo y el mensaje, que incluye tu nombre y el enlace. Por defecto, también registra si abres el correo o tocas sus enlaces.'],
   ['Cloudinary', 'Aloja las fotos que se suben para los productos. Al mostrar una, tu navegador la pide directamente a Cloudinary, que recibe tu dirección IP.'],
   ['Vercel, Render y Neon', 'Vercel publica el sitio, Render ejecuta el servidor y Neon aloja la base de datos. La información de la tienda pasa por ellos.'],
 ];

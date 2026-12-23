@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ChatbotController;
 use App\Http\Controllers\ClienteAuthController;
+use App\Http\Controllers\ContrasenaController;
 use App\Http\Middleware\ReleaseUnpaidOrders;
 
 
@@ -47,12 +48,16 @@ Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStat
     Route::post('/cliente/registro', [ClienteAuthController::class, 'registro'])->middleware('throttle:5,1,registro');
     Route::post('/cliente/login', [ClienteAuthController::class, 'login'])->middleware('throttle:5,1,acceso');
 
+    Route::post('/cliente/recuperar', [ContrasenaController::class, 'pedirEnlace'])->middleware('throttle:5,1,recuperar');
+    Route::post('/cliente/restablecer', [ContrasenaController::class, 'restablecer'])->middleware('throttle:5,1,restablecer');
+
     // Sync requiere autenticación (sincroniza carrito a usuario logueado)
     Route::middleware('auth:sanctum')->post('/cart/sync', [CartController::class, 'sync']);
 
     // RUTAS AUTENTICADAS (Cualquier usuario con token/cookie)
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/cliente/perfil', [ClienteAuthController::class, 'perfil']);
+        Route::put('/cliente/contrasena', [ContrasenaController::class, 'cambiar'])->middleware('throttle:5,1,contrasena');
         Route::post('/logout', [ClienteAuthController::class, 'logout']);
 
         // Órdenes del cliente

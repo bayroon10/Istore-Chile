@@ -13,6 +13,8 @@ const AVISOS = [
   [/unauthenticated/i, () => 'Inicia sesión para continuar.'],
   [/unauthorized/i, () => 'Tu cuenta no tiene permiso para hacer esto.'],
   [/no query results/i, () => 'Eso ya no está en la tienda.'],
+  // La página nueva puede publicarse unos minutos antes que el servidor.
+  [/route .* could not be found/i, () => 'El servidor todavía no tiene esta función. Inténtalo de nuevo en unos minutos.'],
   [/server error/i, () => MAL_RESPONDIDO],
 ];
 

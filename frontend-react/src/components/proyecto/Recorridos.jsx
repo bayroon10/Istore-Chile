@@ -24,8 +24,18 @@ const RECORRIDOS = [
     ],
   },
   {
+    nombre: 'Olvidas tu contraseña',
+    color: 'bg-azul text-cal -rotate-1',
+    pasos: [
+      ['Laravel', 'Contesta lo mismo exista o no esa cuenta, y manda el correo después de responder. Así no la delatan ni el texto ni la demora.', 'ContrasenaController.php'],
+      ['Brevo', 'Lleva el correo por su API, porque el plan gratuito de Render bloquea los puertos de correo. Sin una clave configurada, la tienda reconoce que todavía no puede enviarlo.', 'AppServiceProvider.php'],
+      ['El enlace', 'Sirve una sola vez y dura una hora. El código va después del #, la parte de una dirección que el navegador no le manda a ningún servidor.', 'RecuperarContrasena.php'],
+      ['Tus otros equipos', 'Al cambiar la contraseña se cierran las demás sesiones. Si alguien había entrado con la antigua, queda afuera.', 'PasswordTest.php'],
+    ],
+  },
+  {
     nombre: 'Abres el catálogo',
-    color: 'bg-rosado text-cal -rotate-1',
+    color: 'bg-rosado text-cal rotate-1',
     pasos: [
       ['Copia local', 'Los productos se ven al instante, porque una copia del catálogo viaja con el sitio.', 'data/catalogo.json'],
       ['Render', 'El servidor gratuito se duerme sin visitas y puede tardar cerca de un minuto. La página avisa y reintenta sola.', 'AvisoServidor.jsx'],

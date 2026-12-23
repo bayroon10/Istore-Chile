@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => env('MAIL_MAILER', env('BREVO_API_KEY') ? 'brevo' : 'log'),
 
     /*
     |--------------------------------------------------------------------------
@@ -65,6 +65,11 @@ return [
             'transport' => 'resend',
         ],
 
+        // Se registra en AppServiceProvider.
+        'brevo' => [
+            'transport' => 'brevo',
+        ],
+
         'sendmail' => [
             'transport' => 'sendmail',
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
@@ -112,7 +117,7 @@ return [
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', 'Example'),
+        'name' => env('MAIL_FROM_NAME', 'iStore Chile'),
     ],
 
 ];

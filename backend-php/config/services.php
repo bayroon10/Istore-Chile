@@ -56,6 +56,11 @@ return [
         'timeout' => env('GEMINI_TIMEOUT', 15),
     ],
 
+    // Envía los correos de la cuenta. Con la clave puesta, es el servicio que se usa.
+    'brevo' => [
+        'key' => env('BREVO_API_KEY'),
+    ],
+
     // Opcional: sin dirección o sin clave no se envía nada.
     'n8n' => [
         'webhook_url' => env('N8N_WEBHOOK_URL'),

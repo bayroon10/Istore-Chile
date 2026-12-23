@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AccionesPedido from '../components/AccionesPedido';
+import CambiarContrasena from '../components/CambiarContrasena';
 import Campo from '../components/Campo';
 import Encabezado from '../components/Encabezado';
 import Footer from '../components/Footer';
@@ -11,6 +12,7 @@ import { useCart } from '../contexts/CartContext';
 import useCarga from '../hooks/useCarga';
 import useTituloPagina from '../hooks/useTituloPagina';
 import { avisar } from '../lib/aviso';
+import { CONTRASENA_NUEVA } from '../lib/contrasena';
 import { traerTodo } from '../lib/terminal';
 
 const cargar = () => traerTodo('/orders');
@@ -19,12 +21,21 @@ function Panel({ user, alSalir }) {
   const [parametros] = useSearchParams();
   const { datos: historial, fallo, cambiar, reintentar } = useCarga(cargar);
   const reciente = parametros.get('order_id');
+  const contrasena = useRef(null);
+
+  const irALaContrasena = () => {
+    contrasena.current.closest('section').scrollIntoView();
+    contrasena.current.focus({ preventScroll: true });
+  };
 
   return (
     <>
       <Encabezado titulo={`Hola, ${user.name?.split(' ')[0] ?? ''}`}>
         <p className="break-words">{user.email}</p>
-        <button onClick={alSalir} className="boton boton-linea mt-3">Cerrar sesión</button>
+        <div className="mt-3 flex flex-wrap gap-2.5">
+          <button onClick={irALaContrasena} className="boton boton-linea">Cambiar contraseña</button>
+          <button onClick={alSalir} className="boton boton-linea">Cerrar sesión</button>
+        </div>
       </Encabezado>
       <section aria-labelledby="titulo-pedidos" className="mx-auto min-h-[50vh] max-w-4xl px-3 py-14 sm:px-6 lg:py-20">
         <h2 id="titulo-pedidos" className="letrero text-5xl sm:text-6xl">Mis pedidos</h2>
@@ -61,6 +72,7 @@ function Panel({ user, alSalir }) {
           </ul>
         )}
       </section>
+      <CambiarContrasena correo={user.email} campo={contrasena} />
       <Footer />
     </>
   );
@@ -106,16 +118,14 @@ function Ingreso() {
           <Campo
             id="cuenta-password"
             texto="Contraseña"
-            type="password"
             required
             value={formulario.password}
             onChange={alEscribir('password')}
-            {...(modo === 'login'
-              ? { autoComplete: 'current-password' }
-              : { autoComplete: 'new-password', minLength: 8, pattern: '.*[0-9].*', title: 'Incluye al menos un número.', ayuda: '8 caracteres o más, con al menos un número.' })}
+            {...(modo === 'login' ? { type: 'password', autoComplete: 'current-password' } : CONTRASENA_NUEVA)}
           />
           <button type="submit" disabled={enviando} className="boton boton-negro min-h-13! w-full text-lg!">{modo === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
         </form>
+        {modo === 'login' && <Link to="/recuperar" state={{ correo: formulario.email }} className="enlace mt-3">¿Olvidaste tu contraseña?</Link>}
       </Paradero>
       <Footer />
     </>

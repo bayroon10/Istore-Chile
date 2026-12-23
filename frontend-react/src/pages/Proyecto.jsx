@@ -17,7 +17,7 @@ const HOYOS = [
 const PIEZAS = [
   ['Interfaz', ['React 19', 'Vite', 'Tailwind CSS 4', 'WebGL 2', 'GSAP']],
   ['Servidor', ['Laravel 12', 'Sanctum', 'PostgreSQL', 'Docker']],
-  ['Servicios', ['Gemini', 'Stripe', 'Cloudinary', 'n8n']],
+  ['Servicios', ['Gemini', 'Stripe', 'Cloudinary', 'Brevo', 'n8n']],
   ['Pruebas', ['Playwright', 'PHPUnit']],
   ['Publicación', ['Vercel', 'Render', 'Neon']],
 ];
