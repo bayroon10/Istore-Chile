@@ -218,7 +218,7 @@ export default function MiCuenta() {
                         {order.items.map(item => {
                           return (
                             <div key={item.id} className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center shrink-0 overflow-hidden">
+                              <div className="relative w-10 h-10 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center shrink-0 overflow-hidden">
                                 <ProductoImagen
                                   src={item.product_image}
                                   nombre={item.product_name}

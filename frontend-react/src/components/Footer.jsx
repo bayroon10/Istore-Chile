@@ -31,6 +31,7 @@ export default function Footer() {
           <ul className="space-y-3">
             <li><Link to="/mi-cuenta" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Mi Cuenta</Link></li>
             <li><Link to="/privacidad" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Política de Privacidad</Link></li>
+            <li><Link to="/creditos" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Créditos de imágenes</Link></li>
           </ul>
         </div>
 
@@ -38,7 +39,7 @@ export default function Footer() {
         <div className="space-y-4">
           <h5 className="text-xs font-black uppercase tracking-[0.3em] text-urban-blue">Proyecto</h5>
           <a href="https://github.com/Bayroon10/Istore-Chile" target="_blank" rel="noreferrer" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Ver código en GitHub</a>
-          <p className="text-gray-400 text-xs leading-relaxed">Tienda de demostración. Los pagos usan Stripe en modo de prueba.</p>
+          <p className="text-gray-400 text-xs leading-relaxed">Tienda de demostración. Los pagos usan Stripe en modo de prueba y las fotos son referenciales.</p>
         </div>
 
       </div>

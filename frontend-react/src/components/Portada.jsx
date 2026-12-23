@@ -3,6 +3,7 @@ import { productosDeCopia } from '../lib/catalogo';
 import { formatearPrecio } from '../lib/formato';
 import { abrirSanti } from '../lib/santi';
 import ProductoImagen from './ProductoImagen';
+import VideoPortada from './VideoPortada';
 
 const DESTACADOS = productosDeCopia([
   'macbook-pro-16-m3-max-macbook1',
@@ -13,8 +14,9 @@ const DESTACADOS = productosDeCopia([
 /** Presentación de la tienda, con productos a la vista desde el primer momento. */
 export default function Portada() {
   return (
-    <section className="relative mt-4 grid items-center gap-8 overflow-hidden rounded-[2.5rem] border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.01] p-6 sm:p-10 lg:grid-cols-2 lg:p-14">
-      <div>
+    <section className="relative mt-4 grid items-center gap-8 overflow-hidden rounded-[2.5rem] border border-white/10 bg-[#05060a] p-6 sm:p-10 lg:grid-cols-2 lg:p-14">
+      <VideoPortada />
+      <div className="relative">
         <h1 className="text-5xl font-black leading-[0.95] tracking-tighter sm:text-6xl xl:text-7xl">
           Tecnología para{' '}
           <span className="bg-gradient-to-r from-blue-500 to-cyan-400 bg-clip-text text-transparent">trabajar, jugar y crear.</span>
@@ -35,18 +37,20 @@ export default function Portada() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="relative grid grid-cols-2 gap-3">
         {DESTACADOS.map((p, i) => (
           <Link
             key={p.id}
             to={`/producto/${p.slug}`}
-            className={`group rounded-3xl border border-white/10 bg-black/40 p-4 transition-colors hover:border-urban-blue/60 ${i === 0 ? 'col-span-2' : ''}`}
+            className={`group rounded-3xl border border-white/10 bg-black/60 p-3 backdrop-blur-sm transition-colors hover:border-urban-blue/60 ${i === 0 ? 'col-span-2' : ''}`}
           >
-            <div className={`flex items-center justify-center ${i === 0 ? 'h-36 sm:h-52' : 'h-24 sm:h-32'}`}>
+            <div className={`relative flex items-center justify-center overflow-hidden rounded-2xl ${i === 0 ? 'h-40 sm:h-56' : 'h-28 sm:h-36'}`}>
               <ProductoImagen
                 src={p.primary_image_url}
                 nombre={p.name}
                 categoria={p.category?.name}
+                tamano={i === 0 ? '(min-width: 1024px) 560px, 90vw' : '(min-width: 1024px) 270px, 45vw'}
+                prioridad
                 className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
               />
             </div>

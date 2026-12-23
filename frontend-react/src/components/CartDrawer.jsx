@@ -100,7 +100,7 @@ export default function CartDrawer({ onCheckoutStart }) {
                   isItemUpdating ? 'opacity-40 pointer-events-none animate-pulse' : ''
                 }`}
               >
-                <div className="w-20 h-20 bg-space-grey rounded-2xl flex items-center justify-center border border-white/5 group-hover:border-urban-blue/30 transition-all shrink-0">
+                <div className="relative w-20 h-20 bg-space-grey rounded-2xl flex items-center justify-center border border-white/5 group-hover:border-urban-blue/30 transition-all shrink-0">
                   <ProductoImagen
                     src={item.product_image}
                     nombre={item.product_name || 'Producto'}

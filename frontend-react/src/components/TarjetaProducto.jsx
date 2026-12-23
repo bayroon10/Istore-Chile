@@ -14,11 +14,12 @@ export default function TarjetaProducto({ producto: p, orden }) {
       style={{ '--orden': orden }}
       className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0d0f14]/80 transition-all duration-300 hover:-translate-y-1 hover:border-urban-blue/50 hover:shadow-neon-blue"
     >
-      <div className="relative flex aspect-[4/3] items-center justify-center bg-gradient-to-b from-[#1b1f2a] to-transparent p-3 sm:p-5">
+      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-gradient-to-b from-[#1b1f2a] to-transparent p-3 sm:p-5">
         <ProductoImagen
           src={p.primary_image_url}
           nombre={p.name}
           categoria={p.category?.name}
+          tamano="(min-width: 1280px) 290px, (min-width: 1024px) 33vw, 50vw"
           className={`max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105 ${p.stock === 0 ? 'opacity-40 grayscale' : ''}`}
         />
         <BotonesLista producto={p} className="absolute right-3 top-3 z-[1] flex-col" />

@@ -58,8 +58,8 @@ export default function Comparar() {
                     {productos.map((p) => (
                       <th key={p.slug} scope="col" className="p-3 sm:p-5">
                         <Link to={`/producto/${p.slug}`} className="group block">
-                          <span className="flex h-28 items-center justify-center sm:h-40">
-                            <ProductoImagen src={p.primary_image_url} nombre={p.name} categoria={p.category?.name} className="max-h-full max-w-full object-contain" />
+                          <span className="relative flex h-28 items-center justify-center overflow-hidden rounded-2xl sm:h-40">
+                            <ProductoImagen src={p.primary_image_url} nombre={p.name} categoria={p.category?.name} tamano="(min-width: 640px) 360px, 45vw" className="max-h-full max-w-full object-contain" />
                           </span>
                           <span className="mt-3 block text-sm font-bold group-hover:text-blue-400 sm:text-lg">{p.name}</span>
                         </Link>

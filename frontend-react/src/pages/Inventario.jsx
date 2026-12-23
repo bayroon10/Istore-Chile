@@ -361,7 +361,7 @@ export default function Inventario() {
               {/* Información */}
               <div className="flex-1 flex items-center gap-5">
                 {/* Imagen del Producto */}
-                <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center p-1.5 border border-white/10 overflow-hidden shrink-0 shadow-inner">
+                <div className="relative w-14 h-14 rounded-2xl bg-white flex items-center justify-center p-1.5 border border-white/10 overflow-hidden shrink-0 shadow-inner">
                   <ProductoImagen
                     src={p.primary_image_url}
                     nombre={p.name}
