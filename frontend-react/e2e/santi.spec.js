@@ -178,3 +178,20 @@ test('se puede conversar por voz: escucha, responde hablando y vuelve a escuchar
   await page.getByRole('button', { name: 'Terminar' }).click()
   await expect(page.getByRole('button', { name: 'Hablar', exact: true })).toBeVisible()
 })
+
+test('si el navegador no tiene servicio de voz, Santi lo explica y se puede escribir', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.SpeechRecognition = class {
+      start() { setTimeout(() => { this.onerror({ error: 'network' }); this.onend() }, 0) }
+      abort() {}
+      stop() {}
+    }
+  })
+  await simularApi(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Abrir asistente de compras Santi' }).click()
+  await page.getByRole('button', { name: 'Hablar', exact: true }).click()
+
+  await expect(page.getByRole('alert')).toContainText('Prueba en Chrome o Edge')
+  await expect(page.getByPlaceholder('Escribe un mensaje...')).toBeEnabled()
+})
