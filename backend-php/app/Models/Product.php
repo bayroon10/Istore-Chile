@@ -94,6 +94,16 @@ class Product extends Model
         return $this->is_active && $this->stock > 0;
     }
 
+    /** Cuántas unidades quedan, dicho para quien quiere llevar más. */
+    public function stockNotice(): string
+    {
+        return match (true) {
+            $this->stock <= 0 => "«{$this->name}» se agotó.",
+            $this->stock === 1 => "Solo queda 1 unidad de «{$this->name}».",
+            default => "Solo quedan {$this->stock} unidades de «{$this->name}».",
+        };
+    }
+
     /** URL de la imagen principal o null */
     public function getPrimaryImageUrlAttribute(): ?string
     {

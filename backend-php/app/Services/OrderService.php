@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\UserFacingException;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Order;
@@ -11,9 +12,13 @@ use App\Models\User;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class OrderService
 {
+    private const CANCELLED = 'Este pedido se anuló y sus productos volvieron a la tienda. Agrégalos otra vez a tu bolsa.';
+
     public function __construct(
         private StripeService $stripeService,
     ) {
@@ -50,7 +55,7 @@ class OrderService
                     ->first();
 
                 if ($cart === null) {
-                    throw new Exception('El carrito está vacío. Agrega productos antes de hacer checkout.');
+                    throw new UserFacingException('Tu bolsa está vacía. Agrega productos antes de pagar.');
                 }
 
                 $cartItems = CartItem::query()
@@ -59,7 +64,7 @@ class OrderService
                     ->get();
 
                 if ($cartItems->isEmpty()) {
-                    throw new Exception('El carrito está vacío. Agrega productos antes de hacer checkout.');
+                    throw new UserFacingException('Tu bolsa está vacía. Agrega productos antes de pagar.');
                 }
 
                 $productIds = $cartItems->pluck('product_id')->unique()->sort()->values()->all();
@@ -77,18 +82,15 @@ class OrderService
                 foreach ($cartItems as $cartItem) {
                     $product = $products->get($cartItem->product_id);
                     if ($product === null) {
-                        throw new Exception("El producto con ID {$cartItem->product_id} ya no existe.");
+                        throw new UserFacingException('Un producto de tu bolsa ya no existe. Quítalo para seguir.');
                     }
 
                     if (! $product->is_active) {
-                        throw new Exception("El producto '{$product->name}' ya no está disponible.");
+                        throw new UserFacingException("«{$product->name}» ya no está a la venta. Quítalo de tu bolsa para seguir.");
                     }
 
                     if ($product->stock < $cartItem->quantity) {
-                        throw new Exception(
-                            "Stock insuficiente para '{$product->name}'. " .
-                            "Disponible: {$product->stock}, solicitado: {$cartItem->quantity}."
-                        );
+                        throw new UserFacingException("{$product->stockNotice()} Ajusta tu bolsa para seguir.");
                     }
 
                     $itemSubtotal = $product->price * $cartItem->quantity;
@@ -182,26 +184,44 @@ class OrderService
 
     private function checkoutResult(Order $order, bool $replayed): array
     {
-        $clientSecret = null;
-        if ($order->payment_method === 'stripe') {
-            if ($order->stripe_payment_id !== null) {
-                $paymentIntent = $this->stripeService->retrievePaymentIntent($order->stripe_payment_id);
-                $clientSecret = $paymentIntent->client_secret ?? null;
-
-                if (! is_string($clientSecret) || $clientSecret === '') {
-                    throw new Exception('No se pudo recuperar la información de pago.');
-                }
-            } else {
-                // Stripe deduplica esta provisión con checkout-order-{order_id}.
-                $clientSecret = $this->stripeService->createPaymentIntent($order);
-            }
+        if ($order->isCancelled()) {
+            throw new UserFacingException(self::CANCELLED);
         }
+
+        $paymentIntent = $order->stripe_payment_id === null
+            ? null
+            : $this->stripeService->retrievePaymentIntent($order->stripe_payment_id);
 
         return [
             'order' => $order->load('items'),
-            'client_secret' => $clientSecret,
+            'client_secret' => $order->payment_method === 'stripe' ? $this->clientSecretFor($order, $paymentIntent) : null,
             'replayed' => $replayed,
         ];
+    }
+
+    /** Lo que el navegador necesita para pagar. Crea el cobro si falta o si el anterior se anuló. */
+    private function clientSecretFor(Order $order, ?object $paymentIntent): string
+    {
+        if ($paymentIntent === null || ($paymentIntent->status ?? null) === 'canceled') {
+            // Stripe deduplica esta provisión con checkout-order-{order_id}.
+            $clientSecret = $this->stripeService->createPaymentIntent($order);
+
+            // Si el pedido se anuló mientras tanto, su cobro nuevo tampoco puede quedar vivo.
+            if ($order->refresh()->isCancelled()) {
+                $this->voidCharge($order);
+
+                throw new UserFacingException(self::CANCELLED);
+            }
+
+            return $clientSecret;
+        }
+
+        $clientSecret = $paymentIntent->client_secret ?? null;
+        if (! is_string($clientSecret) || $clientSecret === '') {
+            throw new Exception('No se pudo recuperar la información de pago.');
+        }
+
+        return $clientSecret;
     }
 
     private function isCheckoutIdempotencyCollision(QueryException $exception): bool
@@ -265,25 +285,210 @@ class OrderService
      */
     public function updateOrderStatus(int $orderId, string $status): Order
     {
-        $order = Order::findOrFail($orderId);
-        $validStatuses = ['pending', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'];
-
-        if (!in_array($status, $validStatuses)) {
+        if (! in_array($status, ['pending', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'], true)) {
             throw new Exception("Estado '{$status}' no es válido.");
         }
 
-        $order->status = $status;
+        $order = Order::notDraft()->findOrFail($orderId);
 
-        match ($status) {
-            'paid' => $order->paid_at = $order->paid_at ?? now(),
-            'shipped' => $order->shipped_at = now(),
-            'delivered' => $order->delivered_at = now(),
-            default => null,
-        };
+        if ($order->isPending() && $status === 'cancelled') {
+            return $this->cancelUnpaid($order);
+        }
 
-        $order->save();
-        $order->load(['items', 'user']);
+        // Un pedido que el equipo da por pagado ya no se puede pagar en línea.
+        if ($order->isPending() && $status !== 'pending') {
+            $this->voidCharge($order);
+        }
 
-        return $order;
+        return $this->changeStatus($order, $status);
+    }
+
+    /**
+     * Retoma el pago de un pedido pendiente. Si Stripe ya lo cobró, lo deja pagado sin esperar su aviso.
+     *
+     * @return array{order: Order, client_secret: ?string}
+     */
+    public function resumePayment(User $user, int $orderId): array
+    {
+        $order = $this->getUserOrder($user, $orderId);
+
+        if ($order->isCancelled()) {
+            throw new UserFacingException(self::CANCELLED);
+        }
+
+        if (! $order->isPending()) {
+            return ['order' => $order, 'client_secret' => null];
+        }
+
+        $paymentIntent = $this->checkPayment($order);
+
+        if (in_array($paymentIntent->status ?? null, ['succeeded', 'processing'], true)) {
+            return ['order' => $order->refresh()->load('items'), 'client_secret' => null];
+        }
+
+        // Quien vuelve a pagar tiene otra vez el plazo completo.
+        $order->touch();
+
+        return ['order' => $order, 'client_secret' => $this->clientSecretFor($order, $paymentIntent)];
+    }
+
+    /**
+     * Anula un pedido que su dueño todavía no paga.
+     */
+    public function cancelUserOrder(User $user, int $orderId): Order
+    {
+        return $this->cancelUnpaid($this->getUserOrder($user, $orderId));
+    }
+
+    /**
+     * Anula los pedidos que nadie pagó a tiempo, si es que tomaron stock.
+     */
+    public function expireUnpaidOrders(int $limit = 10): int
+    {
+        $overdue = Order::query()
+            ->where('status', 'pending')
+            ->whereNotNull('checkout_idempotency_key')
+            ->where('updated_at', '<', now()->subMinutes(Order::PAYMENT_WINDOW_MINUTES))
+            ->orderBy('updated_at')
+            ->limit($limit)
+            ->get();
+
+        $expired = 0;
+        foreach ($overdue as $order) {
+            try {
+                $this->cancelUnpaid($order);
+                $expired++;
+            } catch (Throwable $exception) {
+                // Pasa al final de la fila, para que uno con problemas no detenga a los demás.
+                $order->touch();
+                Log::warning('Unpaid order could not be expired.', [
+                    'order_id' => $order->id,
+                    'exception_class' => $exception::class,
+                    'exception_message' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        return $expired;
+    }
+
+    private function cancelUnpaid(Order $order): Order
+    {
+        if ($order->isCancelled()) {
+            return $order;
+        }
+
+        if (! $order->isPending()) {
+            throw new UserFacingException('Este pedido ya está pagado, así que no se puede cancelar desde tu cuenta.');
+        }
+
+        // Primero se anula el cobro, para que nadie pague algo que ya no se le guarda.
+        if (! $this->voidCharge($order)) {
+            $this->checkPayment($order);
+
+            throw new UserFacingException('Stripe ya recibió el pago de este pedido, así que no se puede cancelar.');
+        }
+
+        return $this->changeStatus($order, 'cancelled', onlyIfUntouched: true);
+    }
+
+    /** Devuelve false si Stripe ya lo cobró o lo está cobrando. */
+    private function voidCharge(Order $order): bool
+    {
+        return $order->stripe_payment_id === null || $this->stripeService->cancelPaymentIntent($order->stripe_payment_id);
+    }
+
+    /** Pregunta a Stripe cómo va el cobro y, si ya lo recibió, deja el pedido como pagado. */
+    private function checkPayment(Order $order): ?object
+    {
+        if ($order->stripe_payment_id === null) {
+            return null;
+        }
+
+        $paymentIntent = $this->stripeService->retrievePaymentIntent($order->stripe_payment_id);
+
+        if (($paymentIntent->status ?? null) === 'succeeded') {
+            $this->stripeService->settle($order, $paymentIntent);
+        }
+
+        return $paymentIntent;
+    }
+
+    /**
+     * Cambia el estado y deja el stock al día: un pedido cancelado devuelve sus unidades y uno que se reactiva
+     * las toma otra vez. El bloqueo evita que dos cambios a la vez las muevan dos veces.
+     *
+     * @param  bool  $onlyIfUntouched  Exige que siga con el estado y el cobro que tenía `$seen` al leerlo.
+     */
+    private function changeStatus(Order $seen, string $status, bool $onlyIfUntouched = false): Order
+    {
+        return DB::transaction(function () use ($seen, $status, $onlyIfUntouched) {
+            $order = Order::query()->with('items')->lockForUpdate()->findOrFail($seen->id);
+
+            if ($order->status !== $status) {
+                $untouched = $order->status === $seen->status && $order->stripe_payment_id === $seen->stripe_payment_id;
+                if ($onlyIfUntouched && ! $untouched) {
+                    throw new UserFacingException('Este pedido acaba de cambiar. Recarga la página para ver cómo quedó.');
+                }
+
+                if ($order->tookStock() && $status === 'cancelled') {
+                    $this->returnStock($order);
+                } elseif ($order->tookStock() && $order->isCancelled()) {
+                    $this->takeStock($order);
+                }
+
+                $order->status = $status;
+
+                match ($status) {
+                    'paid' => $order->paid_at = $order->paid_at ?? now(),
+                    'shipped' => $order->shipped_at = now(),
+                    'delivered' => $order->delivered_at = now(),
+                    default => null,
+                };
+
+                $order->save();
+            }
+
+            return $order->load(['items', 'user']);
+        });
+    }
+
+    private function returnStock(Order $order): void
+    {
+        foreach ($this->lockProducts($order) as [$product, $quantity]) {
+            $product->increment('stock', $quantity);
+            $product->decrement('sales_count', min($quantity, $product->sales_count));
+        }
+    }
+
+    private function takeStock(Order $order): void
+    {
+        foreach ($this->lockProducts($order) as [$product, $quantity]) {
+            if ($product->stock < $quantity) {
+                throw new UserFacingException("{$product->stockNotice()} No alcanza para reactivar este pedido.");
+            }
+
+            $product->decrement('stock', $quantity);
+            $product->increment('sales_count', $quantity);
+        }
+    }
+
+    /**
+     * Los productos del pedido que siguen existiendo, con sus unidades. Se bloquean en el mismo orden que en el checkout,
+     * para que dos pedidos no se queden esperando entre sí.
+     *
+     * @return list<array{Product, int}>
+     */
+    private function lockProducts(Order $order): array
+    {
+        $quantities = $order->items->whereNotNull('product_id')->groupBy('product_id')->map->sum('quantity');
+
+        return Product::query()
+            ->whereIn('id', $quantities->keys())
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->map(fn (Product $product) => [$product, (int) $quantities[$product->id]])
+            ->all();
     }
 }

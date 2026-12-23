@@ -33,6 +33,7 @@ class OrderResource extends JsonResource
 
             // Pago
             'payment_method'    => $this->payment_method,
+            'pay_until'         => $this->payUntil()?->toISOString(),
             'stripe_payment_id' => $this->when($request->user()?->isAdmin(), $this->stripe_payment_id),
 
             // Items

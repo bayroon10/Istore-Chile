@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +19,9 @@ class Order extends Model
         'delivered',
         'cancelled',
     ];
+
+    /** Lo que se guardan las unidades de un pedido sin pagar. Después vuelven a la tienda. */
+    public const PAYMENT_WINDOW_MINUTES = 60;
 
     protected $fillable = [
         'order_number',
@@ -125,6 +129,20 @@ class Order extends Model
     public function isCancelled(): bool
     {
         return $this->status === 'cancelled';
+    }
+
+    /** Solo el checkout descuenta stock, y siempre deja su clave. Los pedidos de ejemplo se crean sin tocarlo. */
+    public function tookStock(): bool
+    {
+        return $this->checkout_idempotency_key !== null;
+    }
+
+    /** Hasta cuándo se guardan sus unidades esperando el pago, o null si no hay nada que esperar. */
+    public function payUntil(): ?CarbonInterface
+    {
+        return $this->isPending() && $this->tookStock()
+            ? $this->updated_at->copy()->addMinutes(self::PAYMENT_WINDOW_MINUTES)
+            : null;
     }
 
     /** Etiqueta legible del estado para mostrar en el frontend */

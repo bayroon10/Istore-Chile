@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Exceptions\UserFacingException;
 use App\Models\Order;
 use App\Models\StripeWebhookEvent;
 use App\Repositories\StripeWebhookEventRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Stripe\Exception\InvalidRequestException;
 use Stripe\StripeClient;
 use Throwable;
 
@@ -60,7 +62,10 @@ class StripeService
                 ],
                 'automatic_payment_methods' => ['enabled' => true],
             ], [
-                'idempotency_key' => "checkout-order-{$order->id}",
+                // Un cobro anulado no revive: el que lo reemplaza lleva otra clave o Stripe devolvería el mismo.
+                'idempotency_key' => $order->stripe_payment_id === null
+                    ? "checkout-order-{$order->id}"
+                    : "checkout-order-{$order->id}-after-{$order->stripe_payment_id}",
             ]);
 
             $order->update(['stripe_payment_id' => $paymentIntent->id]);
@@ -72,8 +77,70 @@ class StripeService
                 'exception_class' => $exception::class,
             ]);
 
-            throw new \Exception('No se pudo procesar el pago.', 0, $exception);
+            throw new UserFacingException('No pudimos conectar con Stripe. Tu pedido quedó guardado: inténtalo de nuevo.', 0, $exception);
         }
+    }
+
+    /**
+     * Anula un cobro pendiente para que ya no se pueda pagar. Devuelve false si Stripe ya lo cobró o lo está cobrando.
+     */
+    public function cancelPaymentIntent(string $paymentIntentId): bool
+    {
+        try {
+            try {
+                $this->stripeClient()->paymentIntents->cancel($paymentIntentId, ['cancellation_reason' => 'abandoned']);
+
+                return true;
+            } catch (InvalidRequestException $exception) {
+                // Stripe también se niega si ya estaba anulado, y uno que no existe tampoco se puede pagar.
+                return $exception->getStripeCode() === 'resource_missing'
+                    || $this->stringProperty($this->retrievePaymentIntent($paymentIntentId), 'status') === 'canceled';
+            }
+        } catch (Throwable $exception) {
+            Log::error('PaymentIntent cancellation failed.', [
+                'payment_intent_id' => $paymentIntentId,
+                'exception_class' => $exception::class,
+            ]);
+
+            throw new UserFacingException('No pudimos anular el cobro en Stripe. Inténtalo de nuevo en un momento.', 0, $exception);
+        }
+    }
+
+    /**
+     * Marca como pagado un pedido que Stripe ya cobró, sin esperar su aviso. Revisa lo mismo que el aviso:
+     * el cobro, el monto, la moneda y el pedido.
+     */
+    public function settle(Order $order, object $paymentIntent): bool
+    {
+        return DB::transaction(function () use ($order, $paymentIntent) {
+            $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($order->isPaid()) {
+                return true;
+            }
+
+            $rejectionCode = $this->paymentIntentRejectionCode($order, (string) $order->stripe_payment_id, $paymentIntent);
+            if ($rejectionCode !== null) {
+                Log::warning('Stripe payment could not be settled.', ['order_id' => $order->id, 'rejection_code' => $rejectionCode]);
+
+                return false;
+            }
+
+            $this->markAsPaid($order);
+
+            return true;
+        });
+    }
+
+    private function markAsPaid(Order $order): void
+    {
+        $order->forceFill([
+            'status' => 'paid',
+            'paid_at' => $order->paid_at ?? now(),
+        ])->save();
+
+        // Después de confirmar la transacción y de responder, para no hacer esperar a nadie.
+        DB::afterCommit(fn () => defer(fn () => app(AutomatizacionService::class)->pedidoPagado($order)));
     }
 
     /**
@@ -207,16 +274,18 @@ class StripeService
                 paymentIntent: $paymentIntent,
             );
 
-            if ($rejectionCode !== null) {
+            // Lo único que no calza es que ya está pagado: la tienda lo confirmó antes que este aviso.
+            $alreadySettled = $rejectionCode === 'order_not_admissible' && $order->isPaid();
+
+            if ($rejectionCode !== null && ! $alreadySettled) {
                 $this->rejectWithinTransaction($ledgerEvent, $rejectionCode, $order->id);
 
                 return $rejectionCode;
             }
 
-            $order->forceFill([
-                'status' => 'paid',
-                'paid_at' => $order->paid_at ?? now(),
-            ])->save();
+            if (! $alreadySettled) {
+                $this->markAsPaid($order);
+            }
 
             $ledgerEvent->forceFill([
                 'status' => StripeWebhookEvent::PROCESSED,
@@ -224,9 +293,6 @@ class StripeService
                 'lease_expires_at' => null,
                 'processed_at' => now(),
             ])->save();
-
-            // Después de confirmar la transacción y de responderle a Stripe, para no hacerlo esperar.
-            DB::afterCommit(fn () => defer(fn () => app(AutomatizacionService::class)->pedidoPagado($order)));
 
             Log::info('Stripe payment event completed.', [
                 'event_id' => $eventId,

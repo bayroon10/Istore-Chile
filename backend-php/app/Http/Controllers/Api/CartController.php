@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\UserFacingException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CartResource;
 use App\Services\CartService;
@@ -62,6 +63,10 @@ class CartController extends Controller
     {
         if ($e instanceof \InvalidArgumentException) {
             return response()->json(['error' => $e->getMessage()], 422);
+        }
+
+        if ($e instanceof UserFacingException) {
+            return $e->render();
         }
 
         Log::warning('Cart request could not be processed.', [

@@ -2,12 +2,12 @@
 
 namespace App\Services;
 
+use App\Exceptions\UserFacingException;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Exception;
 
 class CartService
 {
@@ -62,7 +62,7 @@ class CartService
 
         // Validar que el producto esté activo
         if (!$product->is_active) {
-            throw new Exception('Este producto no está disponible.');
+            throw new UserFacingException("«{$product->name}» ya no está a la venta.");
         }
 
         // Si el ítem ya existe, sumamos. Si no, lo creamos.
@@ -74,10 +74,7 @@ class CartService
 
         // Validar stock
         if ($product->stock < $newQuantity) {
-            throw new Exception(
-                "Stock insuficiente para '{$product->name}'. " .
-                "Disponible: {$product->stock}, solicitado: {$newQuantity}."
-            );
+            throw new UserFacingException($product->stockNotice());
         }
 
         if ($existingItem) {
@@ -111,10 +108,7 @@ class CartService
         // Validar stock
         $product = Product::findOrFail($productId);
         if ($product->stock < $quantity) {
-            throw new Exception(
-                "Stock insuficiente para '{$product->name}'. " .
-                "Disponible: {$product->stock}, solicitado: {$quantity}."
-            );
+            throw new UserFacingException($product->stockNotice());
         }
 
         $item->update(['quantity' => $quantity]);

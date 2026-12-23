@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ChatbotController;
 use App\Http\Controllers\ClienteAuthController;
+use App\Http\Middleware\ReleaseUnpaidOrders;
 
 
 
@@ -21,7 +22,7 @@ use App\Http\Controllers\ClienteAuthController;
 // =============================================
 // 🌍 RUTAS PÚBLICAS STATELESS (Sin Sesión DB / Sin Cookie Stateful)
 // =============================================
-Route::get('/products', [ProductController::class, 'index'])->middleware('throttle:60,1,productos');
+Route::get('/products', [ProductController::class, 'index'])->middleware(['throttle:60,1,productos', ReleaseUnpaidOrders::class]);
 Route::get('/products/{idOrSlug}', [ProductController::class, 'show']);
 Route::get('/categories', [CategoryController::class, 'index'])->middleware('throttle:60,1,categorias');
 Route::post('/webhooks/stripe', [WebhookController::class, 'handle'])->middleware('throttle:60,1,webhooks');
@@ -58,6 +59,8 @@ Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStat
         Route::post('/orders/checkout', [OrderController::class, 'checkout'])->middleware('throttle:10,1,checkout');
         Route::get('/orders', [OrderController::class, 'index']);
         Route::get('/orders/{id}', [OrderController::class, 'show']);
+        Route::post('/orders/{id}/payment', [OrderController::class, 'resumePayment'])->middleware('throttle:10,1,checkout');
+        Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:10,1,checkout');
     });
 
     // RUTAS DE ADMINISTRADOR (Token/Cookie + Rol Admin)

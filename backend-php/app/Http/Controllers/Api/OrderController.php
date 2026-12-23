@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\UserFacingException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
 use App\Services\OrderService;
@@ -16,8 +17,13 @@ class OrderController extends Controller
         private OrderService $orderService,
     ) {}
 
+    /** Solo los motivos pensados para la persona salen tal cual; el resto queda en el registro. */
     private function errorResponse(Exception $e, int $status): JsonResponse
     {
+        if ($e instanceof UserFacingException) {
+            return $e->render();
+        }
+
         Log::warning('Order request could not be processed.', [
             'exception_class' => $e::class,
             'exception_message' => $e->getMessage(),
@@ -122,6 +128,45 @@ class OrderController extends Controller
             $order = $this->orderService->getUserOrder($request->user(), $id);
 
             return response()->json([
+                'data' => new OrderResource($order),
+            ]);
+        } catch (Exception $e) {
+            return $this->errorResponse($e, 404);
+        }
+    }
+
+    /**
+     * POST /api/orders/{id}/payment
+     *
+     * Entrega el client_secret para pagar un pedido pendiente. Si Stripe ya lo cobró,
+     * el pedido vuelve pagado y sin client_secret.
+     */
+    public function resumePayment(Request $request, int $id): JsonResponse
+    {
+        try {
+            $result = $this->orderService->resumePayment($request->user(), $id);
+
+            return response()->json([
+                'client_secret' => $result['client_secret'],
+                'data' => new OrderResource($result['order']),
+            ]);
+        } catch (Exception $e) {
+            return $this->errorResponse($e, 404);
+        }
+    }
+
+    /**
+     * POST /api/orders/{id}/cancel
+     *
+     * Anula un pedido que todavía no se paga y devuelve sus unidades.
+     */
+    public function cancel(Request $request, int $id): JsonResponse
+    {
+        try {
+            $order = $this->orderService->cancelUserOrder($request->user(), $id);
+
+            return response()->json([
+                'message' => 'Pedido cancelado.',
                 'data' => new OrderResource($order),
             ]);
         } catch (Exception $e) {

@@ -1,0 +1,451 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Exceptions\UserFacingException;
+use App\Models\Cart;
+use App\Models\CartItem;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\StripeService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\FakeStripe;
+use Tests\TestCase;
+
+/** Qué pasa con el stock y con el cobro cuando un pedido no se paga, se cancela o se reactiva. */
+class OrderLifecycleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        FakeStripe::uninstall();
+        parent::tearDown();
+    }
+
+    public function test_an_order_from_checkout_to_payment_going_through_a_cancellation(): void
+    {
+        $stripe = FakeStripe::install();
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['price' => 10000, 'stock' => 5, 'is_active' => true]);
+        CartItem::create(['cart_id' => Cart::create(['user_id' => $user->id])->id, 'product_id' => $product->id, 'quantity' => 2]);
+        Sanctum::actingAs($user);
+
+        $id = $this->checkout((string) Str::uuid())->assertCreated()->assertJsonPath('client_secret', 'pi_1_secret')->json('data.id');
+        $this->assertSame([20000, 'clp', (string) $id], [$stripe->charges['pi_1']['amount'], $stripe->charges['pi_1']['currency'], $stripe->charges['pi_1']['metadata']['order_id']]);
+        $this->assertSame(3, $product->refresh()->stock);
+
+        // Retomar el pago reutiliza el mismo cobro.
+        $this->postJson("/api/orders/{$id}/payment")->assertOk()->assertJsonPath('client_secret', 'pi_1_secret');
+
+        $this->postJson("/api/orders/{$id}/cancel")->assertOk();
+        $this->assertSame('canceled', $stripe->charges['pi_1']['status']);
+        $this->assertSame(5, $product->refresh()->stock);
+
+        // Un cobro anulado no revive: el pedido reactivado estrena otro.
+        $this->actingAsAdmin();
+        $this->putJson("/api/admin/orders/{$id}/status", ['status' => 'pending'])->assertOk();
+        $this->assertSame(3, $product->refresh()->stock);
+        Sanctum::actingAs($user);
+        $this->postJson("/api/orders/{$id}/payment")->assertOk()->assertJsonPath('client_secret', 'pi_2_secret');
+
+        $stripe->pay('pi_2');
+        $this->postJson("/api/orders/{$id}/cancel")->assertConflict();
+        $this->getJson("/api/orders/{$id}")->assertOk()->assertJsonPath('data.status', 'paid');
+        $this->assertSame(3, $product->refresh()->stock);
+    }
+
+    #[DataProvider('chargeStates')]
+    public function test_voiding_a_charge_says_whether_it_can_still_be_paid(string $status, bool $voided): void
+    {
+        $stripe = FakeStripe::install();
+        if ($status !== 'no existe') {
+            $stripe->charges['pi_1'] = ['id' => 'pi_1', 'object' => 'payment_intent', 'status' => $status];
+        }
+
+        $this->assertSame($voided, app(StripeService::class)->cancelPaymentIntent('pi_1'));
+    }
+
+    /** @return array<string, array{string, bool}> */
+    public static function chargeStates(): array
+    {
+        return [
+            'sin pagar' => ['requires_payment_method', true],
+            'ya anulado' => ['canceled', true],
+            'no existe' => ['no existe', true],
+            'cobrándose' => ['processing', false],
+            'cobrado' => ['succeeded', false],
+        ];
+    }
+
+    public function test_without_stripe_the_order_is_kept_and_can_be_paid_later(): void
+    {
+        $stripe = FakeStripe::install();
+        $stripe->offline = true;
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['price' => 10000, 'stock' => 5, 'is_active' => true]);
+        CartItem::create(['cart_id' => Cart::create(['user_id' => $user->id])->id, 'product_id' => $product->id, 'quantity' => 1]);
+        Sanctum::actingAs($user);
+        $key = (string) Str::uuid();
+
+        $this->checkout($key)->assertConflict()->assertJsonPath('error', 'No pudimos conectar con Stripe. Tu pedido quedó guardado: inténtalo de nuevo.');
+
+        $stripe->offline = false;
+        $this->checkout($key)->assertOk()->assertJsonPath('client_secret', 'pi_1_secret');
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertSame(4, $product->refresh()->stock);
+    }
+
+    public function test_customer_cancels_an_unpaid_order_once_and_its_units_return(): void
+    {
+        $this->mock(StripeService::class, fn ($mock) => $mock->shouldReceive('cancelPaymentIntent')->once()->with('pi_1')->andReturnTrue());
+        [$user, $order, $product] = $this->pendingOrder(quantity: 2, stock: 3, sales: 7);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/orders/{$order->id}/cancel")->assertOk()->assertJsonPath('data.status', 'cancelled')->assertJsonPath('data.pay_until', null);
+        $this->postJson("/api/orders/{$order->id}/cancel")->assertOk();
+
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 5, 'sales_count' => 5]);
+    }
+
+    public function test_a_charged_order_is_settled_instead_of_cancelled(): void
+    {
+        $this->mock(StripeService::class, function ($mock): void {
+            $mock->makePartial();
+            $mock->shouldReceive('cancelPaymentIntent')->once()->andReturnFalse();
+            $mock->shouldReceive('retrievePaymentIntent')->once()->andReturnUsing(fn () => $this->paymentIntent(Order::first()));
+        });
+        [$user, $order, $product] = $this->pendingOrder(quantity: 2, stock: 3);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/orders/{$order->id}/cancel")->assertConflict()->assertJsonPath('error', 'Stripe ya recibió el pago de este pedido, así que no se puede cancelar.');
+
+        $this->assertSame('paid', $order->refresh()->status);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3]);
+    }
+
+    public function test_if_stripe_does_not_answer_the_order_stays_as_it_was(): void
+    {
+        $this->mock(StripeService::class, fn ($mock) => $mock->shouldReceive('cancelPaymentIntent')->once()->andThrow(new UserFacingException('No pudimos anular el cobro en Stripe.')));
+        [$user, $order, $product] = $this->pendingOrder(quantity: 2, stock: 3);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/orders/{$order->id}/cancel")->assertConflict()->assertJsonPath('error', 'No pudimos anular el cobro en Stripe.');
+
+        $this->assertSame('pending', $order->refresh()->status);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3]);
+    }
+
+    public function test_nobody_cancels_or_pays_an_order_that_is_not_theirs_or_is_already_paid(): void
+    {
+        $this->mock(StripeService::class)->shouldNotReceive('cancelPaymentIntent', 'retrievePaymentIntent', 'createPaymentIntent');
+        [$user, $order, $product] = $this->pendingOrder(quantity: 1, stock: 3);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson("/api/orders/{$order->id}/cancel")->assertNotFound();
+        $this->postJson("/api/orders/{$order->id}/payment")->assertNotFound();
+
+        $order->update(['status' => 'paid', 'paid_at' => now()]);
+        Sanctum::actingAs($user);
+        $this->postJson("/api/orders/{$order->id}/cancel")->assertConflict();
+        $this->postJson("/api/orders/{$order->id}/payment")->assertOk()->assertJsonPath('client_secret', null)->assertJsonPath('data.status', 'paid');
+
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3]);
+    }
+
+    public function test_admin_cancels_and_undoes_a_paid_order_keeping_the_stock_right(): void
+    {
+        $this->mock(StripeService::class)->shouldNotReceive('cancelPaymentIntent');
+        [, $order, $product] = $this->pendingOrder(quantity: 2, stock: 3, sales: 7);
+        $order->update(['status' => 'paid', 'paid_at' => now()]);
+        $this->actingAsAdmin();
+
+        foreach (['cancelled', 'cancelled'] as $status) {
+            $this->putJson("/api/admin/orders/{$order->id}/status", ['status' => $status])->assertOk();
+            $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 5, 'sales_count' => 5]);
+        }
+
+        $this->putJson("/api/admin/orders/{$order->id}/status", ['status' => 'paid'])->assertOk();
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3, 'sales_count' => 7]);
+    }
+
+    public function test_a_cancelled_order_is_not_reactivated_without_enough_stock(): void
+    {
+        [, $order, $product] = $this->pendingOrder(quantity: 2, stock: 1);
+        $order->update(['status' => 'cancelled']);
+        $this->actingAsAdmin();
+
+        $this->putJson("/api/admin/orders/{$order->id}/status", ['status' => 'paid'])
+            ->assertConflict()
+            ->assertJsonPath('error', "Solo queda 1 unidad de «{$product->name}». No alcanza para reactivar este pedido.");
+
+        $this->assertSame('cancelled', $order->refresh()->status);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 1]);
+    }
+
+    public function test_admin_can_mark_as_paid_an_order_even_if_stripe_already_charged_it(): void
+    {
+        $this->mock(StripeService::class, fn ($mock) => $mock->shouldReceive('cancelPaymentIntent')->once()->andReturnFalse());
+        [, $order, $product] = $this->pendingOrder(quantity: 1, stock: 3);
+        $this->actingAsAdmin();
+
+        $this->putJson("/api/admin/orders/{$order->id}/status", ['status' => 'paid'])->assertOk()->assertJsonPath('data.status', 'paid');
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3]);
+    }
+
+    public function test_sample_orders_never_move_the_stock(): void
+    {
+        $this->mock(StripeService::class, fn ($mock) => $mock->shouldReceive('cancelPaymentIntent')->andReturnTrue());
+        [, $order, $product] = $this->pendingOrder(quantity: 2, stock: 3);
+        $order->update(['checkout_idempotency_key' => null]);
+        $this->actingAsAdmin();
+
+        foreach (['cancelled', 'paid'] as $status) {
+            $this->putJson("/api/admin/orders/{$order->id}/status", ['status' => $status])->assertOk()->assertJsonPath('data.status', $status);
+            $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3]);
+        }
+    }
+
+    public function test_an_order_that_gets_a_new_charge_while_it_expires_is_kept(): void
+    {
+        [$user, $order, $product] = $this->pendingOrder(quantity: 2, stock: 3);
+        // Mientras Stripe anula el cobro viejo, su dueño retoma el pago y el pedido estrena otro.
+        $this->mock(StripeService::class, fn ($mock) => $mock->shouldReceive('cancelPaymentIntent')->once()->andReturnUsing(
+            fn () => (bool) Order::whereKey($order->id)->update(['stripe_payment_id' => 'pi_nuevo']),
+        ));
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/orders/{$order->id}/cancel")->assertConflict();
+
+        $this->assertSame('pending', $order->refresh()->status);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3]);
+    }
+
+    public function test_a_new_charge_is_voided_if_the_order_was_cancelled_meanwhile(): void
+    {
+        [$user, $order] = $this->pendingOrder(quantity: 1, stock: 3);
+        $this->mock(StripeService::class, function ($mock) use ($order): void {
+            $mock->shouldReceive('retrievePaymentIntent')->once()->andReturn((object) ['status' => 'canceled']);
+            $mock->shouldReceive('createPaymentIntent')->once()->andReturnUsing(function () use ($order): string {
+                Order::whereKey($order->id)->update(['status' => 'cancelled', 'stripe_payment_id' => 'pi_nuevo']);
+
+                return 'cs_nuevo';
+            });
+            $mock->shouldReceive('cancelPaymentIntent')->once()->with('pi_nuevo')->andReturnTrue();
+        });
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/orders/{$order->id}/payment")->assertConflict()->assertJsonMissingPath('client_secret');
+    }
+
+    public function test_admin_cannot_change_a_proposal_that_never_took_stock(): void
+    {
+        [, $order, $product] = $this->pendingOrder(quantity: 2, stock: 3);
+        $order->update(['status' => 'draft']);
+        $this->actingAsAdmin();
+
+        $this->putJson("/api/admin/orders/{$order->id}/status", ['status' => 'cancelled'])->assertStatus(400);
+
+        $this->assertSame('draft', $order->refresh()->status);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3]);
+    }
+
+    public function test_visiting_the_catalogue_releases_orders_nobody_paid(): void
+    {
+        $this->mock(StripeService::class, function ($mock): void {
+            $mock->shouldReceive('cancelPaymentIntent')->once()->with('pi_1')->andReturnTrue();
+            $mock->shouldReceive('cancelPaymentIntent')->once()->with('pi_2')->andThrow(new UserFacingException('Stripe no responde.'));
+        });
+        [, $overdue, $product] = $this->pendingOrder(quantity: 2, stock: 3);
+        [, $failing] = $this->pendingOrder(quantity: 1, stock: 3);
+        [, $recent] = $this->pendingOrder(quantity: 1, stock: 3);
+        [, $paid] = $this->pendingOrder(quantity: 1, stock: 3);
+        [, $older] = $this->pendingOrder(quantity: 1, stock: 3);
+        $paid->update(['status' => 'paid']);
+        $older->update(['checkout_idempotency_key' => null]);
+        Order::whereNot('id', $recent->id)->update(['updated_at' => now()->subMinutes(61)]);
+        Order::whereKey($recent->id)->update(['updated_at' => now()->subMinutes(59)]);
+        Cache::flush();
+
+        $this->getJson('/api/products')->assertOk();
+        // La segunda visita llega antes de cinco minutos: no vuelve a revisar.
+        $this->getJson('/api/products')->assertOk();
+
+        $this->assertSame(
+            ['cancelled', 'pending', 'pending', 'paid', 'pending'],
+            array_map(fn (Order $order) => $order->refresh()->status, [$overdue, $failing, $recent, $paid, $older]),
+        );
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 5]);
+        $this->assertTrue($failing->refresh()->updated_at->gt(now()->subMinute()), 'El que falló debe pasar al final de la fila.');
+    }
+
+    public function test_resuming_a_payment_returns_its_secret_and_renews_the_deadline(): void
+    {
+        $this->mock(StripeService::class, fn ($mock) => $mock->shouldReceive('retrievePaymentIntent')->once()->with('pi_1')->andReturn((object) ['status' => 'requires_payment_method', 'client_secret' => 'cs_1']));
+        [$user, $order] = $this->pendingOrder(quantity: 1, stock: 3);
+        Order::whereKey($order->id)->update(['updated_at' => now()->subMinutes(50)]);
+        $this->travelTo(now()->startOfSecond());
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/orders/{$order->id}/payment")
+            ->assertOk()
+            ->assertJsonPath('client_secret', 'cs_1')
+            ->assertJsonPath('data.pay_until', now()->addMinutes(60)->toISOString());
+    }
+
+    public function test_resuming_creates_a_new_charge_when_the_previous_one_was_cancelled(): void
+    {
+        $this->mock(StripeService::class, function ($mock): void {
+            $mock->shouldReceive('retrievePaymentIntent')->once()->andReturn((object) ['status' => 'canceled', 'client_secret' => 'cs_viejo']);
+            $mock->shouldReceive('createPaymentIntent')->once()->andReturn('cs_nuevo');
+        });
+        [$user, $order] = $this->pendingOrder(quantity: 1, stock: 3);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/orders/{$order->id}/payment")->assertOk()->assertJsonPath('client_secret', 'cs_nuevo');
+    }
+
+    public function test_after_paying_the_order_is_settled_without_waiting_for_the_webhook(): void
+    {
+        [$user, $order] = $this->pendingOrder(quantity: 1, stock: 3);
+        $this->stripeAnswers($this->paymentIntent($order));
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/orders/{$order->id}/payment")->assertOk()->assertJsonPath('client_secret', null)->assertJsonPath('data.status', 'paid');
+        $this->assertNotNull($order->refresh()->paid_at);
+    }
+
+    #[DataProvider('foreignPayments')]
+    public function test_a_payment_that_does_not_match_never_settles_the_order(array $difference): void
+    {
+        [$user, $order] = $this->pendingOrder(quantity: 1, stock: 3);
+        $this->stripeAnswers((object) [...(array) $this->paymentIntent($order), ...$difference]);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/orders/{$order->id}/payment")->assertOk()->assertJsonPath('client_secret', null)->assertJsonPath('data.status', 'pending');
+    }
+
+    /** @return array<string, array{array<string, mixed>}> */
+    public static function foreignPayments(): array
+    {
+        return [
+            'otro monto' => [['amount' => 1, 'amount_received' => 1]],
+            'otra moneda' => [['currency' => 'usd']],
+            'otro pedido' => [['metadata' => (object) ['order_id' => '999999']]],
+        ];
+    }
+
+    public function test_a_cancelled_order_cannot_be_paid(): void
+    {
+        $this->mock(StripeService::class)->shouldNotReceive('retrievePaymentIntent', 'createPaymentIntent');
+        [$user, $order] = $this->pendingOrder(quantity: 1, stock: 3);
+        $order->update(['status' => 'cancelled']);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/orders/{$order->id}/payment")->assertConflict();
+        $this->checkout($order->checkout_idempotency_key)->assertConflict();
+    }
+
+    #[DataProvider('scarceStock')]
+    public function test_the_bag_and_the_checkout_say_how_many_units_are_left(int $stock, string $reason): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['name' => 'Teclado', 'stock' => $stock, 'is_active' => true]);
+        CartItem::create(['cart_id' => Cart::create(['user_id' => $user->id])->id, 'product_id' => $product->id, 'quantity' => 3]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/cart/items', ['product_id' => $product->id])->assertConflict()->assertJsonPath('error', $reason);
+        $this->putJson("/api/cart/items/{$product->id}", ['quantity' => 4])->assertConflict()->assertJsonPath('error', $reason);
+        $this->checkout('8c9f7758-181e-4e6f-8ea4-92ae310e9c0a')->assertConflict()->assertJsonPath('error', "{$reason} Ajusta tu bolsa para seguir.");
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    /** @return array<string, array{int, string}> */
+    public static function scarceStock(): array
+    {
+        return [
+            'agotado' => [0, '«Teclado» se agotó.'],
+            'queda uno' => [1, 'Solo queda 1 unidad de «Teclado».'],
+            'quedan dos' => [2, 'Solo quedan 2 unidades de «Teclado».'],
+        ];
+    }
+
+    private function checkout(string $key): TestResponse
+    {
+        return $this->postJson('/api/orders/checkout', [
+            'shipping_name' => 'Ana Prueba',
+            'shipping_phone' => '912345678',
+            'shipping_street' => 'Calle 1',
+            'shipping_city' => 'Santiago',
+            'shipping_region' => 'Metropolitana',
+            'shipping_method' => 'Retiro',
+        ], ['Idempotency-Key' => $key]);
+    }
+
+    private function actingAsAdmin(): void
+    {
+        Sanctum::actingAs(User::factory()->create()->forceFill(['role' => 'admin']));
+    }
+
+    /**
+     * Un pedido como el que deja el checkout: pendiente y con sus unidades ya descontadas de `stock`.
+     *
+     * @return array{User, Order, Product}
+     */
+    private function pendingOrder(int $quantity, int $stock, int $sales = 0): array
+    {
+        $number = Order::count() + 1;
+
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['stock' => $stock, 'is_active' => true]);
+        $product->forceFill(['sales_count' => $sales])->save();
+        $order = Order::create([
+            'user_id' => $user->id,
+            'shipping_name' => 'Ana Prueba',
+            'shipping_phone' => '912345678',
+            'shipping_street' => 'Calle 1',
+            'shipping_city' => 'Santiago',
+            'shipping_region' => 'Metropolitana',
+            'shipping_method' => 'Retiro',
+            'status' => 'pending',
+            'subtotal' => 10000,
+            'shipping_cost' => 0,
+            'discount' => 0,
+            'total' => 10000,
+            'payment_method' => 'stripe',
+            'stripe_payment_id' => "pi_{$number}",
+            'checkout_idempotency_key' => (string) Str::uuid(),
+            'currency' => 'clp',
+        ]);
+        OrderItem::create(['order_id' => $order->id, 'product_id' => $product->id, 'product_name' => $product->name, 'product_price' => 10000, 'quantity' => $quantity, 'subtotal' => 10000]);
+
+        return [$user, $order, $product];
+    }
+
+    /** El servicio real, con la respuesta que daría Stripe al preguntarle por el cobro. */
+    private function stripeAnswers(object $paymentIntent): void
+    {
+        $stripe = app(StripeService::class);
+        $stripe->setPaymentIntentRetriever(fn () => $paymentIntent);
+        $this->app->instance(StripeService::class, $stripe);
+    }
+
+    private function paymentIntent(Order $order): object
+    {
+        return (object) [
+            'id' => $order->stripe_payment_id,
+            'status' => 'succeeded',
+            'amount' => 10000,
+            'amount_received' => 10000,
+            'currency' => 'clp',
+            'metadata' => (object) ['order_id' => (string) $order->id],
+        ];
+    }
+}
