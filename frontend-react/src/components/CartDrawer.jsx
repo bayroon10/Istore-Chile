@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Swal from 'sweetalert2';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
+import { formatearPrecio } from '../lib/formato';
 
 export default function CartDrawer({ onCheckoutStart }) {
   const { verCarrito, cerrarCarrito, items, totalItems, totalPrice, updateQuantity, removeItem } = useCart();
@@ -119,7 +120,7 @@ export default function CartDrawer({ onCheckoutStart }) {
                     </button>
                   </div>
                 </div>
-                <div className="text-right font-black text-urban-blue shrink-0">${item.subtotal.toLocaleString()}</div>
+                <div className="text-right font-black text-urban-blue shrink-0">{formatearPrecio(item.subtotal)}</div>
               </div>
             );
           })
@@ -130,7 +131,7 @@ export default function CartDrawer({ onCheckoutStart }) {
       <div className="mt-8 pt-6 border-t border-white/10">
         <div className="flex justify-between items-center mb-6 px-2">
           <span className="text-gray-400 font-bold uppercase tracking-tight">Gran Total</span>
-          <span className="text-3xl font-black text-white">${totalPrice.toLocaleString()}</span>
+          <span className="text-3xl font-black text-white">{formatearPrecio(totalPrice)}</span>
         </div>
         <button
           disabled={items.length === 0}

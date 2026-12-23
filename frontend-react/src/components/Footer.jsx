@@ -28,6 +28,7 @@ export default function Footer() {
           <h5 className="text-xs font-black uppercase tracking-[0.3em] text-urban-blue">Soporte</h5>
           <ul className="space-y-3">
             <li><Link to="/mi-cuenta" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Mi Cuenta</Link></li>
+            <li><Link to="/privacidad" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Política de Privacidad</Link></li>
           </ul>
         </div>
 

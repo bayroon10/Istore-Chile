@@ -1,44 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { simularApi } from './api-simulada.js'
 
-const producto = (id, extra = {}) => ({
-  id,
-  name: `Producto ${id}`,
-  price: 10000 * id,
-  compare_price: null,
-  stock: 5,
-  category: { name: 'Audio', slug: 'audio' },
-  primary_image_url: `https://picsum.photos/seed/p${id}/600/400`,
-  ...extra,
-})
-
-// API simulada: las pruebas no dependen del backend ni de internet.
-test.beforeEach(async ({ page }) => {
-  await page.route('**/*', async (route) => {
-    const url = new URL(route.request().url())
-    if (url.hostname !== '127.0.0.1') return route.abort()
-    if (!url.pathname.startsWith('/api/')) return route.continue()
-
-    if (url.pathname === '/api/categories') {
-      return route.fulfill({ json: { data: [{ id: 1, name: 'Audio', slug: 'audio' }] } })
-    }
-    if (url.pathname === '/api/products') {
-      // La demora reproduce el caso real: el catálogo llega después del primer render.
-      await new Promise((r) => setTimeout(r, 300))
-      const pagina = Number(url.searchParams.get('page'))
-      const primero = (pagina - 1) * 12 + 1
-      return route.fulfill({
-        json: {
-          data: Array.from({ length: 12 }, (_, i) => producto(primero + i)),
-          meta: { current_page: pagina, last_page: 2 },
-        },
-      })
-    }
-    if (url.pathname === '/api/cart') {
-      return route.fulfill({ json: { data: { items: [], total_items: 0, total_price: 0 } } })
-    }
-    return route.fulfill({ status: 401, json: { message: 'Unauthenticated.' } })
-  })
-})
+test.beforeEach(({ page }) => simularApi(page))
 
 const tarjetas = (page) => page.locator('[data-stagger]')
 

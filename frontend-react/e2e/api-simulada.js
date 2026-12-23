@@ -1,0 +1,81 @@
+export const producto = (id, extra = {}) => ({
+  id,
+  name: `Producto ${id}`,
+  slug: `producto-${id}`,
+  description: `Descripción del producto ${id}.`,
+  price: 10000 * id,
+  compare_price: null,
+  stock: 8,
+  is_active: true,
+  category: { id: 1, name: 'Audio', slug: 'audio' },
+  primary_image_url: `https://picsum.photos/seed/p${id}/600/400`,
+  images: [],
+  ...extra,
+})
+
+const carrito = (items) => ({
+  data: {
+    items,
+    total_items: items.reduce((suma, item) => suma + item.quantity, 0),
+    total_price: items.reduce((suma, item) => suma + item.subtotal, 0),
+  },
+})
+
+/**
+ * API simulada: las pruebas no dependen del backend ni de internet.
+ * `productos` reemplaza o agrega fichas por slug. Devuelve lo que la página pidió:
+ * `agregados` (POST a la bolsa) y `externas` (direcciones de otros sitios, siempre bloqueadas).
+ */
+export async function simularApi(page, { productos = {} } = {}) {
+  const registro = { agregados: [], externas: [] }
+  const items = []
+
+  await page.context().addCookies([{ name: 'XSRF-TOKEN', value: 'prueba', domain: '127.0.0.1', path: '/' }])
+
+  await page.route('**/*', async (route) => {
+    const peticion = route.request()
+    const url = new URL(peticion.url())
+    if (url.hostname !== '127.0.0.1') {
+      registro.externas.push(url.href)
+      return route.abort()
+    }
+    if (!url.pathname.startsWith('/api/')) return route.continue()
+
+    if (url.pathname === '/api/categories') {
+      return route.fulfill({ json: { data: [{ id: 1, name: 'Audio', slug: 'audio' }] } })
+    }
+    if (url.pathname === '/api/products') {
+      // La demora reproduce el caso real: el catálogo llega después del primer render.
+      await new Promise((r) => setTimeout(r, 300))
+      const pagina = Number(url.searchParams.get('page'))
+      const primero = (pagina - 1) * 12 + 1
+      return route.fulfill({
+        json: {
+          data: Array.from({ length: 12 }, (_, i) => producto(primero + i)),
+          meta: { current_page: pagina, last_page: 2 },
+        },
+      })
+    }
+    if (url.pathname.startsWith('/api/products/')) {
+      const slug = decodeURIComponent(url.pathname.slice('/api/products/'.length))
+      const id = Number(slug.match(/^producto-(\d+)$/)?.[1])
+      const ficha = productos[slug] ?? (id ? producto(id) : null)
+      return ficha
+        ? route.fulfill({ json: { data: ficha } })
+        : route.fulfill({ status: 404, json: { message: 'No query results for model.' } })
+    }
+    if (url.pathname === '/api/cart/items' && peticion.method() === 'POST') {
+      const { product_id: id, quantity } = peticion.postDataJSON()
+      const p = producto(id)
+      registro.agregados.push(id)
+      items.push({ id, product_id: id, quantity, subtotal: p.price * quantity, product_name: p.name, product_image: null, product: { category: 'Audio' } })
+      return route.fulfill({ status: 201, json: carrito(items) })
+    }
+    if (url.pathname === '/api/cart') {
+      return route.fulfill({ json: carrito(items) })
+    }
+    return route.fulfill({ status: 401, json: { message: 'Unauthenticated.' } })
+  })
+
+  return registro
+}

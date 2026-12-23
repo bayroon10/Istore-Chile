@@ -1,17 +1,24 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, NavLink } from 'react-router-dom'
+import { lazy } from 'react'
+import { BrowserRouter as Router, Routes, Route, Navigate, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from './contexts/AuthContext'
 import { useCart } from './contexts/CartContext'
 import useScrollShrink from './hooks/useScrollShrink'
 
 import Tienda from './pages/Tienda'
-import Login from './pages/login'
-import Inventario from './pages/Inventario'
-import Dashboard from './pages/Dashboard'
-import Pedidos from './pages/Pedidos'
-import AdminLayout from './layouts/AdminLayout'
+import Producto from './pages/Producto'
 import MiCuenta from './pages/MiCuenta'
 import ChatAssistant from './components/ChatAssistant'
 import CartDrawer from './components/CartDrawer'
+import CargaDiferida from './components/CargaDiferida'
+import DesplazarAlNavegar from './components/DesplazarAlNavegar'
+
+// Páginas que la mayoría de las visitas no abre: se descargan solo al entrar en ellas.
+const Privacidad = lazy(() => import('./pages/Privacidad'))
+const Login = lazy(() => import('./pages/login'))
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Inventario = lazy(() => import('./pages/Inventario'))
+const Pedidos = lazy(() => import('./pages/Pedidos'))
 
 // ==========================================
 // 🛡️ GUARDIA DE SEGURIDAD (SOLO ADMINS)
@@ -103,6 +110,7 @@ function Navbar() {
 export default function App() {
   return (
     <Router>
+      <DesplazarAlNavegar />
       <div className="bg-pitch-black min-h-screen text-white relative">
 
         {/* ✨ NAVEGACIÓN FLOTANTE */}
@@ -113,18 +121,24 @@ export default function App() {
             {/* RUTAS PÚBLICAS */}
             <Route path="/" element={<Tienda />} />
             <Route path="/tienda" element={<Tienda />} />
+            <Route path="/producto/:slug" element={<Producto />} />
             <Route path="/mi-cuenta" element={<MiCuenta />} />
-            <Route path="/admin/login" element={<Login />} />
 
-            {/* RUTAS PRIVADAS (ADMIN) */}
-            <Route path="/admin" element={
-              <RutaProtegida>
-                <AdminLayout />
-              </RutaProtegida>
-            }>
-              <Route index element={<Dashboard />} />
-              <Route path="inventario" element={<Inventario />} />
-              <Route path="pedidos" element={<Pedidos />} />
+            {/* RUTAS CON CARGA DIFERIDA */}
+            <Route element={<CargaDiferida><Outlet /></CargaDiferida>}>
+              <Route path="/privacidad" element={<Privacidad />} />
+              <Route path="/admin/login" element={<Login />} />
+
+              {/* RUTAS PRIVADAS (ADMIN) */}
+              <Route path="/admin" element={
+                <RutaProtegida>
+                  <AdminLayout />
+                </RutaProtegida>
+              }>
+                <Route index element={<Dashboard />} />
+                <Route path="inventario" element={<Inventario />} />
+                <Route path="pedidos" element={<Pedidos />} />
+              </Route>
             </Route>
           </Routes>
         </main>

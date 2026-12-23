@@ -1,22 +1,18 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { lazy, useState, useEffect, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import Swal from 'sweetalert2'
-import CheckoutForm from '../components/CheckoutForm';
 import { useCart } from '../contexts/CartContext';
-import { useAuth } from '../contexts/AuthContext';
 import api from '../lib/api';
+import { formatearPrecio } from '../lib/formato';
+import BotonAgregar from '../components/BotonAgregar';
+import CargaDiferida from '../components/CargaDiferida';
 import Footer from '../components/Footer';
 import { useDebounce } from '../hooks/useDebounce';
 import ProductoImagen from '../components/ProductoImagen';
 
-// 🌟 Stripe
-import { loadStripe } from '@stripe/stripe-js';
-import { Elements } from '@stripe/react-stripe-js';
+// Stripe pesa y solo hace falta al pagar, así que se descarga al abrir el checkout.
+const CheckoutPago = lazy(() => import('../components/CheckoutPago'));
 
-const key = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
-if (!key) {
-  console.warn("⚠️ [iStore] Warning: VITE_STRIPE_PUBLISHABLE_KEY is not defined. Stripe checkout will be unavailable.");
-}
-const stripePromise = key ? loadStripe(key) : null;
 export default function Tienda() {
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -29,14 +25,10 @@ export default function Tienda() {
   const [hayMas, setHayMas] = useState(true);
   const [cargando, setCargando] = useState(false);
 
-  // Estado por card: null | 'loading' | 'success' | 'error'
-  const [cardStates, setCardStates] = useState({});
-
   const debouncedSearch = useDebounce(busqueda, 500);
 
   // Carrito del backend vía CartContext
-  const { items, totalItems, totalPrice, addItem, updateQuantity, removeItem, refreshCart, setVerCarrito } = useCart();
-  const { isAuthenticated } = useAuth();
+  const { totalPrice, refreshCart } = useCart();
 
   // Detectar ?checkout=true en la URL para abrir el modal de checkout si viene redirigido desde CartDrawer
   useEffect(() => {
@@ -74,7 +66,7 @@ export default function Tienda() {
       setProductos(prev => append ? [...prev, ...nuevosProductos] : nuevosProductos);
       setHayMas(meta.current_page < meta.last_page);
       setPagina(meta.current_page);
-    } catch (err) {
+    } catch {
       Swal.fire({
         toast: true,
         position: 'top-end',
@@ -125,28 +117,6 @@ function ProductSkeleton() {
   );
 }
 
-  const agregarAlCarrito = async (producto) => {
-    const pid = producto.id;
-    setCardStates(prev => ({ ...prev, [pid]: 'loading' }));
-    const result = await addItem(pid);
-    if (!result.success) {
-      setCardStates(prev => ({ ...prev, [pid]: 'error' }));
-      setTimeout(() => setCardStates(prev => ({ ...prev, [pid]: null })), 1500);
-      Swal.fire({
-        title: 'Error',
-        text: result.error,
-        icon: 'warning',
-        background: '#000',
-        color: '#fff',
-        confirmButtonColor: '#3b82f6'
-      });
-    } else {
-      setCardStates(prev => ({ ...prev, [pid]: 'success' }));
-      setTimeout(() => setCardStates(prev => ({ ...prev, [pid]: null })), 1500);
-      setVerCarrito(true);
-    }
-  };
-
   // Ya no necesitamos filtrar en cliente, lo hace el backend
   const totalEnPantalla = productos.length;
 
@@ -162,29 +132,16 @@ function ProductSkeleton() {
               <p className="text-gray-400 text-sm">Completa tu orden con tecnología de encriptación Stripe.</p>
             </div>
 
-            {stripePromise ? (
-              <Elements stripe={stripePromise}>
-                <CheckoutForm
-                  total={totalPrice}
-                  cerrarModal={() => setMostrarCheckout(false)}
-                  onSuccess={() => {
-                    refreshCart();
-                    setMostrarCheckout(false);
-                  }}
-                />
-              </Elements>
-            ) : (
-              <div className="text-center p-6 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-200">
-                <p className="font-semibold mb-2 text-base">Pasarela Desactivada</p>
-                <p className="text-xs text-red-300 mb-6">La clave pública de Stripe (VITE_STRIPE_PUBLISHABLE_KEY) no está configurada en producción.</p>
-                <button
-                  onClick={() => setMostrarCheckout(false)}
-                  className="w-full py-3 px-6 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold transition-all text-sm"
-                >
-                  Volver a la Tienda
-                </button>
-              </div>
-            )}
+            <CargaDiferida alCerrar={() => setMostrarCheckout(false)}>
+              <CheckoutPago
+                total={totalPrice}
+                cerrarModal={() => setMostrarCheckout(false)}
+                onSuccess={() => {
+                  refreshCart();
+                  setMostrarCheckout(false);
+                }}
+              />
+            </CargaDiferida>
           </div>
         </div>
       )}
@@ -278,7 +235,7 @@ function ProductSkeleton() {
         </section>
 
         {/* 🔍 FILTROS URBANO */}
-        <div id="catalogo" className="flex flex-col md:flex-row gap-6 items-center justify-between pt-12">
+        <div id="catalogo" className="scroll-mt-16 flex flex-col md:flex-row gap-6 items-center justify-between pt-12">
           <div className="w-full md:max-w-md relative group">
             <input
               type="text"
@@ -327,7 +284,6 @@ function ProductSkeleton() {
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                 {productos.map((p, i) => {
-                  const cs = cardStates[p.id] || null;
                   const agotado = p.stock === 0;
                   return (
                     <div
@@ -338,7 +294,7 @@ function ProductSkeleton() {
                     >
                       {/* Agotado overlay */}
                       {agotado && (
-                        <div className="absolute inset-0 z-10 bg-black/60 rounded-[2.5rem] flex items-center justify-center">
+                        <div className="absolute inset-0 z-10 pointer-events-none bg-black/60 rounded-[2.5rem] flex items-center justify-center">
                           <span className="text-[10px] font-black tracking-widest text-red-400 border border-red-500/30 bg-red-500/10 px-4 py-1.5 rounded-full uppercase">
                             AGOTADO
                           </span>
@@ -353,10 +309,10 @@ function ProductSkeleton() {
                         <div className="text-right">
                           {p.compare_price > 0 && (
                             <span className="block text-xs text-gray-400 line-through">
-                              ${Number(p.compare_price).toLocaleString()}
+                              {formatearPrecio(p.compare_price)}
                             </span>
                           )}
-                          <span className="text-lg font-black tracking-tighter">$ {Number(p.price).toLocaleString()}</span>
+                          <span className="text-lg font-black tracking-tighter">{formatearPrecio(p.price)}</span>
                         </div>
                       </div>
 
@@ -375,22 +331,16 @@ function ProductSkeleton() {
 
                       {/* Nombre + botón */}
                       <div className="mt-5">
-                        <h3 className="text-base font-black text-white leading-tight mb-4 line-clamp-2">{p.name}</h3>
-                        <button
-                          onClick={() => !agotado && cs === null && agregarAlCarrito(p)}
-                          disabled={agotado || cs === 'loading'}
-                          className={[
-                            'w-full py-4 rounded-2xl font-black uppercase text-xs tracking-widest transition-all duration-300 flex items-center justify-center gap-2',
-                            agotado ? 'opacity-50 grayscale cursor-not-allowed bg-white text-black' :
-                            cs === 'success' ? 'bg-emerald-500 text-white' :
-                            cs === 'error'   ? 'bg-red-500/20 text-red-400 border border-red-500/30 animate-shake' :
-                            cs === 'loading' ? 'bg-white/10 text-gray-400 cursor-not-allowed' :
-                            'bg-white text-black hover:bg-blue-500 hover:text-white hover:shadow-neon-blue'
-                          ].join(' ')}
-                        >
-                          {cs === 'loading' && <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />}
-                          {cs === 'success' ? '✓ AÑADIDO' : cs === 'loading' ? 'AÑADIENDO...' : cs === 'error' ? 'ERROR — REINTENTAR' : 'AÑADIR A LA BOLSA'}
-                        </button>
+                        <h3 className="text-base font-black text-white leading-tight mb-4 line-clamp-2">
+                          {/* after:inset-0 hace que toda la tarjeta lleve al producto */}
+                          <Link
+                            to={`/producto/${p.slug}`}
+                            className="outline-none after:absolute after:inset-0 after:rounded-[2.5rem] focus-visible:after:ring-2 focus-visible:after:ring-urban-blue"
+                          >
+                            {p.name}
+                          </Link>
+                        </h3>
+                        <BotonAgregar producto={p} className="relative z-[1]" />
                       </div>
                     </div>
                   );
