@@ -16,17 +16,19 @@ use App\Http\Controllers\ClienteAuthController;
 
 
 
+// El tercer valor de throttle separa los contadores: sin él, ver el catálogo gastaría los intentos de inicio de sesión.
+
 // =============================================
 // 🌍 RUTAS PÚBLICAS STATELESS (Sin Sesión DB / Sin Cookie Stateful)
 // =============================================
-Route::get('/products', [ProductController::class, 'index'])->middleware('throttle:60,1');
+Route::get('/products', [ProductController::class, 'index'])->middleware('throttle:60,1,productos');
 Route::get('/products/{idOrSlug}', [ProductController::class, 'show']);
-Route::get('/categories', [CategoryController::class, 'index'])->middleware('throttle:60,1');
-Route::post('/webhooks/stripe', [WebhookController::class, 'handle'])->middleware('throttle:60,1');
-Route::post('/chatbot', [ChatbotController::class, 'chat'])->middleware('throttle:30,1');
+Route::get('/categories', [CategoryController::class, 'index'])->middleware('throttle:60,1,categorias');
+Route::post('/webhooks/stripe', [WebhookController::class, 'handle'])->middleware('throttle:60,1,webhooks');
+Route::post('/chatbot', [ChatbotController::class, 'chat'])->middleware('throttle:30,1,chat');
 
 // 🛒 CARRITO DE INVITADOS (Stateless, con X-Session-Id UUIDv4 en header)
-Route::prefix('cart')->middleware('throttle:60,1')->group(function () {
+Route::prefix('cart')->middleware('throttle:60,1,bolsa')->group(function () {
     Route::get('/', [CartController::class, 'show']);
     Route::post('/items', [CartController::class, 'addItem']);
     Route::put('/items/{productId}', [CartController::class, 'updateItem']);
@@ -39,9 +41,9 @@ Route::prefix('cart')->middleware('throttle:60,1')->group(function () {
 // =============================================
 Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class)->group(function () {
 
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
-    Route::post('/cliente/registro', [ClienteAuthController::class, 'registro'])->middleware('throttle:5,1');
-    Route::post('/cliente/login', [ClienteAuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1,acceso');
+    Route::post('/cliente/registro', [ClienteAuthController::class, 'registro'])->middleware('throttle:5,1,registro');
+    Route::post('/cliente/login', [ClienteAuthController::class, 'login'])->middleware('throttle:5,1,acceso');
 
     // Sync requiere autenticación (sincroniza carrito a usuario logueado)
     Route::middleware('auth:sanctum')->post('/cart/sync', [CartController::class, 'sync']);
@@ -52,7 +54,7 @@ Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStat
         Route::post('/logout', [ClienteAuthController::class, 'logout']);
 
         // Órdenes del cliente
-        Route::post('/orders/checkout', [OrderController::class, 'checkout'])->middleware('throttle:10,1');
+        Route::post('/orders/checkout', [OrderController::class, 'checkout'])->middleware('throttle:10,1,checkout');
         Route::get('/orders', [OrderController::class, 'index']);
         Route::get('/orders/{id}', [OrderController::class, 'show']);
     });

@@ -54,8 +54,19 @@ class ProductController extends Controller
                 });
             }
 
+            if ($request->boolean('on_sale')) {
+                $query->whereColumn('compare_price', '>', 'price');
+            }
+
+            match ($request->query('sort')) {
+                'price_asc' => $query->orderBy('price'),
+                'price_desc' => $query->orderByDesc('price'),
+                default => $query->latest(),
+            };
+
             $perPage = max(1, min((int) $request->get('per_page', 12), 100));
-            $products = $query->latest()->paginate($perPage);
+            // El id desempata: sin él, dos páginas podrían repetir u omitir productos.
+            $products = $query->orderByDesc('id')->paginate($perPage);
 
             Log::debug('Product listing pagination completed.', [
                 'total_products' => $products->total(),

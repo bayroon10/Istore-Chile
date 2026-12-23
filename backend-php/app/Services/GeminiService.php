@@ -13,6 +13,9 @@ class GeminiService
     /** Estados en los que otro modelo sí podría responder: sin cupo, retirado o saturado. */
     private const RETRYABLE_STATUSES = [404, 429, 500, 502, 503, 504];
 
+    /** Espera máxima del modelo principal cuando queda uno de respaldo por probar. */
+    private const FIRST_ATTEMPT_TIMEOUT = 8;
+
     private ?string $apiKey;
 
     /** Modelo que ya respondió: las firmas de una conversación pertenecen a un solo modelo. */
@@ -101,10 +104,15 @@ class GeminiService
         $models = array_values(array_unique(array_filter($models)));
 
         foreach ($models as $index => $model) {
+            $timeout = (int) config('services.gemini.timeout');
+            if ($index !== array_key_last($models)) {
+                $timeout = min($timeout, self::FIRST_ATTEMPT_TIMEOUT);
+            }
+
             try {
                 // La clave va en un encabezado: en la URL quedaría escrita en los mensajes de error.
                 $response = Http::withHeaders(['x-goog-api-key' => $this->apiKey])
-                    ->timeout((int) config('services.gemini.timeout'))
+                    ->timeout($timeout)
                     ->post(sprintf(self::BASE_URL, rawurlencode((string) $model)), $payload);
 
                 if ($response->successful()) {

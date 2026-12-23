@@ -27,4 +27,24 @@ class RateLimitingTest extends TestCase
         $responseExceeded = $this->getJson('/api/products');
         $responseExceeded->assertStatus(429);
     }
+
+    public function test_browsing_does_not_use_up_the_login_attempts(): void
+    {
+        for ($i = 0; $i < 10; $i++) {
+            $this->getJson('/api/products')->assertOk();
+        }
+
+        $this->assertNotSame(429, $this->postJson('/api/cliente/login', [])->status());
+        $this->assertNotSame(429, $this->postJson('/api/cliente/registro', [])->status());
+    }
+
+    public function test_both_login_routes_share_the_limit_of_five_attempts(): void
+    {
+        foreach (['/api/login', '/api/cliente/login', '/api/login', '/api/cliente/login', '/api/login'] as $route) {
+            $this->assertNotSame(429, $this->postJson($route, [])->status());
+        }
+
+        $this->postJson('/api/login', [])->assertStatus(429);
+        $this->postJson('/api/cliente/login', [])->assertStatus(429);
+    }
 }

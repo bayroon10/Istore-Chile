@@ -132,4 +132,28 @@ class GeminiServiceTest extends TestCase
         $this->assertSame(['error' => 'DEPENDENCY_ERROR'], $result);
         Http::assertSentCount(1);
     }
+
+    public function test_a_slow_main_model_leaves_time_for_the_fallback(): void
+    {
+        config([
+            'services.gemini.api_key' => 'testing-api-key',
+            'services.gemini.model' => 'principal',
+            'services.gemini.fallback_model' => 'respaldo',
+            'services.gemini.timeout' => 15,
+        ]);
+        $timeouts = [];
+        Http::fake(function (Request $request, array $options) use (&$timeouts) {
+            $timeouts[] = $options['timeout'];
+            if (str_contains($request->url(), 'principal')) {
+                throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Operation timed out');
+            }
+
+            return Http::response(['candidates' => [['content' => ['parts' => [['text' => 'Hola']]]]]]);
+        });
+
+        $result = app(GeminiService::class)->generateContent([['role' => 'user', 'parts' => [['text' => 'Hola']]]]);
+
+        $this->assertSame([['type' => 'text', 'text' => 'Hola']], $result);
+        $this->assertSame([8, 15], $timeouts);
+    }
 }

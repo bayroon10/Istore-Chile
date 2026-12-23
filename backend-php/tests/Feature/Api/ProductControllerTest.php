@@ -169,4 +169,30 @@ class ProductControllerTest extends TestCase
         // Assert
         $response->assertStatus(404);
     }
+
+    public function test_products_can_be_sorted_by_price_and_filtered_by_discount(): void
+    {
+        foreach ([[300, null], [100, 150], [200, 200]] as [$price, $comparePrice]) {
+            \App\Models\Product::factory()->create(['price' => $price, 'compare_price' => $comparePrice, 'is_active' => true]);
+        }
+
+        $prices = fn (string $query): array => array_map('intval', array_column($this->getJson("/api/products?{$query}")->assertOk()->json('data'), 'price'));
+
+        $this->assertSame([100, 200, 300], $prices('sort=price_asc'));
+        $this->assertSame([300, 200, 100], $prices('sort=price_desc'));
+        $this->assertSame([100], $prices('on_sale=1'));
+        $this->assertCount(3, $prices('sort=password'));
+    }
+
+    public function test_pages_do_not_repeat_products_created_at_the_same_time(): void
+    {
+        \App\Models\Product::factory()->count(9)->create(['is_active' => true, 'created_at' => now()]);
+
+        $ids = array_merge(...array_map(
+            fn (int $page): array => array_column($this->getJson("/api/products?per_page=3&page={$page}")->json('data'), 'id'),
+            [1, 2, 3],
+        ));
+
+        $this->assertCount(9, array_unique($ids));
+    }
 }
