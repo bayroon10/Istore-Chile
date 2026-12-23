@@ -2,19 +2,24 @@
 
 namespace App\Services;
 
+use GuzzleHttp\Psr7\Utils;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Psr\Http\Message\StreamInterface;
+use RuntimeException;
 use Throwable;
 
 class GeminiService
 {
-    private const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
-
     /** Estados en los que otro modelo sí podría responder: sin cupo, retirado o saturado. */
     private const RETRYABLE_STATUSES = [404, 429, 500, 502, 503, 504];
 
     /** Espera máxima del modelo principal cuando queda uno de respaldo por probar. */
     private const FIRST_ATTEMPT_TIMEOUT = 8;
+
+    /** Si el modelo deja de escribir por este tiempo, la respuesta se da por cortada. */
+    private const STREAM_IDLE_TIMEOUT = 15;
 
     private ?string $apiKey;
 
@@ -62,6 +67,31 @@ class GeminiService
      */
     public function generateContent(array $contents, array $tools = [], array $toolConfig = []): array
     {
+        return $this->contentParts($contents, $tools, $toolConfig);
+    }
+
+    /**
+     * Igual que generateContent(), pero entrega el texto a medida que el modelo lo escribe.
+     *
+     * @param array<int, array<string, mixed>> $contents
+     * @param array<int, array<string, mixed>> $tools
+     * @param array<string, mixed> $toolConfig
+     * @param callable(string): void $onText
+     * @return array<int, array<string, mixed>>|array{error: string}
+     */
+    public function streamContent(array $contents, array $tools, array $toolConfig, callable $onText): array
+    {
+        return $this->contentParts($contents, $tools, $toolConfig, $onText);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $contents
+     * @param array<int, array<string, mixed>> $tools
+     * @param array<string, mixed> $toolConfig
+     * @return array<int, array<string, mixed>>|array{error: string}
+     */
+    private function contentParts(array $contents, array $tools, array $toolConfig, ?callable $onText = null): array
+    {
         if (!$this->apiKey) {
             Log::error('Gemini API request failed.', [
                 'status' => null,
@@ -81,7 +111,7 @@ class GeminiService
             $payload['toolConfig'] = $toolConfig;
         }
 
-        $data = $this->request($payload);
+        $data = $this->request($payload, $onText);
 
         return $data === null ? ['error' => 'DEPENDENCY_ERROR'] : $this->normalizeParts($data);
     }
@@ -90,10 +120,17 @@ class GeminiService
      * Llama al modelo configurado y, si no está disponible, al de respaldo.
      *
      * @param array<string, mixed> $payload
+     * @param (callable(string): void)|null $onText Recibe el texto a medida que llega.
      * @return array<string, mixed>|null
      */
-    private function request(array $payload): ?array
+    private function request(array $payload, ?callable $onText = null): ?array
     {
+        // Con texto ya entregado no se puede empezar de nuevo con otro modelo.
+        $started = false;
+        $listen = $onText === null ? null : function (string $text) use ($onText, &$started): void {
+            $started = true;
+            $onText($text);
+        };
         $payload['generationConfig'] = [
             'thinkingConfig' => ['thinkingLevel' => config('services.gemini.thinking_level', 'low')],
         ];
@@ -110,25 +147,25 @@ class GeminiService
             }
 
             try {
-                // La clave va en un encabezado: en la URL quedaría escrita en los mensajes de error.
-                $response = Http::withHeaders(['x-goog-api-key' => $this->apiKey])
-                    ->timeout($timeout)
-                    ->post(sprintf(self::BASE_URL, rawurlencode((string) $model)), $payload);
+                $response = $this->send((string) $model, $payload, $timeout, $listen !== null);
 
                 if ($response->successful()) {
                     $this->workingModel = $model;
 
-                    return $response->json() ?? [];
+                    return $listen === null
+                        ? $response->json() ?? []
+                        : $this->readStream($response->toPsrResponse()->getBody(), $listen);
                 }
 
                 $canRetry = in_array($response->status(), self::RETRYABLE_STATUSES, true);
+                $body = $response->body();
                 $context = [
                     'status' => $response->status(),
-                    'response_size' => strlen($response->body()),
-                    'response_body' => $response->body(),
+                    'response_size' => strlen($body),
+                    'response_body' => $body,
                 ];
             } catch (Throwable $e) {
-                $canRetry = true;
+                $canRetry = ! $started;
                 $context = [
                     'status' => null,
                     'response_size' => 0,
@@ -149,6 +186,77 @@ class GeminiService
         }
 
         return null;
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function send(string $model, array $payload, int $timeout, bool $stream): Response
+    {
+        $url = sprintf(
+            '%s/models/%s:%s',
+            rtrim((string) config('services.gemini.base_url'), '/'),
+            rawurlencode($model),
+            $stream ? 'streamGenerateContent?alt=sse' : 'generateContent',
+        );
+
+        // La clave va en un encabezado: en la URL quedaría escrita en los mensajes de error.
+        return Http::withHeaders(['x-goog-api-key' => $this->apiKey])
+            ->timeout($timeout)
+            ->withOptions($stream ? ['stream' => true, 'read_timeout' => self::STREAM_IDLE_TIMEOUT] : [])
+            ->post($url, $payload);
+    }
+
+    /**
+     * Junta los trozos de una respuesta por partes en una sola, con el formato de siempre.
+     *
+     * @param callable(string): void $onText
+     * @return array<string, mixed>
+     */
+    private function readStream(StreamInterface $body, callable $onText): array
+    {
+        $parts = [];
+        $finished = false;
+
+        while (! $body->eof()) {
+            // Línea por línea: pedir más bytes dejaría a PHP esperando hasta completarlos.
+            $line = trim(Utils::readLine($body));
+
+            if ($body->getMetadata('timed_out') === true) {
+                break;
+            }
+            if (! str_starts_with($line, 'data:')) {
+                continue;
+            }
+
+            $candidate = json_decode(substr($line, 5), true)['candidates'][0] ?? [];
+            $finished = $finished || isset($candidate['finishReason']);
+
+            foreach ($candidate['content']['parts'] ?? [] as $part) {
+                $last = array_key_last($parts);
+
+                if (isset($part['text']) && ($part['thought'] ?? false) !== true) {
+                    if ($part['text'] === '') {
+                        continue;
+                    }
+
+                    $onText($part['text']);
+
+                    if ($last !== null && array_keys($parts[$last]) === ['text']) {
+                        $parts[$last]['text'] .= $part['text'];
+                        continue;
+                    }
+
+                    $part = ['text' => $part['text']];
+                }
+
+                $parts[] = $part;
+            }
+        }
+
+        if (! $finished) {
+            throw new RuntimeException('Gemini cut the response before finishing it.');
+        }
+
+        return ['candidates' => [['content' => ['parts' => $parts]]]];
     }
 
     /**

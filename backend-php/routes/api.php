@@ -26,6 +26,7 @@ Route::get('/products/{idOrSlug}', [ProductController::class, 'show']);
 Route::get('/categories', [CategoryController::class, 'index'])->middleware('throttle:60,1,categorias');
 Route::post('/webhooks/stripe', [WebhookController::class, 'handle'])->middleware('throttle:60,1,webhooks');
 Route::post('/chatbot', [ChatbotController::class, 'chat'])->middleware('throttle:30,1,chat');
+Route::post('/chatbot/stream', [ChatbotController::class, 'stream'])->middleware('throttle:30,1,chat');
 
 // 🛒 CARRITO DE INVITADOS (Stateless, con X-Session-Id UUIDv4 en header)
 Route::prefix('cart')->middleware('throttle:60,1,bolsa')->group(function () {

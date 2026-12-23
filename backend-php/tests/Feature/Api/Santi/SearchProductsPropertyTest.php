@@ -166,4 +166,23 @@ final class SearchProductsPropertyTest extends TestCase
             $this->assertSame([$expected], array_column($response['data']['results'], 'name'));
         }
     }
+
+    public function test_it_finds_products_by_use_and_by_offer_and_adds_their_technical_sheet(): void
+    {
+        $audio = Category::factory()->create(['name' => 'Audio']);
+        Product::factory()->create(['name' => 'Shure MV7', 'slug' => 'shure-mv7-usbxlr-mic-shure1', 'category_id' => $audio->id, 'price' => 399990, 'compare_price' => null, 'is_active' => true]);
+        Product::factory()->create(['name' => 'Producto rebajado', 'slug' => 'producto-rebajado', 'category_id' => $audio->id, 'price' => 80000, 'compare_price' => 100000, 'is_active' => true]);
+        $search = fn (string $query): array => app(\App\Services\Chatbot\ToolExecutor::class)
+            ->execute('search_products', ['query' => $query], new ToolContext(null, 'prueba', 'prueba'))
+            ->toFunctionResponse()['data']['results'];
+
+        [$microphone] = $search('algo para hacer un podcast');
+        $this->assertSame('Shure MV7', $microphone['name']);
+        $this->assertStringContainsString('Sirve para:', $microphone['ficha']);
+        $this->assertArrayNotHasKey('compare_price', $microphone);
+
+        [$offer] = $search('ofertas');
+        $this->assertSame(['Producto rebajado', 100000], [$offer['name'], $offer['compare_price']]);
+        $this->assertArrayNotHasKey('ficha', $offer);
+    }
 }
