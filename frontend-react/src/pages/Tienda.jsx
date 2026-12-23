@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import api from '../lib/api';
 import Footer from '../components/Footer';
 import { useDebounce } from '../hooks/useDebounce';
-import { useStaggerReveal } from '../hooks/useStaggerReveal';
+import ProductoImagen from '../components/ProductoImagen';
 
 // 🌟 Stripe
 import { loadStripe } from '@stripe/stripe-js';
@@ -31,9 +31,6 @@ export default function Tienda() {
 
   // Estado por card: null | 'loading' | 'success' | 'error'
   const [cardStates, setCardStates] = useState({});
-
-  // Stagger reveal para el grid de productos
-  const gridRef = useStaggerReveal(60);
 
   const debouncedSearch = useDebounce(busqueda, 500);
 
@@ -328,16 +325,15 @@ function ProductSkeleton() {
             </div>
           ) : (
             <>
-              <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                {productos.map(p => {
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                {productos.map((p, i) => {
                   const cs = cardStates[p.id] || null;
                   const agotado = p.stock === 0;
-                  const fb = `https://placehold.co/600x600/000000/3b82f6?text=${encodeURIComponent((p.name || 'iStore').slice(0, 8))}`;
-                  const fallbackFinal = '/assets/placeholder-product.png';
                   return (
                     <div
                       key={p.id}
                       data-stagger
+                      style={{ '--orden': i % 12 }}
                       className="glass-dark group relative rounded-[2.5rem] p-7 flex flex-col h-[460px] transition-smooth hover:-translate-y-2 hover:shadow-neon-glow hover:border-blue-500/20"
                     >
                       {/* Agotado overlay */}
@@ -368,12 +364,12 @@ function ProductSkeleton() {
                       <div className="flex-1 flex items-center justify-center p-4 relative">
                         <div className="absolute inset-0 rounded-full blur-[60px] opacity-0 group-hover:opacity-100 transition-opacity duration-500"
                           style={{ background: 'radial-gradient(circle, rgba(59,130,246,0.10) 0%, transparent 70%)' }} />
-                        <img
-                          src={p.primary_image_url && p.primary_image_url.trim() !== '' ? p.primary_image_url : fb}
-                          onError={(e) => { if (e.target.src !== fallbackFinal) e.target.src = fallbackFinal; }}
-                          alt={p.name}
-                          loading="lazy"
+                        <ProductoImagen
+                          src={p.primary_image_url}
+                          nombre={p.name}
+                          categoria={p.category?.name}
                           className="max-h-full max-w-full object-contain drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)] group-hover:scale-105 transition-transform duration-500"
+                          iconClassName="w-24 h-24 opacity-80 group-hover:scale-105 transition-transform duration-500"
                         />
                       </div>
 
