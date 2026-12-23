@@ -17,9 +17,9 @@ const RECORRIDOS = [
     nombre: 'Pagas un pedido',
     color: 'bg-micro text-asfalto rotate-1',
     pasos: [
-      ['Laravel', 'Usa los precios de la base de datos, no los del navegador. Reserva el stock en una transacción y, si aprietas dos veces, crea un solo pedido.', 'OrderService.php'],
+      ['Laravel', 'Usa los precios de la base de datos, no los del navegador. Reserva el stock en una transacción y, si aprietas dos veces, crea un solo pedido. Si pasa una hora sin pago, lo anula y devuelve el stock.', 'OrderService.php'],
       ['Stripe', 'Procesa la tarjeta en modo de prueba. La tienda nunca ve el número.', 'CheckoutPago.jsx'],
-      ['Confirmación', 'Stripe avisa que se pagó. Se comprueban la firma, el monto y la moneda antes de marcar el pedido, y cada aviso se procesa una vez.', 'StripeService.php'],
+      ['Confirmación', 'El pago se confirma con Stripe, nunca con lo que diga el navegador. Antes de marcar el pedido se comprueban el monto, la moneda y la firma de cada aviso.', 'StripeService.php'],
       ['n8n', 'Recibe un aviso firmado, sin datos personales, y escribe el mensaje para el equipo. Es opcional: si falla, la venta sigue igual.', 'AutomatizacionService.php'],
     ],
   },

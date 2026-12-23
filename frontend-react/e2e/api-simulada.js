@@ -89,3 +89,29 @@ export async function simularApi(page, { productos = {}, santi, enVivo } = {}) {
 
   return registro
 }
+
+// Stripe simulado: lo mínimo que usa @stripe/react-stripe-js. Rechaza la tarjeta
+// tantas veces como diga window.rechazos y anota cada cobro en window.cobros. window.respuesta la reemplaza.
+const STRIPE_SIMULADO = `
+  window.cobros = [];
+  window.Stripe = () => {
+    let tarjeta = null;
+    const crear = () => (tarjeta = { mount() {}, destroy() {}, update() {}, on() {}, off() {} });
+    return {
+      elements: () => ({ create: crear, getElement: () => tarjeta, update() {} }),
+      createToken() {}, createPaymentMethod() {},
+      async confirmCardPayment(secreto, datos) {
+        window.cobros.push({ secreto, correo: datos.payment_method.billing_details.email });
+        if (window.respuesta) return window.respuesta;
+        return window.cobros.length <= window.rechazos
+          ? { error: { message: 'Tu tarjeta fue rechazada.' } }
+          : { paymentIntent: { status: 'succeeded' } };
+      },
+    };
+  };
+`
+
+export async function simularStripe(page, { rechazos = 0 } = {}) {
+  await page.addInitScript((n) => { window.rechazos = n }, rechazos)
+  await page.route('https://js.stripe.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: STRIPE_SIMULADO }))
+}

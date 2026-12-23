@@ -958,7 +958,7 @@
   line-height: 1;
 }
 
-.aviso .swal2-confirm {
+.aviso :is(.swal2-confirm, .swal2-cancel) {
   border-radius: var(--radius-chapa);
   font-weight: 750;
 }

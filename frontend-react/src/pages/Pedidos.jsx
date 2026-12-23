@@ -54,7 +54,9 @@ export default function Pedidos() {
     try {
       const { data } = await api.put(`/admin/orders/${pedido.id}/status`, { status });
       cambiar((antes) => antes.map((p) => (p.id === data.id ? data : p)));
-      setAviso({ texto: `${data.shipping.name || data.order_number}: ${ESTADOS[data.status].tablero}`, pedido: data, antes: deshaciendo ? null : pedido.status });
+      // La tienda no devuelve dinero por su cuenta.
+      const reembolso = data.status === 'cancelled' && pedido.status !== 'pending' ? '. Devuelve el pago desde Stripe' : '';
+      setAviso({ texto: `${data.shipping.name || data.order_number}: ${ESTADOS[data.status].tablero}${reembolso}`, pedido: data, antes: deshaciendo ? null : pedido.status });
     } catch (error) {
       setAviso({ texto: `No se pudo cambiar. ${error.message}` });
     } finally {

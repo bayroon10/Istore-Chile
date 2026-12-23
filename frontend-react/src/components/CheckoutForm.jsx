@@ -19,15 +19,20 @@ const CAMPOS = [
   { name: 'ciudad', texto: 'Ciudad', type: 'text', autoComplete: 'address-level2' },
 ];
 
-export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
+/**
+ * Los datos de despacho y la tarjeta. Con `pendiente` ({ id, numero, total, clientSecret, nombre, email }) paga
+ * un pedido que ya existe, así que solo pide la tarjeta.
+ */
+export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess }) {
   const stripe = useStripe();
   const elements = useElements();
   const [cargando, setCargando] = useState(false);
+  const [fallo, setFallo] = useState(false);
 
   // Datos del cliente
   const [datos, setDatos] = useState({
-    nombre: '',
-    email: '',
+    nombre: pendiente?.nombre ?? '',
+    email: pendiente?.email ?? '',
     direccion: '',
     ciudad: '',
     telefono: '',
@@ -41,7 +46,7 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
   // El backend crea el pedido y vacía la bolsa antes del cobro. Una sola clave por
   // checkout y guardar el pedido permiten reintentar el pago sin duplicarlo.
   const [claveCheckout] = useState(() => crypto.randomUUID());
-  const [pedido, setPedido] = useState(null);
+  const [pedido, setPedido] = useState(pendiente ?? null);
 
   const costoEnvio = ENVIOS.find((envio) => envio.metodo === shippingMethod).costo;
   const totalAPagar = pedido ? pedido.total : total + costoEnvio;
@@ -53,20 +58,20 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
     }
   };
 
+  const avisarFallo = (opciones) => {
+    avisar({ icon: 'error', ...opciones });
+    setFallo(true);
+    setCargando(false);
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!stripe || !elements) return;
 
-    // Validar campos requeridos y resaltar en rojo si están vacíos
-    const nuevosErrores = {};
-    if (!datos.nombre.trim()) nuevosErrores.nombre = true;
-    if (!datos.email.trim()) nuevosErrores.email = true;
-    if (!datos.telefono.trim()) nuevosErrores.telefono = true;
-    if (!datos.direccion.trim()) nuevosErrores.direccion = true;
-    if (!datos.ciudad.trim()) nuevosErrores.ciudad = true;
-
-    if (Object.keys(nuevosErrores).length > 0) {
-      setErrors(nuevosErrores);
+    // Validar campos requeridos y resaltar en rojo si están vacíos. Un pedido creado ya los tiene.
+    const vacios = pedido ? [] : CAMPOS.filter(({ name }) => !datos[name].trim());
+    if (vacios.length > 0) {
+      setErrors(Object.fromEntries(vacios.map(({ name }) => [name, true])));
       avisar({ title: 'Faltan datos', text: 'Completa los campos marcados en rojo.', icon: 'warning' });
       return;
     }
@@ -104,34 +109,36 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
       const pago = result.paymentIntent ?? result.error?.payment_intent;
 
       if (pago?.status === 'succeeded') {
+        // El servidor comprueba el cobro con Stripe y marca el pedido. Si no alcanza en 5 segundos, lo hará el aviso de Stripe.
+        const comprobado = Promise.race([api.post(`/orders/${actual.id}/payment`, {}), new Promise((listo) => setTimeout(listo, 5000))]).catch(() => {});
         // Sigue en «Procesando» hasta salir de la página, para que no se pueda pagar de nuevo.
-        avisar({
+        await avisar({
           title: '¡Pago Exitoso!',
           text: `Tu pedido ${actual.numero} quedó listo. Te llevamos a tu cuenta…`,
           icon: 'success',
           timer: 2000,
           showConfirmButton: false,
-        }).then(() => {
-          onSuccess();
-          window.location.href = `/mi-cuenta?order_id=${actual.id}`;
         });
+        await comprobado;
+        onSuccess();
+        window.location.href = `/mi-cuenta?order_id=${actual.id}`;
+      } else if (pago?.status === 'canceled') {
+        await avisar({ title: 'Este pedido se anuló', text: 'Pasó más de una hora sin pago y los productos volvieron a la tienda. En tu cuenta puedes pedirlos otra vez.', icon: 'info' });
+        window.location.href = '/mi-cuenta';
       } else {
-        avisar({
+        avisarFallo({
           title: 'Pago no completado',
           text: `${result.error?.message ?? 'Stripe todavía no confirma el pago.'} Tu pedido sigue pendiente: puedes intentarlo otra vez.`,
-          icon: 'error',
         });
-        setCargando(false);
       }
     } catch (error) {
-      avisar({ title: 'No se pudo hacer el pedido', text: error.message || 'Inténtalo de nuevo en unos segundos.', icon: 'error' });
-      setCargando(false);
+      avisarFallo({ title: pedido ? 'No se pudo pagar' : 'No se pudo hacer el pedido', text: error.message || 'Inténtalo de nuevo en unos segundos.' });
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <fieldset disabled={Boolean(pedido)} className="grid gap-4 sm:grid-cols-2">
+      <fieldset hidden={Boolean(pendiente)} disabled={Boolean(pedido)} className="grid gap-4 sm:grid-cols-2">
         <legend className="letrero mb-3 text-3xl">Dónde te lo dejamos</legend>
         {CAMPOS.map(({ name, texto, className, ...campo }) => (
           <Campo key={name} id={`pago-${name}`} name={name} texto={texto} required value={datos[name]} onChange={handleChange} error={errors[name]} className={className} {...campo} />
@@ -171,16 +178,16 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
         <div className="mt-1 flex items-baseline justify-between"><dt className="font-bold">Total</dt><dd className="letrero text-5xl">{formatearPrecio(totalAPagar)}</dd></div>
       </dl>
 
-      {pedido && !cargando && (
+      {pedido && fallo && !cargando && (
         <p role="status" className="bg-micro px-4 py-3 font-semibold leading-snug">
-          Tu pedido {pedido.numero} está creado y pendiente de pago. Revisa la tarjeta e intenta de nuevo.
+          Tu pedido {pedido.numero} está creado y pendiente de pago. Revisa la tarjeta e intenta de nuevo, o págalo más tarde desde tu cuenta.
         </p>
       )}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row">
-        <button type="button" onClick={cerrarModal} className="boton boton-linea">Cancelar</button>
+        <button type="button" onClick={cerrarModal} className="boton boton-linea">{pedido ? 'Pagar después' : 'Cancelar'}</button>
         <button disabled={!stripe || cargando} className="boton boton-negro min-h-14! flex-1 text-lg!">
-          {cargando ? 'Procesando…' : `${pedido ? 'Reintentar' : 'Confirmar'} — ${formatearPrecio(totalAPagar)}`}
+          {cargando ? 'Procesando…' : `${pedido && fallo ? 'Reintentar' : pendiente ? 'Pagar' : 'Confirmar'} — ${formatearPrecio(totalAPagar)}`}
         </button>
       </div>
 

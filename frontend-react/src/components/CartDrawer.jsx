@@ -42,11 +42,9 @@ export default function CartDrawer() {
   const conEspera = async (id, accion) => {
     if (ocupados[id]) return;
     setOcupados((previos) => ({ ...previos, [id]: true }));
-    try {
-      await accion();
-    } finally {
-      setOcupados((previos) => ({ ...previos, [id]: false }));
-    }
+    const { success, error } = await accion();
+    setOcupados((previos) => ({ ...previos, [id]: false }));
+    if (!success) avisar({ title: 'No se pudo cambiar', text: error, icon: 'warning' });
   };
 
   useEffect(() => {

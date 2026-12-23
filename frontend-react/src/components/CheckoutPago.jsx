@@ -9,7 +9,7 @@ if (!key) {
 }
 const stripePromise = key ? loadStripe(key) : null;
 
-export default function CheckoutPago({ total, cerrarModal, onSuccess }) {
+export default function CheckoutPago({ cerrarModal, ...resto }) {
   if (!stripePromise) {
     return (
       <div className="bg-micro p-6">
@@ -22,7 +22,7 @@ export default function CheckoutPago({ total, cerrarModal, onSuccess }) {
 
   return (
     <Elements stripe={stripePromise}>
-      <CheckoutForm total={total} cerrarModal={cerrarModal} onSuccess={onSuccess} />
+      <CheckoutForm cerrarModal={cerrarModal} {...resto} />
     </Elements>
   );
 }

@@ -1,0 +1,138 @@
+import { expect, test } from '@playwright/test'
+import { simularApi, simularStripe } from './api-simulada'
+
+const NOMBRES = { pending: 'Pendiente', paid: 'Pagado', cancelled: 'Cancelado' }
+const EN_40_MINUTOS = new Date(Date.now() + 40 * 60_000)
+
+const pedido = (status, extra = {}) => ({
+  id: 7,
+  order_number: 'IST-20270101-0007',
+  status,
+  status_label: NOMBRES[status],
+  shipping: { name: 'Ana Prueba', phone: '912345678', street: 'Calle 1', city: 'Santiago', region: 'Metropolitana', method: 'Chilexpress' },
+  total: 104500,
+  pay_until: status === 'pending' ? EN_40_MINUTOS.toISOString() : null,
+  items: [
+    { id: 1, product_id: 1, product_name: 'Producto 1', product_price: 10000, product_image: null, quantity: 2, subtotal: 20000 },
+    { id: 2, product_id: null, product_name: 'Producto borrado', product_price: 80000, product_image: null, quantity: 1, subtotal: 80000 },
+  ],
+  created_at: '2027-01-01T12:00:00Z',
+  ...extra,
+})
+
+/** La cuenta con un solo pedido. `respuestas` dice qué contesta el servidor a cada acción y deja anotado lo que se le pidió. */
+async function abrirCuenta(page, inicial, respuestas = {}, { rechazos } = {}) {
+  await simularApi(page)
+  await simularStripe(page, { rechazos })
+  const pedidas = []
+  let actual = inicial
+  await page.route('**/api/cliente/perfil', (route) => route.fulfill({ json: { user: { name: 'Ana Prueba', email: 'ana@example.com', role: 'customer' } } }))
+  await page.route(/\/api\/orders(\/7)?(\?.*)?$/, (route) => route.fulfill({ json: route.request().url().includes('/7') ? { data: actual } : { data: [actual], meta: { current_page: 1, last_page: 1 } } }))
+  await page.route('**/api/orders/7/*', (route) => {
+    const accion = new URL(route.request().url()).pathname.split('/').at(-1)
+    pedidas.push(accion)
+    const { queda, ...respuesta } = respuestas[accion](pedidas)
+    actual = queda ?? actual
+    return route.fulfill({ json: { data: actual }, ...respuesta })
+  })
+  await page.goto('/mi-cuenta')
+  return pedidas
+}
+
+test('un pedido pendiente dice hasta cuándo se guarda y se puede cancelar', async ({ page }) => {
+  const pedidas = await abrirCuenta(page, pedido('pending'), { cancel: () => ({ queda: pedido('cancelled') }) })
+  const hora = EN_40_MINUTOS.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  await expect(page.getByText(`Te guardamos estos productos hasta las ${hora}.`)).toBeVisible()
+
+  // Si se arrepiente, no pasa nada.
+  await page.getByRole('button', { name: 'Cancelar pedido' }).click()
+  await page.getByRole('button', { name: 'Volver', exact: true }).click()
+  expect(pedidas).toEqual([])
+
+  await page.getByRole('button', { name: 'Cancelar pedido' }).click()
+  await page.getByRole('button', { name: 'Sí, cancelar' }).click()
+  await expect(page.getByRole('article').getByText('Cancelado')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pagar ahora' })).toHaveCount(0)
+  expect(pedidas).toEqual(['cancel'])
+})
+
+test('un pedido pendiente se paga sin llenar los datos de nuevo', async ({ page }) => {
+  const pedidas = await abrirCuenta(page, pedido('pending'), {
+    payment: (veces) => (veces.length === 1
+      ? { json: { client_secret: 'cs_7', data: pedido('pending') } }
+      : { queda: pedido('paid'), json: { client_secret: null, data: pedido('paid') } }),
+  })
+  await page.getByRole('button', { name: 'Pagar ahora' }).click()
+
+  const ventana = page.getByRole('dialog', { name: 'Paga tu pedido' })
+  await expect(ventana).toBeFocused()
+  await expect(ventana.getByRole('textbox')).toHaveCount(0)
+  await ventana.getByRole('button', { name: 'Pagar — $104.500' }).click()
+
+  await expect(page).toHaveURL('/mi-cuenta?order_id=7')
+  await expect(page.getByText('Este es el pedido que acabas de hacer.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Estado: Pagado' })).toBeVisible()
+  expect(pedidas).toEqual(['payment', 'payment'])
+})
+
+test('el pago se puede dejar para después y el teclado vuelve al botón', async ({ page }) => {
+  await abrirCuenta(page, pedido('pending'), { payment: () => ({ json: { client_secret: 'cs_7', data: pedido('pending') } }) }, { rechazos: 1 })
+  await page.getByRole('button', { name: 'Pagar ahora' }).click()
+  await page.getByRole('button', { name: 'Pagar — $104.500' }).click()
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Reintentar — $104.500' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Pagar después' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Pagar ahora' })).toBeFocused()
+})
+
+test('si Stripe ya lo cobró, aparece pagado sin abrir el pago', async ({ page }) => {
+  await abrirCuenta(page, pedido('pending'), { payment: () => ({ queda: pedido('paid'), json: { client_secret: null, data: pedido('paid') } }) })
+  await page.getByRole('button', { name: 'Pagar ahora' }).click()
+
+  await expect(page.getByRole('dialog', { name: 'Ya está pagado' })).toBeVisible()
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Estado: Pagado' })).toBeVisible()
+})
+
+test('si no se puede cancelar, dice por qué y muestra cómo quedó el pedido', async ({ page }) => {
+  const motivo = 'Stripe ya recibió el pago de este pedido, así que no se puede cancelar.'
+  await abrirCuenta(page, pedido('pending'), { cancel: () => ({ queda: pedido('paid'), status: 409, json: { error: motivo } }) })
+  await page.getByRole('button', { name: 'Cancelar pedido' }).click()
+  await page.getByRole('button', { name: 'Sí, cancelar' }).click()
+
+  await expect(page.getByRole('dialog', { name: 'No se pudo cancelar' })).toContainText(motivo)
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Estado: Pagado' })).toBeVisible()
+})
+
+test('un pedido cancelado se puede pedir otra vez con las mismas unidades', async ({ page }) => {
+  await abrirCuenta(page, pedido('cancelled'))
+  const agregado = page.waitForRequest((peticion) => peticion.url().endsWith('/api/cart/items'))
+  await page.getByRole('button', { name: 'Pedir otra vez' }).click()
+
+  expect((await agregado).postDataJSON()).toEqual({ product_id: 1, quantity: 2 })
+  await expect(page.getByRole('dialog', { name: 'No está todo' })).toContainText('Producto borrado')
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Tu bolsa (2)' })).toBeVisible()
+})
+
+test('un pedido sin plazo no ofrece pagar', async ({ page }) => {
+  await abrirCuenta(page, pedido('pending', { pay_until: null }))
+  await expect(page.getByRole('article').getByText('Pendiente')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pagar ahora' })).toHaveCount(0)
+})
+
+test('si no llegan los pedidos, se avisa en vez de decir que no hay', async ({ page }) => {
+  await simularApi(page)
+  let fallas = 1
+  await page.route('**/api/cliente/perfil', (route) => route.fulfill({ json: { user: { name: 'Ana Prueba', email: 'ana@example.com', role: 'customer' } } }))
+  await page.route(/\/api\/orders\?/, (route) => (fallas-- > 0 ? route.fulfill({ status: 502, body: 'Bad Gateway' }) : route.fulfill({ json: { data: [pedido('paid')], meta: { last_page: 1 } } })))
+  await page.goto('/mi-cuenta')
+
+  await expect(page.getByRole('alert')).toContainText('No pudimos cargar tus pedidos')
+  await expect(page.getByText('Aún no realizas ningún pedido.')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(page.getByRole('heading', { name: 'Pedido IST-20270101-0007' })).toBeVisible()
+})

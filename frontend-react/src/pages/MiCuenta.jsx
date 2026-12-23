@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import AccionesPedido from '../components/AccionesPedido';
 import Campo from '../components/Campo';
 import Encabezado from '../components/Encabezado';
 import Footer from '../components/Footer';
@@ -7,22 +8,17 @@ import Paradero from '../components/Paradero';
 import Pedido from '../components/Pedido';
 import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
+import useCarga from '../hooks/useCarga';
 import useTituloPagina from '../hooks/useTituloPagina';
-import api from '../lib/api';
 import { avisar } from '../lib/aviso';
+import { traerTodo } from '../lib/terminal';
+
+const cargar = () => traerTodo('/orders');
 
 function Panel({ user, alSalir }) {
   const [parametros] = useSearchParams();
-  const [historial, setHistorial] = useState(null);
+  const { datos: historial, fallo, cambiar, reintentar } = useCarga(cargar);
   const reciente = parametros.get('order_id');
-
-  useEffect(() => {
-    let vigente = true;
-    api.get('/orders')
-      .then(({ data }) => vigente && setHistorial(data ?? []))
-      .catch(() => vigente && setHistorial([]));
-    return () => { vigente = false; };
-  }, []);
 
   return (
     <>
@@ -32,7 +28,13 @@ function Panel({ user, alSalir }) {
       </Encabezado>
       <section aria-labelledby="titulo-pedidos" className="mx-auto min-h-[50vh] max-w-4xl px-3 py-14 sm:px-6 lg:py-20">
         <h2 id="titulo-pedidos" className="letrero text-5xl sm:text-6xl">Mis pedidos</h2>
-        {historial === null && (
+        {fallo && (
+          <div role="alert" className="mt-6">
+            <p className="text-xl font-medium leading-snug">No pudimos cargar tus pedidos. El servidor puede estar despertando.</p>
+            <button onClick={reintentar} className="boton boton-negro mt-4">Reintentar</button>
+          </div>
+        )}
+        {!historial && !fallo && (
           <p role="status" className="mt-8 flex items-center gap-3 text-lg font-bold">
             <span className="size-7 animate-spin rounded-full border-4 border-current border-t-transparent" /> Cargando pedidos…
           </p>
@@ -50,8 +52,10 @@ function Panel({ user, alSalir }) {
           <ul className="mt-8 space-y-8">
             {historial.map((pedido) => (
               <li key={pedido.id} className={String(pedido.id) === reciente ? 'bg-micro p-2 sm:p-3' : ''}>
-                {String(pedido.id) === reciente && <p className="px-3 pb-2 pt-1 text-lg font-bold">Este es el pedido que acabas de hacer.</p>}
-                <Pedido pedido={pedido} />
+                {String(pedido.id) === reciente && <p className="px-3 pb-2 pt-1 text-lg font-bold">{pedido.status === 'pending' ? 'Stripe todavía no confirma este pago.' : 'Este es el pedido que acabas de hacer.'}</p>}
+                <Pedido pedido={pedido}>
+                  <AccionesPedido pedido={pedido} alCambiar={(nuevo) => cambiar((antes) => antes.map((otro) => (otro.id === nuevo.id ? nuevo : otro)))} />
+                </Pedido>
               </li>
             ))}
           </ul>

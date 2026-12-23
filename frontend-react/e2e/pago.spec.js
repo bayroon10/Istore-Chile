@@ -1,34 +1,13 @@
 import { test, expect } from '@playwright/test'
-import { simularApi } from './api-simulada.js'
+import { producto, simularApi, simularStripe } from './api-simulada.js'
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-// Stripe simulado: lo mínimo que usa @stripe/react-stripe-js. Rechaza la tarjeta
-// tantas veces como diga window.rechazos y anota cada cobro en window.cobros.
-const STRIPE_SIMULADO = `
-  window.cobros = [];
-  window.Stripe = () => {
-    let tarjeta = null;
-    const crear = () => (tarjeta = { mount() {}, destroy() {}, update() {}, on() {}, off() {} });
-    return {
-      elements: () => ({ create: crear, getElement: () => tarjeta, update() {} }),
-      createToken() {}, createPaymentMethod() {},
-      async confirmCardPayment(secreto, datos) {
-        window.cobros.push({ secreto, correo: datos.payment_method.billing_details.email });
-        return window.cobros.length <= window.rechazos
-          ? { error: { message: 'Tu tarjeta fue rechazada.' } }
-          : { paymentIntent: { status: 'succeeded' } };
-      },
-    };
-  };
-`
 
 /** Responde como OrderController::checkout, incluida la validación de Idempotency-Key. */
 async function abrirCheckout(page, { rechazos = 0, fallasDelServidor = 0 } = {}) {
   const pedidos = []
   await simularApi(page)
-  await page.addInitScript((n) => { window.rechazos = n }, rechazos)
-  await page.route('https://js.stripe.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: STRIPE_SIMULADO }))
+  await simularStripe(page, { rechazos })
   await page.route('**/api/cart', (route) => route.fulfill({ json: { data: { items: [], total_items: 1, total_price: 100000 } } }))
   await page.route('**/api/orders/checkout', (route) => {
     const clave = route.request().headers()['idempotency-key']
@@ -52,10 +31,13 @@ async function abrirCheckout(page, { rechazos = 0, fallasDelServidor = 0 } = {})
 
 test('el pago crea el pedido, lo cobra con envío incluido y lleva a la cuenta', async ({ page }) => {
   const pedidos = await abrirCheckout(page)
+  // Al terminar, el servidor comprueba el cobro con Stripe: así la cuenta ya lo muestra pagado.
+  const comprobacion = page.waitForRequest((peticion) => peticion.method() === 'POST' && peticion.url().endsWith('/api/orders/7/payment'))
   await page.getByRole('button', { name: 'Confirmar — $104.500' }).click()
 
   await expect(page.getByText('¡Pago Exitoso!')).toBeVisible()
   expect(await page.evaluate(() => window.cobros)).toEqual([{ secreto: 'pi_1_secret_2', correo: 'ana@example.com' }])
+  await comprobacion
   await expect(page).toHaveURL('/mi-cuenta?order_id=7')
   expect(pedidos).toHaveLength(1)
   expect(pedidos[0].cuerpo).toMatchObject({ shipping_name: 'Ana Prueba', shipping_method: 'Chilexpress' })
@@ -82,6 +64,33 @@ test('si falla el servidor, el reintento usa la misma clave', async ({ page }) =
   await expect(page.getByText('¡Pago Exitoso!')).toBeVisible()
   expect(pedidos).toHaveLength(2)
   expect(pedidos[1].clave).toBe(pedidos[0].clave)
+})
+
+test('si el pedido se anuló por el tiempo, no se ofrece reintentar', async ({ page }) => {
+  await abrirCheckout(page)
+  await page.evaluate(() => { window.respuesta = { error: { message: 'Canceled.', payment_intent: { status: 'canceled' } } } })
+  await page.getByRole('button', { name: /confirmar/i }).click()
+
+  await expect(page.getByRole('dialog', { name: 'Este pedido se anuló' })).toContainText('los productos volvieron a la tienda')
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page).toHaveURL('/mi-cuenta')
+})
+
+test('al cerrar el pago se quita de la dirección, para que recargar no lo abra de nuevo', async ({ page }) => {
+  await abrirCheckout(page)
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.getByRole('dialog', { name: 'Checkout Seguro' })).toHaveCount(0)
+  await expect(page).toHaveURL('/tienda')
+})
+
+test('si no quedan más unidades, la bolsa lo explica', async ({ page }) => {
+  await simularApi(page, { productos: { 'producto-1': producto(1) } })
+  await page.goto('/producto/producto-1')
+  await page.getByRole('button', { name: 'Añadir a la bolsa' }).first().click()
+  await page.route('**/api/cart/items/1', (route) => route.fulfill({ status: 409, json: { error: 'Solo queda 1 unidad de «Producto 1».' } }))
+  await page.getByRole('button', { name: 'Aumentar cantidad de Producto 1' }).click()
+
+  await expect(page.getByRole('dialog', { name: 'No se pudo cambiar' })).toContainText('Solo queda 1 unidad de «Producto 1».')
 })
 
 test('en una pantalla baja se puede llegar al inicio y al final del formulario', async ({ page }) => {
