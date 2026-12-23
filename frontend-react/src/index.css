@@ -255,6 +255,27 @@
   background-blend-mode: hard-light;
 }
 
+/* Un muro más alto que la foto: abajo sigue un revoque liso que se repite sin cortes, y las sombras quedan solo arriba. */
+@utility pared-alta {
+  position: relative;
+  isolation: isolate;
+  background: var(--muro, var(--color-turquesa)) url('/calle/revoque-liso.webp') center top / 61.75rem auto;
+  background-blend-mode: hard-light;
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: max(42.2vw, 29.5rem);
+    max-height: 100%;
+    background: var(--muro, var(--color-turquesa)) url('/calle/revoque.webp') center / cover;
+    background-blend-mode: hard-light;
+    -webkit-mask-image: linear-gradient(#000 50%, transparent);
+    mask-image: linear-gradient(#000 50%, transparent);
+  }
+}
+
 /* La foto queda a un lado y su muro y su vereda continúan por el resto de la pantalla. */
 .muro {
   --linea: calc(125vw * var(--corte));
@@ -624,6 +645,118 @@
     conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--diente) * 2) 52% repeat-x,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--diente) * 2) 52% repeat-x;
 }
+
+/* ── OPINIONES ──────────────────────────────────────────────────────── */
+/* La nota en patitas de perro: una fila de cinco, pintada hasta donde llega `--nota`. */
+.huellas {
+  --patita: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24'%3E%3Cellipse cx='6.6' cy='11.4' rx='2.3' ry='3.1' transform='rotate(-24 6.6 11.4)'/%3E%3Cellipse cx='11' cy='5.6' rx='2.4' ry='3.4' transform='rotate(-6 11 5.6)'/%3E%3Cellipse cx='17' cy='5.6' rx='2.4' ry='3.4' transform='rotate(6 17 5.6)'/%3E%3Cellipse cx='21.4' cy='11.4' rx='2.3' ry='3.1' transform='rotate(24 21.4 11.4)'/%3E%3Cpath d='M14 11.2c3.1 0 6.4 3.6 6.4 6.8 0 2.2-1.5 3.6-3.3 3.6-1.2 0-1.9-.7-3.1-.7s-1.9.7-3.1.7c-1.8 0-3.3-1.4-3.3-3.6 0-3.2 3.3-6.8 6.4-6.8z'/%3E%3C/svg%3E");
+  display: inline-block;
+  height: 0.86em;
+  aspect-ratio: 35 / 6;
+  background: linear-gradient(to right, currentColor calc(var(--nota) * 20%), color-mix(in srgb, currentColor 24%, transparent) 0);
+  forced-color-adjust: none;
+  -webkit-mask: var(--patita) 0 0 / 20% 100%;
+  mask: var(--patita) 0 0 / 20% 100%;
+}
+
+/* Cartel pegado con huincha, con tiras para arrancar abajo como los de «se busca» de los postes. */
+.cartel {
+  position: relative;
+  color: var(--color-asfalto);
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)) drop-shadow(0 14px 22px rgb(0 0 0 / 0.28));
+}
+
+.cartel::before,
+.cartel::after,
+.nota::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -0.7rem;
+  width: 5.5rem;
+  height: 1.6rem;
+  background: rgb(233 214 152 / 0.86);
+  clip-path: polygon(0 0, 3% 20%, 0 40%, 3% 60%, 0 80%, 2% 100%, 98% 100%, 100% 80%, 97% 60%, 100% 40%, 97% 20%, 100% 0);
+}
+
+.cartel::before { left: -1.6rem; rotate: -32deg; }
+.cartel::after { right: -1.6rem; rotate: 34deg; }
+
+.tiras {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.tira {
+  position: relative;
+  display: flex;
+  height: 9.25rem;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  border-top: 2px dashed #b9b6ac;
+  background: var(--color-papel);
+  font-weight: 700;
+  transform-origin: 50% 0;
+  transition: translate 0.25s var(--ease-frenada), rotate 0.25s var(--ease-frenada), background-color 0.18s;
+}
+
+/* Lo escrito va de arriba hacia abajo, para que alcance en el ancho de la tira. */
+.tira > span {
+  flex: 1;
+  writing-mode: vertical-rl;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.tira:nth-child(5n + 1) { rotate: 0.7deg; clip-path: polygon(0 0, 100% 0, 100% 98%, 0 100%); }
+.tira:nth-child(5n + 2) { rotate: -0.9deg; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 97%); }
+.tira:nth-child(5n + 3) { rotate: 0.4deg; }
+.tira:nth-child(5n + 4) { rotate: -0.5deg; clip-path: polygon(0 0, 100% 0, 100% 97%, 0 100%); }
+.tira:nth-child(5n) { rotate: 1deg; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 98%); }
+
+.tira[data-arrancada='true'] {
+  height: 0.6rem;
+  color: transparent;
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 82% 100%, 61% 55%, 40% 100%, 17% 50%, 0 90%);
+}
+
+label.tira:hover { background: #fff3c4; translate: 0 0.3rem; }
+
+label.tira:has(:checked) {
+  z-index: 1;
+  rotate: -3.5deg;
+  translate: 0 0.85rem;
+  background: var(--color-micro);
+}
+
+label.tira:has(:focus-visible) {
+  z-index: 2;
+  outline: 4px solid var(--color-azul);
+  outline-offset: -4px;
+}
+
+/* Las opiniones: papel blanco, hojas de cuaderno y papelitos amarillos, cada uno con su inclinación. */
+.nota {
+  position: relative;
+  background: var(--color-papel);
+  padding: 1.35rem 1.35rem 0.9rem;
+  color: var(--color-asfalto);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 18px rgb(0 0 0 / 0.22);
+  rotate: -0.6deg;
+}
+
+.nota::before { left: calc(50% - 2.75rem); rotate: -2deg; }
+
+/* El renglón del cuaderno mide lo mismo que cada línea de texto. */
+li:nth-child(3n + 2) > .nota {
+  rotate: 0.8deg;
+  background: linear-gradient(to right, transparent 2.1rem, #e59a93 2.1rem calc(2.1rem + 2px), transparent 0), repeating-linear-gradient(transparent 0 calc(1.75rem - 1px), #b7cbe4 0 1.75rem) 0 1.1rem, var(--color-papel);
+  padding-left: 2.9rem;
+}
+
+li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
 
 /* ── PERILLA DEL PRESUPUESTO ────────────────────────────────────────── */
 .perilla {

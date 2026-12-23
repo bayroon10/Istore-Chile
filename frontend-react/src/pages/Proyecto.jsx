@@ -61,7 +61,7 @@ export default function Proyecto() {
           </dl>
         </section>
 
-        <section aria-labelledby="piezas" className="pared sobre-oscuro text-cal [--muro:#1c4e9a]">
+        <section aria-labelledby="piezas" className="pared-alta sobre-oscuro overflow-hidden text-cal [--muro:#1c4e9a]">
           <div className="mx-auto max-w-[100rem] px-4 py-20 sm:px-6 lg:px-12 lg:py-28">
             <h2 id="piezas" className="text-2xl font-bold">Las piezas</h2>
             <dl className="mt-8 space-y-7">

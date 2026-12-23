@@ -26,6 +26,7 @@ const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Inventario = lazy(() => import('./pages/Inventario'))
 const Pedidos = lazy(() => import('./pages/Pedidos'))
+const Opiniones = lazy(() => import('./pages/Opiniones'))
 
 // ==========================================
 // 🛡️ GUARDIA DE SEGURIDAD (SOLO ADMINS)
@@ -85,6 +86,7 @@ export default function App() {
                 <Route index element={<Dashboard />} />
                 <Route path="inventario" element={<Inventario />} />
                 <Route path="pedidos" element={<Pedidos />} />
+                <Route path="opiniones" element={<Opiniones />} />
               </Route>
 
               <Route path="*" element={<NoEncontrada />} />

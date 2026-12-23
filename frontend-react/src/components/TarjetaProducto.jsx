@@ -6,6 +6,7 @@ import { crecerFoto } from '../lib/transicion';
 import BotonAgregar from './BotonAgregar';
 import BotonesLista from './BotonesLista';
 import ProductoImagen from './ProductoImagen';
+import Promedio from './Promedio';
 
 /**
  * Una casa de la cuadra: el muro con el producto, la solera con el precio y la calle con sus datos.
@@ -52,6 +53,7 @@ export default function TarjetaProducto({ producto: p, orden, simple = false }) 
           </Link>
         </h3>
         {!simple && <BotonesLista producto={p} className="relative z-[1] order-last -ml-1 sm:order-none sm:-mr-2 sm:-mt-1.5 sm:ml-0" />}
+        {!simple && p.reviews_count > 0 && <p className="basis-full text-[0.8125rem] font-semibold leading-snug text-cal sm:text-sm"><Promedio producto={p} huellas="text-base text-micro" /></p>}
         {claves.length > 0 && (
           <ul className="flex basis-full flex-wrap gap-x-3 gap-y-0.5 text-[0.8125rem] leading-snug text-[#cfc9bb] sm:text-sm">
             {claves.map(([valor, texto]) => <li key={valor + texto}><b className="font-bold text-cal">{valor}</b> {texto}</li>)}

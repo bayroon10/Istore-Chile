@@ -84,7 +84,8 @@ function CargarProducto({ slug }) {
         </SeFue>
       );
     default:
-      return <Ficha producto={resultado.producto} />;
+      // Mismo lugar que la copia: la ficha se completa donde está, sin armarse de nuevo ni mover a quien ya la leía.
+      return <>{false}<Ficha producto={resultado.producto} /></>;
   }
 }
 

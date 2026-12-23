@@ -5,6 +5,7 @@ import Encabezado from '../components/Encabezado';
 import Footer from '../components/Footer';
 import Paradero from '../components/Paradero';
 import ProductoImagen from '../components/ProductoImagen';
+import Promedio from '../components/Promedio';
 import fichas from '../data/fichas.json' with { type: 'json' };
 import useCatalogo from '../hooks/useCatalogo';
 import { MAXIMO_COMPARAR, useComparados } from '../hooks/useLista';
@@ -35,6 +36,7 @@ function filasDe(productos, alDia) {
     )],
     ['Descuento', (p) => (p.compare_price > p.price ? `Ahorras ${formatearPrecio(p.compare_price - p.price)}` : 'Sin descuento')],
     ['Stock', (p) => (alDia ? (p.stock > 0 ? `${p.stock} unidades` : 'Agotado') : 'Confirmando…')],
+    ...(productos.some((p) => p.reviews_count > 0) ? [['Opiniones', (p) => (p.reviews_count > 0 ? <Promedio producto={p} huellas="text-xl lg:text-2xl" /> : 'Todavía ninguna')]] : []),
     ['En una frase', (p) => fichaDe(p)?.frase ?? 'Sin información'],
     ...comunes.map((nombre) => [nombre, (p) => especificacion(p, nombre) ?? 'No informado']),
     ['Te sirve para', (p) => fichaDe(p)?.usos.map((uso) => USOS[uso]).join(', ') ?? 'Sin información'],

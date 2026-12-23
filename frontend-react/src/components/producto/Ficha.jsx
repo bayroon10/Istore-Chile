@@ -13,10 +13,12 @@ import { USOS } from '../../lib/usos';
 import BotonAgregar from '../BotonAgregar';
 import BotonesLista from '../BotonesLista';
 import ProductoImagen from '../ProductoImagen';
+import Promedio from '../Promedio';
 import TarjetaProducto from '../TarjetaProducto';
 import BarraCompra from './BarraCompra';
 import Combina from './Combina';
 import DudasSanti from './DudasSanti';
+import MuroOpiniones from './MuroOpiniones';
 
 const POCAS_UNIDADES = 5;
 // Texto de relleno con el que se cargó el catálogo: no dice nada del producto.
@@ -96,7 +98,14 @@ function Afiche({ producto, ficha, porConfirmar, conFotoReferencial, botonCompra
             </>
           )}
         </div>
-        <div className="mt-3"><Stock cantidad={stock} porConfirmar={porConfirmar} /></div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5">
+          <Stock cantidad={stock} porConfirmar={porConfirmar} />
+          {producto.reviews_count > 0 && (
+            <Link to="#opiniones" className="flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4 hover:text-azul">
+              <Promedio producto={producto} huellas="text-lg" />
+            </Link>
+          )}
+        </div>
 
         <div ref={botonComprar} className="mt-5">
           <BotonAgregar producto={producto} className="min-h-14! w-full text-lg!" />
@@ -189,6 +198,7 @@ export default function Ficha({ producto, porConfirmar = false }) {
         </section>
       )}
 
+      <MuroOpiniones producto={producto} porConfirmar={porConfirmar} muro={muro} />
       <Combina producto={producto} combina={ficha?.combina} evita={ficha?.evita} />
       <DudasSanti producto={producto} parecido={parecidos[0]} />
 
