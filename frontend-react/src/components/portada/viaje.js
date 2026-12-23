@@ -34,7 +34,7 @@ export async function iniciarViaje(raiz, { alEntrar }) {
   const toma = TOMAS[vertical ? 'vertical' : 'horizontal'];
   const pintor = await crearPintor(lienzo, toma, urlsDe(vertical, escena.clientWidth * Math.min(window.devicePixelRatio, 1.5)));
 
-  const camara = { avance: 0, adentro: -0.22, vidrio: 0, x: 0, y: 0, frente: 1 };
+  const camara = { avance: 0, adentro: -0.22, vidrio: 0, corte: toma.corte, x: 0, y: 0, frente: 1 };
   let medida = { ancho: 0, alto: 0, anchoFoto: 0, altoFoto: 0 };
   let pendiente = true;
   let entro = false;
@@ -50,7 +50,7 @@ export async function iniciarViaje(raiz, { alEntrar }) {
   // Punto de la foto → pixeles de la escena.
   const enEscena = ([x, y]) => [
     x * medida.anchoFoto + (medida.ancho - medida.anchoFoto) / 2,
-    y * medida.altoFoto + (medida.alto - medida.altoFoto) * toma.corte,
+    y * medida.altoFoto + (medida.alto - medida.altoFoto) * camara.corte,
   ];
 
   const pintar = () => {
@@ -108,6 +108,8 @@ export async function iniciarViaje(raiz, { alEntrar }) {
       .to(camara, { vidrio: 1, duration: 0.34 }, 0.08)
       .to(camara, { adentro: 0, duration: 0.36, ease: 'sine.out' }, 0.12)
       .to(camara, { frente: 0, duration: 0.09 }, 0.29)
+      // Ya adentro, la cámara baja la vista hacia los asientos.
+      .to(camara, { corte: toma.corteAdentro, duration: 0.36, ease: 'sine.inOut' }, 0.44)
       .to(camara, { adentro: 0.14, duration: 0.48, ease: 'sine.inOut' }, 0.52);
 
     if (window.matchMedia('(hover: hover)').matches) {
@@ -127,6 +129,7 @@ export async function iniciarViaje(raiz, { alEntrar }) {
   gsap.ticker.add(pintar);
   const observador = new ResizeObserver(medir);
   observador.observe(escena);
+  puestos.forEach(({ cartel }) => observador.observe(cartel)); // Su ancho cambia al llegar la letra.
 
   let traslado = null;
   const soltarTraslado = () => traslado?.kill();

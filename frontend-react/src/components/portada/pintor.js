@@ -136,6 +136,8 @@ export async function crearPintor(lienzo, toma, urls) {
   gl.uniform2fv(u('uFugaAdentro'), toma.fugaAdentro);
   const lugar = Object.fromEntries(['uEscala', 'uDesfase', 'uCamara', 'uAvance', 'uAvanceAdentro', 'uVidrio', 'uPixel'].map((n) => [n, u(n)]));
 
+  let sobra = [0, 0];
+
   const medir = (ancho, alto) => {
     const densidad = Math.min(window.devicePixelRatio || 1, 1.5);
     lienzo.width = Math.round(ancho * densidad);
@@ -145,12 +147,13 @@ export async function crearPintor(lienzo, toma, urls) {
     const anchoFoto = Math.max(ancho, alto * razon);
     const altoFoto = anchoFoto / razon;
     gl.uniform2f(lugar.uEscala, ancho / anchoFoto, alto / altoFoto);
-    gl.uniform2f(lugar.uDesfase, (1 - ancho / anchoFoto) / 2, (1 - alto / altoFoto) * toma.corte);
+    sobra = [1 - ancho / anchoFoto, 1 - alto / altoFoto];
     gl.uniform1f(lugar.uPixel, 1 / (altoFoto * densidad));
     return { anchoFoto, altoFoto };
   };
 
-  const dibujar = ({ avance, adentro, vidrio, x, y }) => {
+  const dibujar = ({ avance, adentro, vidrio, corte, x, y }) => {
+    gl.uniform2f(lugar.uDesfase, sobra[0] / 2, sobra[1] * corte);
     gl.uniform2f(lugar.uCamara, x, y);
     gl.uniform1f(lugar.uAvance, avance);
     gl.uniform1f(lugar.uAvanceAdentro, adentro);

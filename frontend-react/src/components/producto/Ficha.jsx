@@ -106,7 +106,7 @@ export default function Ficha({ producto, porConfirmar = false }) {
             nombre={producto.name}
             categoria={producto.category?.name}
             mural={producto.slug}
-            tamano="(min-width: 768px) 46vw, 100vw"
+            tamano="(min-width: 1024px) 46vw, (min-width: 768px) 56vw, 100vw"
             prioridad
             className="max-h-[72%] max-w-[82%] object-contain"
           />

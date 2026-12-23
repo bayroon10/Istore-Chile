@@ -99,7 +99,17 @@ function Ingreso() {
         <form onSubmit={enviar} className="mt-6 space-y-4">
           {modo === 'registro' && <Campo id="cuenta-name" texto="Nombre" autoComplete="name" type="text" placeholder="Tu nombre" required value={formulario.name} onChange={alEscribir('name')} />}
           <Campo id="cuenta-email" texto="Correo" autoComplete="email" type="email" placeholder="tu@correo.cl" required value={formulario.email} onChange={alEscribir('email')} />
-          <Campo id="cuenta-password" texto="Contraseña" autoComplete={modo === 'login' ? 'current-password' : 'new-password'} type="password" required minLength="6" value={formulario.password} onChange={alEscribir('password')} />
+          <Campo
+            id="cuenta-password"
+            texto="Contraseña"
+            type="password"
+            required
+            value={formulario.password}
+            onChange={alEscribir('password')}
+            {...(modo === 'login'
+              ? { autoComplete: 'current-password' }
+              : { autoComplete: 'new-password', minLength: 8, pattern: '.*[0-9].*', title: 'Incluye al menos un número.', ayuda: '8 caracteres o más, con al menos un número.' })}
+          />
           <button type="submit" disabled={enviando} className="boton boton-negro min-h-13! w-full text-lg!">{modo === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
         </form>
       </Paradero>

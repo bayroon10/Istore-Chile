@@ -6,6 +6,8 @@
  * a sesiones stateful; la autenticación de la interfaz no depende de él.
  */
 
+import { mensajeDeError, SIN_CONEXION, SIN_COOKIES } from './errores';
+
 const API_BASE = '/api';
 const CSRF_COOKIE_URL = '/sanctum/csrf-cookie';
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -46,6 +48,14 @@ function getXsrfToken() {
   }
 }
 
+/** Como fetch, pero si no hay conexión lo dice en palabras simples. */
+async function pedir(url, opciones) {
+  try {
+    return await fetch(url, opciones);
+  } catch {
+    throw new Error(SIN_CONEXION);
+  }
+}
 
 export async function ensureCsrf() {
   const existingToken = getXsrfToken();
@@ -54,20 +64,20 @@ export async function ensureCsrf() {
   }
 
   if (!csrfPromise) {
-    csrfPromise = fetch(CSRF_COOKIE_URL, {
+    csrfPromise = pedir(CSRF_COOKIE_URL, {
       headers: { Accept: 'application/json' },
       credentials: 'include',
     })
       .then((response) => {
         if (!response.ok) {
-          const error = new Error('No se pudo inicializar la protección CSRF.');
+          const error = new Error(mensajeDeError(response.status));
           error.status = response.status;
           throw error;
         }
 
         const token = getXsrfToken();
         if (!token) {
-          throw new Error('El servidor no entregó la cookie XSRF-TOKEN.');
+          throw new Error(SIN_COOKIES);
         }
 
         return token;
@@ -107,7 +117,7 @@ async function apiRequest(endpoint, { comoArchivo = false, ...options } = {}) {
     ...(options.headers || {}),
   };
 
-  const response = await fetch(apiUrl(endpoint), {
+  const response = await pedir(apiUrl(endpoint), {
     ...options,
     headers,
     credentials: 'include',
@@ -136,10 +146,11 @@ async function apiRequest(endpoint, { comoArchivo = false, ...options } = {}) {
     return response.blob();
   }
 
-  const data = await response.json();
+  // Cuando el servidor está despertando puede llegar una página de error en vez de datos.
+  const data = await response.json().catch(() => undefined);
 
-  if (!response.ok) {
-    const error = new Error(data.error || data.message || 'Error del servidor');
+  if (!response.ok || data === undefined) {
+    const error = new Error(mensajeDeError(response.status, data));
     error.status = response.status;
     error.data = data;
     throw error;

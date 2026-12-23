@@ -7,7 +7,7 @@ import Paradero from '../components/Paradero';
 import ProductoImagen from '../components/ProductoImagen';
 import fichas from '../data/fichas.json' with { type: 'json' };
 import useCatalogo from '../hooks/useCatalogo';
-import { MAXIMO_COMPARAR } from '../hooks/useLista';
+import { MAXIMO_COMPARAR, useComparados } from '../hooks/useLista';
 import useTituloPagina from '../hooks/useTituloPagina';
 import { colorDeCategoria } from '../lib/categorias';
 import { formatearPrecio } from '../lib/formato';
@@ -46,8 +46,9 @@ export default function Comparar() {
   useTituloPagina('Comparar productos');
   const [parametros] = useSearchParams();
   const { productos: catalogo, alDia, fallo } = useCatalogo();
-  // La selección va en la dirección, así la comparación se puede compartir.
-  const slugs = [...new Set((parametros.get('p') ?? '').split(','))].slice(0, MAXIMO_COMPARAR);
+  const { slugs: elegidos } = useComparados();
+  // La selección va en la dirección, así la comparación se puede compartir. Sin ella, se usa lo elegido en este navegador.
+  const slugs = [...new Set(parametros.get('p')?.split(',') ?? elegidos)].slice(0, MAXIMO_COMPARAR);
   const productos = slugs.map((slug) => catalogo.find((p) => p.slug === slug)).filter(Boolean);
 
   if (productos.length < 2) {

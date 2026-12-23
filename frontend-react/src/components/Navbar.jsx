@@ -7,7 +7,7 @@ import { useFavoritos } from '../hooks/useLista';
 import Buscador from './Buscador';
 
 const ICONO = { 'aria-hidden': true, className: 'size-5', strokeWidth: 2.25 };
-const BOTON = 'relative flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-chapa px-2.5 text-[0.9375rem] font-bold transition-colors';
+const BOTON = 'relative flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-chapa px-2.5 text-[0.9375rem] font-bold transition-colors';
 
 function Contador({ valor, className }) {
   if (valor === 0) return null;
@@ -51,10 +51,10 @@ export default function Navbar() {
         <Enlace to="/mi-cuenta" texto="Cuenta" icono={<User {...ICONO} />} />
         {user?.role === 'admin' && <Enlace to="/admin" texto="Admin" icono={<ShieldCheck {...ICONO} />} />}
 
-        <button onClick={abrir} className={`${BOTON} hover:bg-asfalto/12 lg:ml-auto lg:w-80 lg:justify-start lg:bg-cal lg:px-3.5 lg:font-medium lg:text-humo lg:hover:bg-papel`}>
-          <Search {...ICONO} />
-          <span className="max-lg:sr-only">Buscar en la tienda o preguntar</span>
-          <kbd aria-hidden="true" className="ml-auto hidden rounded border border-humo/40 px-1.5 py-0.5 font-sans text-xs lg:inline">Ctrl K</kbd>
+        <button onClick={abrir} className={`${BOTON} hover:bg-asfalto/12 lg:ml-auto lg:w-80 lg:min-w-0 lg:shrink lg:justify-start lg:bg-cal lg:px-3.5 lg:font-medium lg:text-humo lg:hover:bg-papel`}>
+          <Search {...ICONO} className="size-5 shrink-0" />
+          <span className="truncate max-lg:sr-only">Buscar en la tienda o preguntar</span>
+          <kbd aria-hidden="true" className="ml-auto hidden shrink-0 whitespace-nowrap rounded border border-humo/40 px-1.5 py-0.5 font-sans text-xs lg:inline">Ctrl K</kbd>
         </button>
         <button onClick={toggleCarrito} aria-label={`Abrir bolsa de compras${totalItems > 0 ? ` (${totalItems})` : ''}`} className={`${BOTON} ml-1 bg-asfalto text-cal hover:bg-azul lg:px-4`}>
           <ShoppingBag {...ICONO} />

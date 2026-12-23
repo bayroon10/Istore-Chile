@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* `bajita:` es para pantallas de muy poco alto, como un celular acostado. `ancha:`, para las que dan para dos columnas. */
+@custom-variant bajita (@media (max-height: 30rem));
+@custom-variant ancha (@media (min-width: 64rem) and (min-aspect-ratio: 4/3));
+
 /* Letras propias del sitio (licencia OFL): Londrina para los letreros pintados y Archivo para todo lo demás. */
 @font-face {
   font-family: 'Londrina Solid';
@@ -283,24 +287,35 @@
 .foto-viajera { view-transition-name: foto-producto; }
 
 @media (min-width: 48rem) {
+  /* La foto conserva su forma, así el nombre pintado calza con ella, y se apoya abajo. Lo que falte de alto lo pone el muro. */
   .muro {
-    --linea: calc(100% * var(--corte));
+    --columna: min(50vw, (100svh - var(--barra)) * 0.8);
+    --foto: calc(var(--columna) * 1.12);
+    --linea: calc(100% - var(--foto) * 1.25 * (1 - var(--corte)));
     display: grid;
-    grid-template-columns: min(46vw, (100svh - var(--barra)) * 0.8) minmax(0, 1fr);
+    grid-template-columns: var(--columna) minmax(0, 1fr);
     min-height: max(57.5vw, 30rem);
   }
 
-  .muro-foto { aspect-ratio: auto; }
+  .muro-foto {
+    align-self: end;
+    width: var(--foto);
+    margin-left: calc((var(--columna) - var(--foto)) / 2);
+  }
 
   /* Solo la foto se funde con el muro: el nombre pintado llega entero hasta el borde. */
   .muro-foto > .foto-referencial {
-    -webkit-mask-image: linear-gradient(to right, #000 88%, transparent);
-    mask-image: linear-gradient(to right, #000 88%, transparent);
+    mask-image: linear-gradient(to right, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 3rem);
+    mask-composite: intersect;
   }
 }
 
 @media (min-width: 64rem) {
-  .muro { min-height: calc(100svh - var(--barra)); }
+  .muro {
+    --columna: min(46vw, (100svh - var(--barra)) * 0.8);
+    --foto: var(--columna);
+    min-height: calc(100svh - var(--barra));
+  }
 }
 
 /* Papel pegado en el muro, con el borde cortado a mano. */
@@ -325,11 +340,18 @@
 ::view-transition-new(root) { animation-duration: 0.35s; }
 
 /* ── PORTADA ────────────────────────────────────────────────────────── */
+/* Lo que la foto sobra a cada lado de la escena. Va registrada para que se calcule en la lámina y no en sus letreros. */
+@property --sobra {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 .escena {
   position: relative;
-  container-type: size;
+  container: escena / size;
   height: calc(100svh - var(--barra));
-  min-height: 34rem;
+  min-height: 30rem;
   overflow: hidden;
   background: #4a78ad;
 }
@@ -338,6 +360,7 @@
 .lamina {
   --razon: calc(16 / 9);
   --corte: 0.16;
+  --sobra: calc((max(100cqw, 100cqh * var(--razon)) - 100cqw) / 2);
   container-type: inline-size;
   position: absolute;
   left: 50%;
@@ -370,6 +393,50 @@
   justify-content: center;
   color: var(--color-micro);
   white-space: nowrap;
+}
+
+/* Dos líneas que llenan el cielo que queda sobre el techo de la micro. El borde las separa de la nieve. */
+.titulo-cielo {
+  position: absolute;
+  inset-inline: 0;
+  top: 4cqh;
+  text-align: center;
+  font-size: min(20.4cqw, (min(29cqh, 50cqh - 37.4cqw) - 5cqh) / 1.72);
+  letter-spacing: 0.01em;
+  -webkit-text-stroke: 0.1em var(--color-asfalto);
+  paint-order: stroke fill;
+}
+
+/* Los botones calzan con la foto: en el capó, bajo el parabrisas, o en la calle si la pantalla es alta. */
+.subida {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-inline: 0.75rem;
+
+  &[data-lugar='capo'] { top: min(16cqh + max(59.5cqh, 33.5cqw), 100svh - var(--barra) - 5.5rem); }
+  &[data-lugar='frente'] { bottom: calc(50cqh - max(20cqh, 35.5cqw) + 0.5rem); }
+  &[data-lugar='calle'] { bottom: max(6rem, 11cqh); }
+
+  > .boton {
+    min-height: 3.5rem;
+    padding-inline: clamp(0.9rem, 5cqw, 1.5rem);
+    font-size: clamp(1rem, 4.6cqw, 1.125rem);
+    white-space: nowrap;
+  }
+}
+
+/* En un celular bajo, los botones quedan donde va la patente. */
+@container escena (min-aspect-ratio: 3/5) and (max-width: 40rem) {
+  .patente { display: none; }
+}
+
+/* Un celular acostado: la portada se achica y queda un solo botón, para que nada se encime. */
+@media (max-height: 30rem) {
+  .escena { min-height: 18rem; }
+  .subida > .boton + .boton { display: none; }
 }
 
 .portada-viva {

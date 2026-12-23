@@ -65,7 +65,7 @@ test('si rechazan la tarjeta, se reintenta el cobro sin crear otro pedido', asyn
   const pedidos = await abrirCheckout(page, { rechazos: 1 })
   await page.getByRole('button', { name: /confirmar/i }).click()
   await expect(page.getByText(/Tu tarjeta fue rechazada/)).toBeVisible()
-  await page.getByRole('button', { name: 'OK' }).click()
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
 
   await expect(page.locator('[name="direccion"]')).toBeDisabled()
   await page.getByRole('button', { name: 'Reintentar — $104.500' }).click()
@@ -76,7 +76,7 @@ test('si rechazan la tarjeta, se reintenta el cobro sin crear otro pedido', asyn
 test('si falla el servidor, el reintento usa la misma clave', async ({ page }) => {
   const pedidos = await abrirCheckout(page, { fallasDelServidor: 1 })
   await page.getByRole('button', { name: /confirmar/i }).click()
-  await page.getByRole('button', { name: 'OK' }).click()
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
   await page.getByRole('button', { name: /confirmar/i }).click()
 
   await expect(page.getByText('¡Pago Exitoso!')).toBeVisible()

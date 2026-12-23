@@ -75,11 +75,11 @@ export default function Pedidos() {
       <Encabezado titulo="Pedidos" bajo><p>Cada boleto avanza una parada por vez. Si te equivocas, puedes deshacerlo.</p></Encabezado>
 
       <div className="top-(--barra) z-20 flex flex-wrap lg:sticky items-center gap-2 border-b-2 border-cemento-2 bg-cemento px-3 py-3 sm:px-6 lg:px-12">
-        <label className="relative max-lg:w-full lg:w-72">
+        <label className="relative max-xl:w-full xl:w-72">
           <Search aria-hidden="true" className="absolute left-3.5 top-3 size-5" strokeWidth={2.5} />
           <input type="search" aria-label="Buscar un pedido" placeholder="Número, nombre o ciudad" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} className="h-11 w-full rounded-chapa bg-papel pl-11 pr-3 font-medium outline-none placeholder:text-humo focus:shadow-[inset_0_0_0_3px_var(--color-asfalto)]" />
         </label>
-        <div role="group" aria-label="Filtrar por estado" className="-mx-3 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] lg:mx-0 lg:px-0">
+        <div role="group" aria-label="Filtrar por estado" className="-mx-3 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] xl:mx-0 xl:px-0">
           {FILTROS.map(([clave, nombre, de]) => {
             const cuantos = buscados.filter(({ status }) => de.includes(status)).length;
             return (

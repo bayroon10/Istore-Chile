@@ -21,7 +21,7 @@ export default function Radiografia() {
 
   const lamina = { '--razon': razon, '--corte': corte };
   const letrero = `destino letrero ${vertical ? 'left-[10%] top-[31.6%] h-[6.05%] w-[80%] text-[9.4cqw]' : 'left-[18.1%] top-[8.4%] h-[12.9%] w-[64.2%] text-[7.4cqw]'}`;
-  const rotulo = `letrero absolute ${vertical ? 'top-[5cqh] text-[15cqw]' : 'bottom-[4cqh] text-[min(9cqw,15cqh)]'}`;
+  const rotulo = 'letrero absolute bottom-[6cqh] px-[0.35em] pb-[0.14em] pt-[0.2em] text-[clamp(1.6rem,min(6.4cqw,10cqh),4.75rem)]';
 
   return (
     <header className="radiografia escena sobre-oscuro" data-moviendo={moviendo} style={{ '--lado': `${lado}%` }}>
@@ -29,14 +29,14 @@ export default function Radiografia() {
         <img src={`${base}-${grande}.webp`} srcSet={`${base}-${chica}.webp ${chica}w, ${base}-${grande}.webp ${grande}w`} sizes={vertical ? '100vw' : 'max(100vw, 140vh)'} alt="" fetchPriority="high" />
         <h1 className={letrero}>{TITULO}</h1>
       </div>
-      <p aria-hidden="true" className={`${rotulo} left-[3cqw] text-cal`}>Por<br />fuera</p>
+      <p aria-hidden="true" className={`${rotulo} left-[3cqw] -rotate-2 bg-cal text-asfalto`}>Por fuera</p>
 
       <div aria-hidden="true" className="rayos">
         <div className="lamina" style={lamina}>
           <img src={`${base}-fondo.webp`} alt="" />
           <p className={`${letrero} text-asfalto!`}>{TITULO}</p>
         </div>
-        <p className={`${rotulo} right-[3cqw] text-right ${vertical ? 'text-micro' : 'text-asfalto'}`}>Por<br />dentro</p>
+        <p className={`${rotulo} right-[3cqw] rotate-2 bg-asfalto text-micro bajita:right-24`}>Por dentro</p>
       </div>
 
       <span aria-hidden="true" className="poste" />

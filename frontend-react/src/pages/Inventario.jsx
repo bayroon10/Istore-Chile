@@ -97,18 +97,18 @@ export default function Inventario() {
       </Encabezado>
 
       <div className="top-(--barra) z-20 flex flex-wrap lg:sticky items-center gap-2 border-b-2 border-cemento-2 bg-cemento px-3 py-3 sm:px-6 lg:px-12">
-        <label className="relative max-lg:w-full lg:w-72">
+        <label className="relative max-xl:w-full xl:w-72">
           <Search aria-hidden="true" className="absolute left-3.5 top-3 size-5" strokeWidth={2.5} />
           <input type="search" aria-label="Buscar en el inventario" placeholder="Buscar producto" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} className="h-11 w-full rounded-chapa bg-papel pl-11 pr-3 font-medium outline-none placeholder:text-humo focus:shadow-[inset_0_0_0_3px_var(--color-asfalto)]" />
         </label>
-        <div role="group" aria-label="Filtrar" className="-mx-3 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] lg:mx-0 lg:px-0">
+        <div role="group" aria-label="Filtrar" className="-mx-3 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] xl:mx-0 xl:px-0">
           <Filtro activo={filtro === 'todos'} onClick={() => elegir(() => setFiltro('todos'))}>Todos</Filtro>
           {pocos > 0 && <Filtro activo={filtro === 'pocos'} onClick={() => elegir(() => setFiltro('pocos'))}>Quedan pocos ({pocos})</Filtro>}
           {categorias.map(({ slug, name }) => <Filtro key={slug} activo={filtro === slug} onClick={() => elegir(() => setFiltro(slug))}>{name}</Filtro>)}
         </div>
-        <label className="flex items-center gap-2 font-medium max-lg:w-full">
+        <label className="flex items-center gap-2 font-medium max-xl:w-full">
           <span className="shrink-0">Ordenar por</span>
-          <select value={orden} onChange={(evento) => elegir(() => setOrden(evento.target.value))} className="h-11 min-w-0 cursor-pointer rounded-chapa bg-papel px-3 font-bold max-lg:flex-1">
+          <select value={orden} onChange={(evento) => elegir(() => setOrden(evento.target.value))} className="h-11 min-w-0 cursor-pointer rounded-chapa bg-papel px-3 font-bold max-xl:flex-1">
             {Object.entries(ORDENES).map(([clave, [nombre]]) => <option key={clave} value={clave}>{nombre}</option>)}
           </select>
         </label>

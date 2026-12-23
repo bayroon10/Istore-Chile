@@ -64,13 +64,13 @@ export default function Lanzador() {
   }
 
   return (
-    <div className="fixed right-4 bottom-[calc(1rem+var(--bajo,0px))] z-[90] flex items-center gap-2 transition-[bottom] duration-300 ease-frenada sm:right-6 sm:bottom-[calc(1.5rem+var(--bajo,0px))]">
-      {charlas.length === 0 && !avance && <span aria-hidden="true" className="santi-saludo cartulina hidden -rotate-3 px-3.5 py-2 text-xl sm:block">¿Te ayudo?</span>}
+    <div className="fixed right-4 bottom-[calc(1rem+var(--bajo,0px))] z-[90] flex items-center gap-2 transition-[bottom] duration-300 ease-frenada sm:right-6 sm:bottom-[calc(1.5rem+var(--bajo,0px))] bajita:bottom-[calc(0.75rem+var(--bajo,0px))]">
+      {charlas.length === 0 && !avance && <span aria-hidden="true" className="santi-saludo cartulina hidden -rotate-3 px-3.5 py-2 text-xl lg:block bajita:hidden">¿Te ayudo?</span>}
       <button
         ref={boton}
         onClick={() => setAbierto(true)}
         aria-label={sinLeer ? 'Abrir asistente de compras Santi, tiene una respuesta para ti' : 'Abrir asistente de compras Santi'}
-        className="santi-boton group relative size-16 cursor-pointer rounded-full border-4 border-asfalto bg-micro p-1 transition-[scale] duration-200 hover:scale-108 sm:size-19"
+        className="santi-boton group relative size-16 cursor-pointer rounded-full border-4 border-asfalto bg-micro p-1 transition-[scale] duration-200 hover:scale-108 sm:size-19 bajita:size-14"
       >
         <span className="relative block size-full overflow-hidden rounded-full bg-turquesa">
           {['atento', 'feliz', 'piensa'].map((cara) => (

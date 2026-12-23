@@ -61,6 +61,41 @@ test('sin tarjeta gráfica, la portada muestra igual los productos y lleva a cad
   await expect(page.locator('#catalogo')).toBeInViewport()
 })
 
+const FORMAS = [[1440, 900], [1024, 768], [950, 917], [768, 1024], [412, 915], [390, 664], [344, 882], [844, 390]]
+
+for (const [width, height] of FORMAS) {
+  test(`la portada muestra enteros sus letreros en una pantalla de ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await simularApi(page)
+    await page.goto('/')
+    const bienvenida = page.getByRole('region', { name: 'Bienvenida' })
+    const piezas = [
+      bienvenida.getByRole('heading', { level: 1 }),
+      ...['Laptops', 'Componentes', 'Periféricos', 'Audio', 'Súbete'].map((name) => bienvenida.getByRole('link', { name })),
+      bienvenida.getByRole('button', { name: /Preguntarle a Santi/ }),
+    ]
+    await page.evaluate(() => document.fonts.ready)
+
+    // El texto justo, porque el título ocupa todo el ancho aunque sus letras no.
+    const cajas = await Promise.all(piezas.map((pieza) => pieza.evaluate((nodo) => {
+      const texto = document.createRange()
+      texto.selectNodeContents(nodo)
+      const { left, right, top, bottom } = (nodo.tagName === 'H1' ? texto : nodo).getBoundingClientRect()
+      return { nombre: nodo.textContent.trim(), left, right, top, bottom }
+    })))
+    for (const { nombre, left, right, bottom } of cajas) {
+      expect(left, `${nombre} por la izquierda`).toBeGreaterThanOrEqual(0)
+      expect(right, `${nombre} por la derecha`).toBeLessThanOrEqual(width)
+      expect(bottom, `${nombre} por abajo`).toBeLessThanOrEqual(height)
+    }
+    const encimadas = cajas.flatMap((a, i) => cajas.slice(i + 1)
+      .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2)
+      .map((b) => `${a.nombre} con ${b.nombre}`))
+    expect(encimadas).toEqual([])
+  })
+}
+
 test('con movimiento reducido, la portada es fija y no descarga su animación', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await simularApi(page)

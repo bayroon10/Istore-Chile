@@ -149,8 +149,8 @@ export default function Catalogo() {
       </div>
 
       <div className="sticky top-(--barra) z-30 border-y border-asfalto-3 bg-asfalto">
-        <div className="flex flex-col gap-2 px-3 py-2 sm:px-6 lg:flex-row lg:items-center lg:gap-4">
-          <div className="sin-barra -mx-3 flex gap-1 overflow-x-auto px-3 lg:mx-0 lg:px-0">
+        <div className="flex flex-col gap-2 px-3 py-2 sm:px-6 xl:flex-row xl:items-center xl:gap-4">
+          <div className="sin-barra -mx-3 flex gap-1 overflow-x-auto px-3 xl:mx-0 xl:px-0">
             <button onClick={() => elegirCategoria('Todas')} aria-pressed={categoriaActiva === 'Todas'} style={{ '--muro': 'var(--color-asfalto-3)' }} className={`angosta ${pestana(categoriaActiva === 'Todas')}`}>TODAS</button>
             {categorias.map((cat) => (
               <button
@@ -166,8 +166,8 @@ export default function Catalogo() {
             ))}
           </div>
 
-          <div className="flex flex-1 items-center gap-2 lg:justify-end">
-            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-chapa bg-cal px-3 text-asfalto focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-micro lg:max-w-72">
+          <div className="flex flex-1 items-center gap-2 xl:justify-end">
+            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-chapa bg-cal px-3 text-asfalto focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-micro xl:max-w-72">
               <Search aria-hidden="true" className="size-4.5 shrink-0" strokeWidth={2.5} />
               <input
                 type="search"

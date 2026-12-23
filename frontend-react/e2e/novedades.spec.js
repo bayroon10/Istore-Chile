@@ -44,6 +44,16 @@ test('compara hasta tres productos y la comparación se puede compartir', async 
   await expect(page.getByRole('region', { name: 'Chat con Santi' })).toContainText('Apple AirPods Pro 2 es el más económico')
 })
 
+test('el comparador recuerda lo elegido aunque se entre sin los productos en la dirección', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Comparar Sony WH-1000XM5', exact: true }).click()
+  await page.getByRole('button', { name: 'Comparar Bose QuietComfort Ultra', exact: true }).click()
+
+  await page.goto('/comparar')
+  await expect(page.getByRole('heading', { level: 1, name: 'Frente a frente' })).toBeVisible()
+  await expect(page.getByRole('row', { name: /Precio/ })).toContainText('$299.990El más económico')
+})
+
 test('el buscador se abre con Ctrl + K y se maneja con el teclado', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('[data-stagger]').first()).toBeVisible()
