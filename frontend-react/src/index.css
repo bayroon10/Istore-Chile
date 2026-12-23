@@ -79,17 +79,18 @@
   box-shadow: 0 0 60px rgba(59, 130, 246, 0.2);
 }
 
-/* ── STAGGER REVEAL SYSTEM ─────────────────────────────────────────── */
-[data-stagger] {
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+/* ── ENTRADA ESCALONADA ────────────────────────────────────────────────
+   Solo CSS: cada elemento se anima al aparecer en la página, así que nunca
+   queda invisible aunque sus datos lleguen tarde. */
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(20px); }
 }
 
-[data-stagger].revealed {
-  opacity: 1;
-  transform: translateY(0);
+@media (prefers-reduced-motion: no-preference) {
+  [data-stagger] {
+    animation: aparecer 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--orden, 0) * 60ms);
+  }
 }
 
 /* ── AURORA BLOB KEYFRAMES ─────────────────────────────────────────── */

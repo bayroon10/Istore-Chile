@@ -98,3 +98,7 @@ jobs:
         run: npm ci
       - name: Build frontend
         run: npm run build
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run end-to-end tests
+        run: npm run test:e2e

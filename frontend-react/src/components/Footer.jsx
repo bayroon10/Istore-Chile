@@ -8,7 +8,7 @@ export default function Footer() {
         {/* LOGO & TAGLINE */}
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <span className="text-2xl font-black tracking-tighter text-white">iStore<span className="text-urban-blue"></span></span>
+            <span className="text-2xl font-black tracking-tighter text-white">iStore</span>
           </div>
           <p className="text-gray-400 text-sm font-medium max-w-xs uppercase tracking-widest leading-relaxed">
             Equipamiento táctico para tu ecosistema digital.
@@ -17,11 +17,9 @@ export default function Footer() {
 
         {/* SHOP LINKS */}
         <div className="space-y-4">
-          <h5 className="text-xs font-black uppercase tracking-[0.3em] text-urban-blue">Cátalogo</h5>
+          <h5 className="text-xs font-black uppercase tracking-[0.3em] text-urban-blue">Catálogo</h5>
           <ul className="space-y-3">
             <li><Link to="/" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Todos los Productos</Link></li>
-            <li><Link to="/" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Nuevos Ingresos</Link></li>
-            <li><Link to="/" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Ofertas Hype</Link></li>
           </ul>
         </div>
 
@@ -30,19 +28,14 @@ export default function Footer() {
           <h5 className="text-xs font-black uppercase tracking-[0.3em] text-urban-blue">Soporte</h5>
           <ul className="space-y-3">
             <li><Link to="/mi-cuenta" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Mi Cuenta</Link></li>
-            <li><Link to="/" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Envíos y Devoluciones</Link></li>
-            <li><Link to="/" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Contacto</Link></li>
           </ul>
         </div>
 
-        {/* SOCIAL/NEWSLETTER */}
+        {/* PROYECTO */}
         <div className="space-y-4">
-          <h5 className="text-xs font-black uppercase tracking-[0.3em] text-urban-blue">Comunidad</h5>
-          <div className="flex gap-4">
-            <a href="javascript:void(0)" aria-label="Sintonizar Instagram" className="h-10 w-10 glass border border-white/10 flex items-center justify-center rounded-full hover:border-urban-blue transition-colors">📸</a>
-            <a href="javascript:void(0)" aria-label="Sintonizar Twitter" className="h-10 w-10 glass border border-white/10 flex items-center justify-center rounded-full hover:border-urban-blue transition-colors">🐦</a>
-          </div>
-          <p className="text-gray-400 text-[10px] uppercase font-black tracking-widest pt-4">© 2026 iStore Chile — Urban Tech Wear.</p>
+          <h5 className="text-xs font-black uppercase tracking-[0.3em] text-urban-blue">Proyecto</h5>
+          <a href="https://github.com/Bayroon10/Istore-Chile" target="_blank" rel="noreferrer" className="text-gray-400 hover:text-white text-sm transition-colors font-medium">Ver código en GitHub</a>
+          <p className="text-gray-400 text-xs leading-relaxed">Tienda de demostración. Los pagos usan Stripe en modo de prueba.</p>
         </div>
 
       </div>

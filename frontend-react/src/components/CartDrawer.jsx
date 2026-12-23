@@ -1,3 +1,4 @@
+import ProductoImagen from './ProductoImagen';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
 import { useCart } from '../contexts/CartContext';
@@ -82,17 +83,10 @@ export default function CartDrawer({ onCheckoutStart }) {
                 }`}
               >
                 <div className="w-20 h-20 bg-space-grey rounded-2xl flex items-center justify-center border border-white/5 group-hover:border-urban-blue/30 transition-all shrink-0">
-                  <img
-                    src={
-                      item.product_image && !item.product_image.includes('via.placeholder.com')
-                        ? item.product_image
-                        : `https://placehold.co/80x80/0a0a0a/3b82f6?text=${encodeURIComponent((item.product_name || 'i').slice(0, 2))}`
-                    }
-                    alt={item.product_name || 'Producto'}
-                    loading="lazy"
-                    onError={(e) => {
-                      e.target.src = 'https://placehold.co/80x80/000/3b82f6?text=i';
-                    }}
+                  <ProductoImagen
+                    src={item.product_image}
+                    nombre={item.product_name || 'Producto'}
+                    categoria={item.product?.category}
                     className="w-16 h-16 object-contain"
                   />
                 </div>

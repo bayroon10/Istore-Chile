@@ -1,3 +1,4 @@
+import ProductoImagen from '../components/ProductoImagen';
 import { useState, useEffect } from 'react';
 import Swal from 'sweetalert2';
 import api from '../lib/api';
@@ -361,17 +362,11 @@ export default function Inventario() {
               <div className="flex-1 flex items-center gap-5">
                 {/* Imagen del Producto */}
                 <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center p-1.5 border border-white/10 overflow-hidden shrink-0 shadow-inner">
-                  <img 
-                    src={p.primary_image_url && p.primary_image_url.trim() !== '' ? p.primary_image_url : 'https://placehold.co/100x100/000000/FFFFFF/png?text='} 
-                    alt={p.name} 
-                    onError={(e) => {
-                      const fallback = 'https://placehold.co/100x100/000000/FFFFFF/png?text=';
-                      if (e.target.src !== fallback) {
-                        e.target.src = fallback;
-                      }
-                    }}
+                  <ProductoImagen
+                    src={p.primary_image_url}
+                    nombre={p.name}
+                    categoria={p.category?.name}
                     className="max-h-full max-w-full object-contain"
-                    loading="lazy"
                   />
                 </div>
 

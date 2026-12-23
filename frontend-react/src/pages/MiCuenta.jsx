@@ -1,3 +1,5 @@
+import { Store } from 'lucide-react';
+import ProductoImagen from '../components/ProductoImagen';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
@@ -211,17 +213,12 @@ export default function MiCuenta() {
                     {order.items?.length > 0 && (
                       <div className="space-y-3 pt-4 border-t border-white/5">
                         {order.items.map(item => {
-                          const imgSrc = item.product_image && !item.product_image.includes('via.placeholder.com')
-                            ? item.product_image
-                            : `https://placehold.co/40x40/0a0a0a/3b82f6?text=${encodeURIComponent((item.product_name || 'i').slice(0,2))}`;
-                          const imgFallback = 'https://placehold.co/40x40/000/3b82f6?text=i';
                           return (
                             <div key={item.id} className="flex items-center gap-4">
                               <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center shrink-0 overflow-hidden">
-                                <img
-                                  src={imgSrc}
-                                  onError={e => { if (e.target.src !== imgFallback) e.target.src = imgFallback; }}
-                                  alt={item.product_name}
+                                <ProductoImagen
+                                  src={item.product_image}
+                                  nombre={item.product_name}
                                   className="w-full h-full object-contain"
                                 />
                               </div>
@@ -261,7 +258,7 @@ export default function MiCuenta() {
         
         <div className="text-center mb-10">
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-urban-blue/10 border border-urban-blue/30 mb-8 shadow-neon-blue">
-            <span className="text-4xl text-urban-blue font-black"></span>
+            <Store aria-hidden="true" className="w-10 h-10 text-urban-blue" />
           </div>
           <h1 className="text-3xl font-black text-white tracking-tighter mb-2 uppercase">iStore <span className="text-urban-blue">ID</span></h1>
           <p className="text-gray-400 font-medium">{modo === 'login' ? 'Protocolo de acceso personal' : 'Registro de nuevo cliente'}</p>

@@ -1,0 +1,17 @@
+import process from 'node:process'
+import { defineConfig } from '@playwright/test'
+
+// PW_CHANNEL=msedge usa el Edge instalado; sin él se usa el Chromium de Playwright.
+export default defineConfig({
+  testDir: './e2e',
+  forbidOnly: !!process.env.CI,
+  use: {
+    baseURL: 'http://127.0.0.1:4173',
+    channel: process.env.PW_CHANNEL || undefined,
+  },
+  webServer: {
+    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+    url: 'http://127.0.0.1:4173',
+    reuseExistingServer: false,
+  },
+})
