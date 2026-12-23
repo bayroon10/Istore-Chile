@@ -34,6 +34,21 @@ class OrderController extends Controller
         return response()->json(['error' => 'No se pudo procesar la solicitud'], $status);
     }
 
+    /**
+     * Un pedido como lo ve su dueño: cada producto dice la nota que esta persona le puso.
+     *
+     * @template T of Order|\Illuminate\Pagination\LengthAwarePaginator
+     *
+     * @param  T  $orders
+     * @return T
+     */
+    private function withOwnReviews(Request $request, $orders)
+    {
+        $orders->loadMissing(['items.product.reviews' => fn ($reviews) => $reviews->whereBelongsTo($request->user())]);
+
+        return $orders;
+    }
+
     // -------------------------------------------------------
     // ENDPOINTS DE CLIENTE
     // -------------------------------------------------------
@@ -84,7 +99,7 @@ class OrderController extends Controller
                     ? 'Orden recuperada exitosamente.'
                     : 'Orden creada exitosamente.',
                 'client_secret' => $result['client_secret'],
-                'data' => new OrderResource($result['order']),
+                'data' => new OrderResource($this->withOwnReviews($request, $result['order'])),
             ], $result['replayed'] ? 200 : 201);
         } catch (Exception $e) {
             return $this->errorResponse($e, 400);
@@ -101,10 +116,10 @@ class OrderController extends Controller
     {
         $perPage = $request->integer('per_page', 10);
 
-        $orders = $this->orderService->getUserOrders(
+        $orders = $this->withOwnReviews($request, $this->orderService->getUserOrders(
             $request->user(),
             min($perPage, 50),  // Max 50 por página
-        );
+        ));
 
         return response()->json([
             'data' => OrderResource::collection($orders->items()),
@@ -128,7 +143,7 @@ class OrderController extends Controller
             $order = $this->orderService->getUserOrder($request->user(), $id);
 
             return response()->json([
-                'data' => new OrderResource($order),
+                'data' => new OrderResource($this->withOwnReviews($request, $order)),
             ]);
         } catch (Exception $e) {
             return $this->errorResponse($e, 404);
@@ -148,7 +163,7 @@ class OrderController extends Controller
 
             return response()->json([
                 'client_secret' => $result['client_secret'],
-                'data' => new OrderResource($result['order']),
+                'data' => new OrderResource($this->withOwnReviews($request, $result['order'])),
             ]);
         } catch (Exception $e) {
             return $this->errorResponse($e, 404);
@@ -167,7 +182,7 @@ class OrderController extends Controller
 
             return response()->json([
                 'message' => 'Pedido cancelado.',
-                'data' => new OrderResource($order),
+                'data' => new OrderResource($this->withOwnReviews($request, $order)),
             ]);
         } catch (Exception $e) {
             return $this->errorResponse($e, 404);

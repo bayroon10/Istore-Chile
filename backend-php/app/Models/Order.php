@@ -20,6 +20,9 @@ class Order extends Model
         'cancelled',
     ];
 
+    /** Los que ya se pagaron y siguen en pie. */
+    public const PAID_STATUSES = ['paid', 'processing', 'shipped', 'delivered'];
+
     /** Lo que se guardan las unidades de un pedido sin pagar. Después vuelven a la tienda. */
     public const PAYMENT_WINDOW_MINUTES = 60;
 
@@ -96,7 +99,7 @@ class Order extends Model
 
     public function isPaid(): bool
     {
-        return in_array($this->status, ['paid', 'processing', 'shipped', 'delivered']);
+        return in_array($this->status, self::PAID_STATUSES, true);
     }
 
     public function isDraft(): bool

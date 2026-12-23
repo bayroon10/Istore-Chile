@@ -80,6 +80,8 @@ final class SearchProductsTool implements ToolContract
                             'compare_price' => ['type' => 'integer'],
                             'stock' => ['type' => 'integer'],
                             'is_active' => ['type' => 'boolean'],
+                            'rating_avg' => ['type' => 'number'],
+                            'reviews_count' => ['type' => 'integer'],
                             'ficha' => ['type' => 'string'],
                         ],
                     ],
@@ -132,7 +134,7 @@ final class SearchProductsTool implements ToolContract
         $wantsOffers = preg_match('/oferta|descuento|rebaja/iu', $query) === 1;
 
         $products = Product::query()
-            ->select(['id', 'category_id', 'slug', 'name', 'price', 'compare_price', 'stock', 'is_active'])
+            ->select(['id', 'category_id', 'slug', 'name', 'price', 'compare_price', 'stock', 'is_active', 'rating_avg', 'reviews_count'])
             ->with('category:id,name')
             ->where('is_active', true)
             ->where(function ($productQuery) use ($pattern, $synonyms, $slugsForUse, $wantsOffers): void {
@@ -176,6 +178,8 @@ final class SearchProductsTool implements ToolContract
                 ...($product->compare_price > $product->price ? ['compare_price' => (int) $product->compare_price] : []),
                 'stock' => (int) $product->stock,
                 'is_active' => (bool) $product->is_active,
+                // Solo la nota: el texto de una opinión lo escribe cualquiera y podría traer órdenes para el modelo.
+                ...($product->reviews_count > 0 ? ['rating_avg' => $product->rating_avg, 'reviews_count' => (int) $product->reviews_count] : []),
                 ...($withSheets ? array_filter(['ficha' => Fichas::resumen($product->slug)]) : []),
             ])
             ->values()

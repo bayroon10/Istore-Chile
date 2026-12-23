@@ -32,6 +32,9 @@ class ProductResource extends JsonResource
             'compare_price' => $this->compare_price ? (float) $this->compare_price : null,
             'stock' => $this->stock,
             'is_active' => (bool) $this->is_active,
+            // Solo cuentan las opiniones aprobadas. Sin ninguna, no hay promedio que mostrar.
+            'rating_avg' => $this->reviews_count > 0 ? (float) $this->rating_avg : null,
+            'reviews_count' => (int) $this->reviews_count,
             'category' => $this->whenLoaded('category', fn() => new CategoryResource($this->category)),
             'primary_image_url' => $this->relationLoaded('primaryImage')
                 ? ($this->primaryImage?->image_url ?? null)

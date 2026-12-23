@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductImageController;
+use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\DashboardController;
@@ -25,6 +26,7 @@ use App\Http\Middleware\ReleaseUnpaidOrders;
 // =============================================
 Route::get('/products', [ProductController::class, 'index'])->middleware(['throttle:60,1,productos', ReleaseUnpaidOrders::class]);
 Route::get('/products/{idOrSlug}', [ProductController::class, 'show']);
+Route::get('/products/{idOrSlug}/reviews', [ReviewController::class, 'index'])->middleware('throttle:60,1,opiniones');
 Route::get('/categories', [CategoryController::class, 'index'])->middleware('throttle:60,1,categorias');
 Route::post('/webhooks/stripe', [WebhookController::class, 'handle'])->middleware('throttle:60,1,webhooks');
 Route::post('/chatbot', [ChatbotController::class, 'chat'])->middleware('throttle:30,1,chat');
@@ -66,6 +68,11 @@ Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStat
         Route::get('/orders/{id}', [OrderController::class, 'show']);
         Route::post('/orders/{id}/payment', [OrderController::class, 'resumePayment'])->middleware('throttle:10,1,checkout');
         Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:10,1,checkout');
+
+        // La opinión propia sobre un producto
+        Route::get('/products/{idOrSlug}/review', [ReviewController::class, 'mine']);
+        Route::put('/products/{idOrSlug}/review', [ReviewController::class, 'save'])->middleware('throttle:10,1,opinar');
+        Route::delete('/products/{idOrSlug}/review', [ReviewController::class, 'destroy'])->middleware('throttle:10,1,opinar');
     });
 
     // RUTAS DE ADMINISTRADOR (Token/Cookie + Rol Admin)
@@ -94,6 +101,11 @@ Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStat
         // Gestión de Órdenes
         Route::get('/admin/orders', [OrderController::class, 'adminIndex']);
         Route::put('/admin/orders/{id}/status', [OrderController::class, 'updateStatus']);
+
+        // Revisión de opiniones
+        Route::get('/admin/reviews', [ReviewController::class, 'adminIndex']);
+        Route::put('/admin/reviews/{id}', [ReviewController::class, 'adminUpdate']);
+        Route::delete('/admin/reviews/{id}', [ReviewController::class, 'adminDestroy']);
 
         // Reportes
         Route::get('/reports/products', [ReportController::class, 'exportProducts']);

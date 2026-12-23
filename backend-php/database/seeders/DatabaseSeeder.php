@@ -10,7 +10,6 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductImage;
-use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -259,22 +258,6 @@ class DatabaseSeeder extends Seeder
                 'fulfillment_status' => 'pending',
             ]
         );
-
-        // -------------------------------------------------------
-        // 8. RESEÑA EN EL PRODUCTO ENTREGADO
-        // -------------------------------------------------------
-        Review::firstOrCreate(
-            ['user_id' => $customer->id, 'product_id' => $p1->id],
-            [
-                'order_id' => $order->id,
-                'rating'   => 5,
-                'comment'  => 'Rendimiento increíble. El mejor equipo que he tenido, totalmente recomendado para trabajo profesional.',
-            ]
-        );
-
-        if (method_exists($p1, 'recalculateRating')) {
-            $p1->recalculateRating();
-        }
     }
 
     // -------------------------------------------------------

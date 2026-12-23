@@ -65,12 +65,30 @@ class User extends Authenticatable
         return $this->role === 'admin' ? null : $this->email;
     }
 
-    /** El saludo de sus correos. El nombre lo escribe cualquiera al registrarse: solo va si parece un nombre. */
-    public function saludo(): string
+    /** Su primer nombre. Al registrarse se puede escribir cualquier cosa: si no parece un nombre, es null. */
+    public function firstName(): ?string
     {
         $nombre = Str::before($this->name, ' ');
 
-        return preg_match('/^[\p{L}\'’-]{2,30}$/u', $nombre) ? "Hola, {$nombre}." : 'Hola.';
+        return preg_match('/^[\p{L}\'’-]{2,30}$/u', $nombre) ? $nombre : null;
+    }
+
+    /** El saludo de sus correos. */
+    public function saludo(): string
+    {
+        $nombre = $this->firstName();
+
+        return $nombre === null ? 'Hola.' : "Hola, {$nombre}.";
+    }
+
+    /** El último pedido pagado en que compró este producto, o null si no lo ha comprado. */
+    public function purchaseOf(Product $product): ?Order
+    {
+        return $this->orders()
+            ->whereIn('status', Order::PAID_STATUSES)
+            ->whereHas('items', fn ($items) => $items->where('product_id', $product->id))
+            ->latest('id')
+            ->first();
     }
 
     // -------------------------------------------------------

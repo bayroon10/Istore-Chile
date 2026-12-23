@@ -18,6 +18,10 @@ class OrderItemResource extends JsonResource
             'quantity'           => $this->quantity,
             'subtotal'           => $this->subtotal,
             'fulfillment_status' => $this->fulfillment_status,
+
+            // Solo en los pedidos propios: la página del producto, si sigue en la tienda, y la nota que se le puso.
+            'product_slug' => $this->whenLoaded('product', fn () => $this->product->is_active ? $this->product->slug : null),
+            'my_rating'    => $this->whenLoaded('product', fn () => $this->product->reviews->first()?->rating),
         ];
     }
 }

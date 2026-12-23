@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Product extends Model
@@ -111,14 +112,22 @@ class Product extends Model
     }
 
     /**
-     * Recalcula rating_avg y reviews_count desde la tabla reviews.
-     * Llamado automáticamente al crear / borrar una reseña.
+     * Recalcula rating_avg y reviews_count con las reseñas aprobadas. La llama el modelo Review en cada cambio.
+     *
+     * Las dos columnas quedan fuera de $fillable a propósito: solo se escriben aquí. Y la fila se toma antes de contar,
+     * para que dos reseñas aprobadas a la vez no se pisen.
      */
     public function recalculateRating(): void
     {
-        $this->update([
-            'rating_avg'    => $this->reviews()->where('is_approved', true)->avg('rating') ?? 0,
-            'reviews_count' => $this->reviews()->where('is_approved', true)->count(),
-        ]);
+        DB::transaction(function (): void {
+            $row = self::query()->whereKey($this->id);
+            $row->clone()->lockForUpdate()->value('id');
+
+            $approved = $this->reviews()->approved();
+            $row->update([
+                'rating_avg'    => round((float) $approved->avg('rating'), 2),
+                'reviews_count' => $approved->count(),
+            ]);
+        });
     }
 }

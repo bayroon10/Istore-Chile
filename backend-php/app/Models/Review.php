@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -41,17 +42,22 @@ class Review extends Model
     }
 
     // -------------------------------------------------------
-    // Boot: después de crear/borrar una reseña, recalcular
-    //       el rating_avg y reviews_count del producto
+    // Helpers
+    // -------------------------------------------------------
+
+    /** Las que ya se pueden ver en la tienda. */
+    public function scopeApproved(Builder $query): void
+    {
+        $query->where('is_approved', true);
+    }
+
+    // -------------------------------------------------------
+    // Boot: cada vez que una reseña se crea, cambia, se aprueba
+    //       o se borra, el promedio del producto se recalcula
     // -------------------------------------------------------
     protected static function booted(): void
     {
-        static::created(function (Review $review) {
-            $review->product->recalculateRating();
-        });
-
-        static::deleted(function (Review $review) {
-            $review->product->recalculateRating();
-        });
+        static::saved(fn (Review $review) => $review->product->recalculateRating());
+        static::deleted(fn (Review $review) => $review->product->recalculateRating());
     }
 }
