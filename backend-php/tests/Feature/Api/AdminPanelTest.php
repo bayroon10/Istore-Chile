@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -97,6 +98,16 @@ class AdminPanelTest extends TestCase
         foreach (['/api/orders', '/api/admin/orders'] as $address) {
             $this->getJson("{$address}?per_page=-1")->assertOk()->assertJsonCount(1, 'data');
         }
+    }
+
+    public function test_the_inventory_is_downloaded_in_excel(): void
+    {
+        $product = Product::factory()->create(['name' => 'Micrófono Ñandú', 'price' => 45990, 'stock' => 0]);
+
+        $file = $this->get('/api/reports/products')->assertOk()->assertDownload('Inventario_iStore.xlsx')->baseResponse->getFile();
+
+        $rows = IOFactory::load($file->getPathname())->getActiveSheet()->toArray(formatData: false);
+        $this->assertSame([$product->id, 'Micrófono Ñandú', $product->category->name, 45990, 0], $rows[1]);
     }
 
     public function test_sales_count_on_the_day_they_happen_in_chile(): void

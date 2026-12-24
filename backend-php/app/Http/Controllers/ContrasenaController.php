@@ -81,7 +81,7 @@ class ContrasenaController extends Controller
      * Guarda la contraseña y cierra las otras sesiones: borra los tokens, menos el de este equipo, y Sanctum
      * cierra las que se abrieron con la contraseña anterior.
      */
-    private function guardar(User $user, string $password, ?PersonalAccessToken $deEsteEquipo = null): void
+    private function guardar(User $user, #[\SensitiveParameter] string $password, ?PersonalAccessToken $deEsteEquipo = null): void
     {
         $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
         $user->tokens()->whereKeyNot($deEsteEquipo?->getKey())->delete();

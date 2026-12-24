@@ -14,8 +14,11 @@ use Throwable;
 /** Lo que comparten las formas de entrar a una cuenta: registrarse, entrar como cliente y entrar al panel. */
 trait OpensAccount
 {
-    /** La cuenta de ese correo y esa contraseña, o null. Demora parecido si el correo no existe. */
-    private function accountOf(string $email, string $password): ?User
+    /**
+     * La cuenta de ese correo y esa contraseña, o null. Demora parecido si el correo no existe.
+     * La contraseña va marcada para que no aparezca en el registro si algo falla.
+     */
+    private function accountOf(string $email, #[\SensitiveParameter] string $password): ?User
     {
         $guard = Auth::guard('web');
         $matches = $guard->validate(['email' => fn ($query) => $query->withEmail($email), 'password' => $password]);
