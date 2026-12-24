@@ -1,6 +1,6 @@
 let audio = null;
 
-/** El timbre de la micro: dos notas cortas que se apagan solas. */
+/** Timbre de la micro: dos notas cortas. */
 export function tocarTimbre() {
   try {
     audio ??= new AudioContext();

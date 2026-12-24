@@ -1,7 +1,7 @@
 import { formatearFecha } from '../lib/formato';
 import Huellas from './Huellas';
 
-/** El papel con lo que alguien opinó de un producto, como se ve pegado en el muro. */
+/** Una opinión, dibujada como un papel pegado en el muro. */
 export default function PapelOpinion({ opinion }) {
   return (
     <div className="nota">

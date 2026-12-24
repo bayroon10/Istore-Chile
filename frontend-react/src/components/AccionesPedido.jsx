@@ -13,7 +13,7 @@ function plazo(fecha) {
   return `Te guardamos estos productos hasta las ${limite.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}.`;
 }
 
-/** El servidor dice a qué correo puede mandar el detalle. Si aprietan de nuevo antes de una hora, no lo repite. */
+/** Botón para mandar el detalle por correo. El servidor no lo manda dos veces en la misma hora. */
 function EnviarDetalle({ pedido }) {
   const [estado, setEstado] = useState(null);
 
@@ -42,7 +42,7 @@ function EnviarDetalle({ pedido }) {
 }
 
 /**
- * Lo que se puede hacer con un pedido propio: pagarlo o cancelarlo si está pendiente, llevarse el detalle si está pagado
+ * Botones de un pedido: pagar o cancelar si está pendiente, recibir el detalle si está pagado
  * y pedir lo mismo si ya terminó.
  */
 export default function AccionesPedido({ pedido, alCambiar }) {
@@ -112,7 +112,7 @@ export default function AccionesPedido({ pedido, alCambiar }) {
       </div>
     );
   }
-  // Sin plazo no hay nada que pagar desde aquí.
+  // Sin plazo, el pedido no se puede pagar desde aquí.
   if (pedido.status !== 'pending' || !pedido.pay_until) return null;
   return (
     <div className="mt-6 border-t-2 border-dashed border-asfalto pt-5">

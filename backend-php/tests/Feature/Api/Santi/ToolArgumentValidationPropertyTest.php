@@ -19,9 +19,7 @@ final class ToolArgumentValidationPropertyTest extends TestCase
     private const PROPERTY_SEED = 7_300_2026;
 
     /**
-     * Property 2: Model arguments are always validated before touching the database.
-     *
-     * **Validates: Requirements 3.6, 4.1, 4.2, 6.1, 6.2, 6.3, 6.6**
+     * Model arguments are always validated before touching the database.
      */
     public function test_invalid_tool_arguments_are_rejected_with_validation_error_without_database_writes(): void
     {

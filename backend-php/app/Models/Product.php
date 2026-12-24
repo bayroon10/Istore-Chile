@@ -33,9 +33,7 @@ class Product extends Model
         'rating_avg'  => 'float',
     ];
 
-    // -------------------------------------------------------
     // Auto-genera el slug desde el name al crear/actualizar
-    // -------------------------------------------------------
     protected static function booted(): void
     {
         static::creating(function (Product $product) {
@@ -51,9 +49,7 @@ class Product extends Model
         });
     }
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     /** Categoría a la que pertenece */
     public function category(): BelongsTo
@@ -85,9 +81,7 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
-    // -------------------------------------------------------
     // Helpers
-    // -------------------------------------------------------
 
     /** ¿Hay unidades disponibles? */
     public function isAvailable(): bool
@@ -95,7 +89,7 @@ class Product extends Model
         return $this->is_active && $this->stock > 0;
     }
 
-    /** Cuántas unidades quedan, dicho para quien quiere llevar más. */
+    /** Mensaje con las unidades que quedan. */
     public function stockNotice(): string
     {
         return match (true) {

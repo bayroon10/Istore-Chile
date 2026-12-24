@@ -14,16 +14,14 @@ export function CartProvider({ children }) {
   const cerrarCarrito = useCallback(() => setVerCarrito(false), []);
   const toggleCarrito = useCallback(() => setVerCarrito(prev => !prev), []);
 
-  // -------------------------------------------------------
   // Cargar el carrito al montar o cuando cambia el usuario
-  // -------------------------------------------------------
   const fetchCart = useCallback(async () => {
     setLoading(true);
     try {
       const data = await api.get('/cart');
       setCart(data.data);
     } catch (err) {
-      // Error manejado para producción
+      // Si falla, la bolsa se muestra vacía
       setCart({ items: [], total_items: 0, total_price: 0 });
     } finally {
       setLoading(false);
@@ -34,9 +32,7 @@ export function CartProvider({ children }) {
     fetchCart();
   }, [fetchCart, user]); // Recargar cuando cambia el usuario (login/logout)
 
-  // -------------------------------------------------------
   // Sync del carrito guest → user (post-login)
-  // -------------------------------------------------------
   useEffect(() => {
     if (isAuthenticated) {
       const sessionId = localStorage.getItem('istore_session_id');
@@ -48,9 +44,7 @@ export function CartProvider({ children }) {
     }
   }, [isAuthenticated]);
 
-  // -------------------------------------------------------
   // Acciones del carrito
-  // -------------------------------------------------------
   // Va también el slug: si el producto sale de la copia del catálogo, su número puede ser de otra base de datos.
   const addItem = useCallback(async ({ id, slug }, quantity = 1) => {
     try {
@@ -92,9 +86,7 @@ export function CartProvider({ children }) {
     }
   }, []);
 
-  // -------------------------------------------------------
   // Valores expuestos
-  // -------------------------------------------------------
   const value = {
     cart,
     loading,

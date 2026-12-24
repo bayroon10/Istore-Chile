@@ -19,9 +19,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // -------------------------------------------------------
-        // 1. USUARIOS
-        // -------------------------------------------------------
+        // Usuarios
         $admin = User::firstOrCreate(
             ['email' => 'admin@labstock.com'],
             [
@@ -41,9 +39,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // -------------------------------------------------------
-        // 2. CATEGORÍAS
-        // -------------------------------------------------------
+        // Categorías
         $cats = [];
 
         $catData = [
@@ -60,11 +56,9 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // -------------------------------------------------------
-        // 3. CATÁLOGO DE PRODUCTOS (48 productos)
+        // Los 48 productos
         // Picsum: https://picsum.photos/seed/{palabra}/400/300
         // Seeds distintos = imágenes distintas y estables.
-        // -------------------------------------------------------
         $products = [
 
             // LAPTOPS (12 productos)
@@ -158,9 +152,7 @@ class DatabaseSeeder extends Seeder
             $createdProducts[$p['seed']] = $product;
         }
 
-        // -------------------------------------------------------
-        // 4. DIRECCIÓN DEL CLIENTE DEMO
-        // -------------------------------------------------------
+        // Dirección del cliente de prueba
         Address::firstOrCreate(
             ['user_id' => $customer->id, 'label' => 'Casa'],
             [
@@ -173,9 +165,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // -------------------------------------------------------
-        // 5. CARRITO ACTIVO DEL CLIENTE DEMO
-        // -------------------------------------------------------
+        // Carrito del cliente de prueba
         $demoProduct = $createdProducts['sony1'];
         $cart = Cart::firstOrCreate(['user_id' => $customer->id]);
         CartItem::firstOrCreate(
@@ -183,9 +173,7 @@ class DatabaseSeeder extends Seeder
             ['quantity' => 1]
         );
 
-        // -------------------------------------------------------
-        // 6. ORDEN DEMO - ENTREGADA
-        // -------------------------------------------------------
+        // Pedido entregado
         $p1 = $createdProducts['macbook1'];
         $order = Order::firstOrCreate(
             ['order_number' => 'LST-20260415-0001'],
@@ -222,9 +210,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // -------------------------------------------------------
-        // 7. ORDEN DEMO - PAGADA / EN PROCESO
-        // -------------------------------------------------------
+        // Pedido pagado
         $p2 = $createdProducts['nvidia1'];
         $order2 = Order::firstOrCreate(
             ['order_number' => 'LST-20260430-0002'],
@@ -260,9 +246,7 @@ class DatabaseSeeder extends Seeder
         );
     }
 
-    // -------------------------------------------------------
-    // Helper: generar descripción realista por nombre de producto
-    // -------------------------------------------------------
+    // Descripción para cada producto
     private function description(string $name): string
     {
         $descriptions = [

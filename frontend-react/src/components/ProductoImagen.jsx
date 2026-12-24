@@ -5,7 +5,7 @@ import { fotoReferencial, tieneFotoPropia } from '../lib/fotos';
 import { tipoDeProducto } from '../lib/tiposProducto';
 import ProductoIlustracion from './ProductoIlustracion';
 
-/** El nombre del producto pintado en el muro de su foto. La máscara lo deja detrás del producto. */
+/** Nombre pintado en el muro de la foto. La máscara lo deja detrás del producto. */
 function Mural({ lineas, muro }) {
   const mascara = `url(${muro})`;
   return (

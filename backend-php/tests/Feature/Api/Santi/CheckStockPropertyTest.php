@@ -14,9 +14,7 @@ final class CheckStockPropertyTest extends TestCase
     use WithSantiGenerators;
 
     /**
-     * Property 12: check_stock reflects current catalog data and distinguishes not found from no stock.
-     *
-     * **Validates: Requirements 2.1, 2.2, 2.3, 2.4, 2.6**
+     * check_stock reflects current catalog data and distinguishes not found from no stock.
      */
     public function test_check_stock_reflects_catalog_state_and_distinguishes_not_found_from_zero_stock(): void
     {

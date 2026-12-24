@@ -190,7 +190,7 @@ test('en el catálogo la nota aparece solo en lo que ya tiene opiniones', async 
   await expect(page.getByRole('img', { name: 'Nota: 3,7 de 5' })).toHaveCount(1)
 })
 
-// ── PANEL ──────────────────────────────────────────────────────────
+// Panel de administración
 
 const conCompra = (id, extra = {}) => opinion(id, { product: producto(id), order_number: `IST-00${id}`, is_approved: false, ...extra })
 

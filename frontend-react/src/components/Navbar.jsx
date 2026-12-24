@@ -32,7 +32,7 @@ function Enlace({ to, texto, icono, contador = 0, className = '' }) {
   );
 }
 
-/** Barra del sitio, amarilla y con la franja negra de las micros. */
+/** Menú de arriba. */
 export default function Navbar() {
   const { user } = useAuth();
   const { totalItems, toggleCarrito } = useCart();

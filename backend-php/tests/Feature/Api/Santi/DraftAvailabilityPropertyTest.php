@@ -16,9 +16,7 @@ final class DraftAvailabilityPropertyTest extends TestCase
     use WithSantiGenerators;
 
     /**
-     * Property 8: A draft is all-or-nothing when any requested component is unavailable.
-     *
-     * **Validates: Requirements 4.5, 5.1**
+     * A draft is all-or-nothing when any requested component is unavailable.
      */
     public function test_unavailable_components_reject_the_entire_draft_without_persisting_rows(): void
     {

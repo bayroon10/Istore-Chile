@@ -25,7 +25,7 @@ function Foto({ producto, tamano, className }) {
 
 const avisoDeStock = (stock) => (stock > 0 ? (stock < 10 ? `Quedan ${stock}` : 'Disponible') : 'Agotado');
 
-/** Los productos de una respuesta. Uno solo se muestra con su resumen; varios, como afiches uno al lado del otro. */
+/** Los productos de una respuesta. Si es uno, con su resumen; si son varios, en fila. */
 export default function ProductosEnCharla({ slugs, stock = {}, alAbrir }) {
   const productos = productosDeCopia(slugs).map((p) => ({ ...p, stock: stock[p.slug] ?? p.stock }));
 

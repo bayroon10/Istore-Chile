@@ -1,6 +1,6 @@
 import useTituloPagina from '../hooks/useTituloPagina';
 
-/** Pantalla para lo que no se encontró: la micro ya se fue y Santi la mira desde la vereda. */
+/** Pantalla de «no encontrado». */
 export default function SeFue({ titulo, texto, children }) {
   useTituloPagina(titulo);
   return (

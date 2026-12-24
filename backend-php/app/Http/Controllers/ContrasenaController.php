@@ -72,8 +72,8 @@ class ContrasenaController extends Controller
     }
 
     /**
-     * Guarda la contraseña y deja afuera a quien haya entrado con la anterior: borra las claves de acceso, menos la
-     * de este equipo, y Sanctum cierra las sesiones que se abrieron con otra contraseña.
+     * Guarda la contraseña y cierra las otras sesiones: borra los tokens, menos el de este equipo, y Sanctum
+     * cierra las que se abrieron con la contraseña anterior.
      */
     private function guardar(User $user, string $password, ?PersonalAccessToken $deEsteEquipo = null): void
     {

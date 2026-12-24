@@ -9,7 +9,6 @@ use Tests\TestCase;
 
 final class ChatbotControllerTest extends TestCase
 {
-    /** Validates: Requirements 8.3, 8.4, 8.6, 8.8, 9.1 */
     public function test_it_delegates_a_valid_message_to_the_real_agent_and_preserves_the_response_contract(): void
     {
         config(['santi.function_calling_enabled' => true]);
@@ -33,7 +32,6 @@ final class ChatbotControllerTest extends TestCase
         $this->assertTrue(Str::isUuid((string) $response->json('draft_request_id')));
     }
 
-    /** Validates: Requirements 9.1 */
     public function test_it_returns_laravel_validation_errors_before_delegation(): void
     {
         $gemini = Mockery::mock(GeminiService::class);
@@ -78,7 +76,6 @@ final class ChatbotControllerTest extends TestCase
         }
     }
 
-    /** Validates: Requirements 8.2, 9.1 */
     public function test_it_uses_the_service_legacy_fallback_when_function_calling_is_disabled(): void
     {
         config(['santi.function_calling_enabled' => false]);
@@ -110,7 +107,6 @@ final class ChatbotControllerTest extends TestCase
         $this->assertStringNotContainsString('INVENTARIO REAL ACTUAL', $prompts[0]);
     }
 
-    /** Validates: Requirements 3.11, 9.1 */
     public function test_the_controller_contains_no_legacy_catalog_or_direct_gemini_behavior(): void
     {
         $controller = file_get_contents(app_path('Http/Controllers/Api/ChatbotController.php'));

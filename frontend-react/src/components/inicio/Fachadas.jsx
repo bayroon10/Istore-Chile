@@ -10,7 +10,7 @@ const CASAS = [
   ['audio', 'audio', 'Para escuchar y para que te escuchen.', ''],
 ];
 
-/** Las cuatro categorías como casas de un barrio. En pantallas grandes, la que apuntas se abre. */
+/** Las cuatro categorías, dibujadas como casas. En el computador, la que apuntas se agranda. */
 export default function Fachadas() {
   return (
     <section aria-label="Categorías" className="fachadas sobre-oscuro bg-asfalto">

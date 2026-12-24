@@ -19,8 +19,6 @@ final class LogSanitizerTest extends TestCase
 
     /**
      * Test that application logs never record sensitive user data (emails, phones, credentials) or raw prompts in plain text.
-     *
-     * **Validates: Requirements 10.1, 10.2, 10.5**
      */
     public function test_logs_never_contain_sensitive_user_data_or_plain_text_prompts(): void
     {
@@ -90,8 +88,6 @@ final class LogSanitizerTest extends TestCase
 
     /**
      * Test that raw Gemini API response structures containing system instructions or keys are not dumped into logs.
-     *
-     * **Validates: Requirements 10.3, 10.5**
      */
     public function test_logs_do_not_contain_raw_gemini_system_instructions_or_keys(): void
     {

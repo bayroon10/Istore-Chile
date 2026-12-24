@@ -22,9 +22,7 @@ final class AgentLoopPropertyTest extends TestCase
     private const PROPERTY_SEED = 9_200_2026;
 
     /**
-     * Property 13a: max_tool_rounds (3) bounds the execution loop even if Gemini continuously requests tool calls.
-     *
-     * **Validates: Requirements 8.7, 9.2**
+     * max_tool_rounds (3) bounds the execution loop even if Gemini continuously requests tool calls.
      */
     public function test_max_tool_rounds_bounds_execution_loop(): void
     {
@@ -54,9 +52,7 @@ final class AgentLoopPropertyTest extends TestCase
     }
 
     /**
-     * Property 13b: max_tool_calls (6) bounds the total cumulative tool calls across rounds.
-     *
-     * **Validates: Requirements 8.7, 9.3**
+     * max_tool_calls (6) bounds the total cumulative tool calls across rounds.
      */
     public function test_max_tool_calls_bounds_cumulative_tool_calls(): void
     {

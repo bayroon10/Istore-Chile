@@ -8,7 +8,7 @@ import CargaDiferida from '../CargaDiferida';
 // El chat y todo lo que Santi sabe se descargan al abrirlo.
 const Panel = lazy(() => import('./Panel'));
 
-/** Santi, siempre a mano en una esquina. Abre el chat y recibe las preguntas que se hacen desde otras partes del sitio. */
+/** Botón flotante de Santi. Abre el chat y recibe las preguntas que llegan desde otras páginas. */
 export default function Lanzador() {
   const { charlas, avance, sinLeer } = useSanti();
   const { pathname } = useLocation();

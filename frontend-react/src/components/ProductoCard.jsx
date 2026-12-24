@@ -1,5 +1,3 @@
-// src/components/ProductoCard.jsx
-
 export default function ProductoCard({ producto, alEditar, alEliminar }) {
   return (
     <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '10px', background: 'white', color: 'black', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

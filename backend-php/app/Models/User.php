@@ -33,9 +33,7 @@ class User extends Authenticatable
         'password'          => 'hashed',
     ];
 
-    // -------------------------------------------------------
-    // Helpers de rol (evita comparar strings crudos en el código)
-    // -------------------------------------------------------
+    // Roles
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
@@ -92,9 +90,7 @@ class User extends Authenticatable
             ->first();
     }
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     public function addresses(): \Illuminate\Database\Eloquent\Relations\HasMany
     {

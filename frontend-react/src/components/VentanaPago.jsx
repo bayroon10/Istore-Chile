@@ -7,14 +7,14 @@ import CargaDiferida from './CargaDiferida';
 const CheckoutPago = lazy(() => import('./CheckoutPago'));
 
 /**
- * Donde se paga: lo que hay en la bolsa o, con `pendiente`, un pedido que quedó sin pagar.
- * Al cerrarse, el teclado vuelve al botón de la referencia `volverA`.
+ * Ventana para pagar la bolsa o, con `pendiente`, un pedido que quedó sin pagar.
+ * Al cerrarla, el foco vuelve al botón que la abrió (`volverA`).
  */
 export default function VentanaPago({ pendiente, volverA, alCerrar }) {
   const ventana = useRef(null);
   const { totalPrice, refreshCart } = useCart();
 
-  // Va fuera de la página, que queda sin uso mientras tanto. Los avisos se abren encima.
+  // Bloquea la página de atrás mientras la ventana está abierta.
   useEffect(() => {
     const pagina = document.getElementById('root');
     const boton = volverA?.current;

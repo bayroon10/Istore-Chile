@@ -5,7 +5,7 @@ import { mensajesDe, useSanti } from '../../lib/santi/estado';
 import { describirPaso } from '../../lib/santi/pasos';
 import Retrato from './Retrato';
 
-/** Qué cara pone Santi y qué está haciendo. */
+/** Elige la foto y el texto de Santi según lo que está haciendo. */
 function useAnimo() {
   const { avance, sinIA, modoVoz } = useSanti();
   const [contento, setContento] = useState(false);
@@ -32,7 +32,7 @@ function useAnimo() {
   return { cara: 'atento', texto: 'Pregúntame lo que quieras' };
 }
 
-/** El muro con Santi asomado. Parte grande y se achica cuando empieza la conversación. */
+/** Cabecera del chat. Parte grande y se achica cuando empieza la conversación. */
 export default function Cabecera({ children, amplia = false, viendo }) {
   const estado = useSanti();
   const { cara, texto } = useAnimo();

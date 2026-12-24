@@ -91,7 +91,7 @@
   ::-ms-reveal { display: none; }
 }
 
-/* ── LETRAS ─────────────────────────────────────────────────────────── */
+/* Letras */
 @utility letrero {
   font-family: var(--font-letrero);
   font-weight: 900;
@@ -110,7 +110,7 @@
   font-weight: 850;
 }
 
-/* Pintura gastada: deja ver el asfalto o el muro que hay debajo. */
+/* Pintura gastada: deja ver el fondo por los hoyos. */
 @utility pintura {
   /* La máscara recorta lo que sale de la caja: el relleno deja lugar a los tildes. */
   padding-top: 0.22em;
@@ -122,7 +122,7 @@
   mask-size: 420px auto;
 }
 
-/* ── SUPERFICIES ────────────────────────────────────────────────────── */
+/* Fondos */
 @utility asfalto {
   background: #5d564b url('/calle/asfalto.webp') center / 1100px auto;
   background-blend-mode: multiply;
@@ -140,7 +140,7 @@
   color: var(--color-asfalto);
 }
 
-/* ── BOTONES ────────────────────────────────────────────────────────── */
+/* Botones */
 @utility boton {
   display: inline-flex;
   min-height: 2.875rem;
@@ -204,8 +204,8 @@
   &::-webkit-scrollbar { display: none; }
 }
 
-/* ── LA CUADRA (CATÁLOGO) ───────────────────────────────────────────── */
-/* El nombre va pintado en el muro: la máscara lo deja detrás del producto y de las sombras de los cables. */
+/* Catálogo */
+/* Nombre pintado en el muro. La máscara lo deja detrás del producto. */
 .mural {
   position: absolute;
   inset: 0;
@@ -248,14 +248,14 @@
   .casa:hover .casa-escena { scale: 1.035; }
 }
 
-/* ── FICHA: EL MURO SIGUE ───────────────────────────────────────────── */
+/* Página del producto */
 /* Texturas grises que se mezclan con cualquier color: el gris medio lo deja igual. */
 @utility pared {
   background: var(--muro, var(--color-turquesa)) url('/calle/revoque.webp') center / max(100%, 70rem) auto;
   background-blend-mode: hard-light;
 }
 
-/* Un muro más alto que la foto: abajo sigue un revoque liso que se repite sin cortes, y las sombras quedan solo arriba. */
+/* El muro es más alto que la foto, así que abajo se repite una textura lisa. */
 @utility pared-alta {
   position: relative;
   isolation: isolate;
@@ -276,7 +276,7 @@
   }
 }
 
-/* La foto queda a un lado y su muro y su vereda continúan por el resto de la pantalla. */
+/* La foto queda a un lado y su fondo sigue por el resto de la pantalla. */
 .muro {
   --linea: calc(125vw * var(--corte));
   position: relative;
@@ -322,7 +322,7 @@
 .foto-viajera { view-transition-name: foto-producto; }
 
 @media (min-width: 48rem) {
-  /* La foto conserva su forma, así el nombre pintado calza con ella, y se apoya abajo. Lo que falte de alto lo pone el muro. */
+  /* La foto mantiene su proporción para que el nombre pintado calce con ella. */
   .muro {
     --columna: min(50vw, (100svh - var(--barra)) * 0.8);
     --foto: calc(var(--columna) * 1.12);
@@ -338,7 +338,7 @@
     margin-left: calc((var(--columna) - var(--foto)) / 2);
   }
 
-  /* Solo la foto se funde con el muro: el nombre pintado llega entero hasta el borde. */
+  /* El borde de la foto se difumina, pero el nombre pintado no. */
   .muro-foto > .foto-referencial {
     mask-image: linear-gradient(to right, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 3rem);
     mask-composite: intersect;
@@ -365,7 +365,7 @@
 /* Barrera de obras en la vía, para lo que hay que saber antes de comprar. */
 .barrera { background: repeating-linear-gradient(-45deg, var(--color-asfalto) 0 22px, var(--color-micro) 22px 44px); }
 
-/* El paso de la cuadra a la ficha: la foto crece hasta su lugar. */
+/* Al abrir un producto, su foto crece hasta su lugar. */
 ::view-transition-group(*) {
   animation-duration: 0.5s;
   animation-timing-function: var(--ease-frenada);
@@ -374,8 +374,8 @@
 ::view-transition-old(root),
 ::view-transition-new(root) { animation-duration: 0.35s; }
 
-/* ── PORTADA ────────────────────────────────────────────────────────── */
-/* Lo que la foto sobra a cada lado de la escena. Va registrada para que se calcule en la lámina y no en sus letreros. */
+/* Portada */
+/* Cuánto sobresale la foto por los lados. Con @property se calcula una vez y los letreros la heredan. */
 @property --sobra {
   syntax: '<length>';
   inherits: true;
@@ -391,7 +391,7 @@
   background: #4a78ad;
 }
 
-/* La lámina tiene la forma exacta de la foto y siempre cubre la escena, así los textos calzan con la micro. */
+/* Tiene la misma proporción que la foto, para que los textos calcen con la micro. */
 .lamina {
   --razon: calc(16 / 9);
   --corte: 0.16;
@@ -430,7 +430,7 @@
   white-space: nowrap;
 }
 
-/* Dos líneas que llenan el cielo que queda sobre el techo de la micro. El borde las separa de la nieve. */
+/* Título sobre el cielo de la foto. El borde oscuro lo separa de la nieve. */
 .titulo-cielo {
   position: absolute;
   inset-inline: 0;
@@ -582,7 +582,7 @@
 
 .timbre:active .timbre-boton { scale: 0.84; }
 
-/* ── FACHADAS ───────────────────────────────────────────────────────── */
+/* Categorías */
 .fachadas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -606,7 +606,7 @@
 
 .fachadas > * { container-type: inline-size; }
 
-/* Letras de calzada: se pintan muy altas y el piso las recuesta. */
+/* Letras pintadas en la calle, estiradas para que parezcan acostadas. */
 .calzada {
   position: absolute;
   inset-inline: 0;
@@ -632,7 +632,7 @@
   transform-origin: 50% 100%;
 }
 
-/* ── BOLETO ─────────────────────────────────────────────────────────── */
+/* Boleto */
 /* El borde dentado de los boletos de micro, arriba y abajo. */
 .boleto {
   --diente: 7px;
@@ -646,8 +646,8 @@
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--diente) * 2) 52% repeat-x;
 }
 
-/* ── OPINIONES ──────────────────────────────────────────────────────── */
-/* La nota en patitas de perro: una fila de cinco, pintada hasta donde llega `--nota`. */
+/* Opiniones */
+/* Cinco patitas de perro, pintadas según `--nota`. */
 .huellas {
   --patita: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24'%3E%3Cellipse cx='6.6' cy='11.4' rx='2.3' ry='3.1' transform='rotate(-24 6.6 11.4)'/%3E%3Cellipse cx='11' cy='5.6' rx='2.4' ry='3.4' transform='rotate(-6 11 5.6)'/%3E%3Cellipse cx='17' cy='5.6' rx='2.4' ry='3.4' transform='rotate(6 17 5.6)'/%3E%3Cellipse cx='21.4' cy='11.4' rx='2.3' ry='3.1' transform='rotate(24 21.4 11.4)'/%3E%3Cpath d='M14 11.2c3.1 0 6.4 3.6 6.4 6.8 0 2.2-1.5 3.6-3.3 3.6-1.2 0-1.9-.7-3.1-.7s-1.9.7-3.1.7c-1.8 0-3.3-1.4-3.3-3.6 0-3.2 3.3-6.8 6.4-6.8z'/%3E%3C/svg%3E");
   display: inline-block;
@@ -758,7 +758,7 @@ li:nth-child(3n + 2) > .nota {
 
 li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
 
-/* ── PERILLA DEL PRESUPUESTO ────────────────────────────────────────── */
+/* Control del presupuesto */
 .perilla {
   width: 100%;
   height: 2.75rem;
@@ -797,7 +797,7 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   background: #e2261a;
 }
 
-/* ── PIE: LA MICRO SE VA ────────────────────────────────────────────── */
+/* Pie de página */
 .trasera {
   container-type: inline-size;
   position: absolute;
@@ -812,7 +812,7 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   .trasera { width: 100%; }
 }
 
-/* ── RECORRIDO TÉCNICO ──────────────────────────────────────────────── */
+/* Tecnologías */
 /* La línea amarilla de la calle con una parada por tecnología. */
 .recorrido-tecnico {
   display: grid;
@@ -856,10 +856,10 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   }
 }
 
-/* ── LEVANTA EL CAPÓ ────────────────────────────────────────────────── */
+/* Cómo está hecho: la foto escrita con código */
 .radiografia { height: min(80svh, 52rem); }
 
-/* El otro lado de la línea: la foto casi apagada y, encima, el código que la vuelve a dibujar. */
+/* El otro lado de la línea: la foto oscurecida con el código encima. */
 .rayos {
   position: absolute;
   inset: 0;
@@ -869,8 +869,8 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
 .rayos > .lamina { background: var(--color-asfalto); }
 .rayos > .lamina > img { opacity: 0.3; }
 
-/* Cada letra es un recorte de la foto. Va dos veces, aclarándose a sí misma, porque entre las letras queda mucho negro.
-   Vive en su propia capa: al mover la línea, las letras no se pintan de nuevo. */
+/* Las letras toman el color de la foto. Va dos veces para que se vea más clara.
+   Tiene su propia capa para no dibujar el texto de nuevo al mover la línea. */
 .codigo {
   position: absolute;
   inset: 0;
@@ -888,7 +888,7 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
 
 .codigo::before { content: attr(data-codigo); }
 
-/* El pasamanos que se corre de un lado a otro. */
+/* La línea que se arrastra. */
 .poste {
   position: absolute;
   inset-block: 0;
@@ -963,7 +963,7 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   .linea-micro > li { padding-left: 4rem; }
 }
 
-/* ── RECORRIDO CON PARADAS ──────────────────────────────────────────── */
+/* Listas con paradas */
 .ruta {
   --linea: var(--color-asfalto);
   position: relative;
@@ -1042,8 +1042,8 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   background: var(--color-micro);
 }
 
-/* ── SANTI ──────────────────────────────────────────────────────────── */
-/* La última pregunta queda arriba: su turno llena la caja aunque la respuesta sea corta. */
+/* Santi */
+/* Deja espacio abajo para que la última pregunta quede arriba, aunque la respuesta sea corta. */
 .charla { container-type: size; }
 .charla .turno:last-of-type { min-height: calc(100cqh - 2.25rem); }
 
@@ -1077,7 +1077,7 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   .cajon.ml-auto[open] { animation-name: entrar-derecha; }
 }
 
-/* ── ENTRADAS Y AVISOS ──────────────────────────────────────────────── */
+/* Animaciones */
 /* Solo CSS: el elemento nunca queda invisible aunque sus datos lleguen tarde. */
 @keyframes llegar {
   from { opacity: 0; translate: 0 18px; }
@@ -1103,7 +1103,7 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   100% { transform: rotateX(0deg); opacity: 1; }
 }
 
-/* ── VENTANAS DE AVISO (SweetAlert) ─────────────────────────────────── */
+/* Ventanas de aviso (SweetAlert) */
 .swal2-popup.aviso {
   border-radius: 10px;
   background: var(--color-papel);
@@ -1123,7 +1123,7 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   font-weight: 750;
 }
 
-/* ── TERMINAL (ADMINISTRACIÓN) ──────────────────────────────────────── */
+/* Administración */
 /* El tablero de salidas: la rejilla deja ver las letras como puntos de luz. */
 .salidas {
   position: relative;
@@ -1152,7 +1152,7 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
 .salidas :is(th, td):last-child { padding-right: 0; }
 .salidas tbody tr { position: relative; border-top: 2px solid #2b2419; }
 
-/* La semana: un carril por día y la micro según lo vendido. */
+/* Ventas de la semana: una línea por día. */
 .carril {
   display: flex;
   align-items: center;
@@ -1177,7 +1177,7 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   justify-content: flex-end;
 }
 
-/* La huella amarilla que deja la micro. */
+/* La línea amarilla detrás de la micro. */
 .pista > span::before {
   content: '';
   position: absolute;
@@ -1195,7 +1195,7 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   .pista > span { animation: salir 1.1s var(--ease-frenada) backwards; animation-delay: calc(var(--orden) * 80ms); }
 }
 
-/* ── MENOS MOVIMIENTO ───────────────────────────────────────────────── */
+/* Menos movimiento */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;

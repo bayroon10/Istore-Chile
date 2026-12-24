@@ -32,9 +32,7 @@ final class DraftAtomicityPropertyTest extends TestCase
     }
 
     /**
-     * Property 6: Draft persistence is atomic when an order item cannot be persisted.
-     *
-     * **Validates: Requirements 4.9, 4.10, 4.17**
+     * Draft persistence is atomic when an order item cannot be persisted.
      */
     public function test_second_order_item_failure_rolls_back_every_draft_record(): void
     {

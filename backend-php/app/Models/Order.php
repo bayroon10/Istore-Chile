@@ -20,10 +20,10 @@ class Order extends Model
         'cancelled',
     ];
 
-    /** Los que ya se pagaron y siguen en pie. */
+    /** Estados de un pedido pagado. */
     public const PAID_STATUSES = ['paid', 'processing', 'shipped', 'delivered'];
 
-    /** Lo que se guardan las unidades de un pedido sin pagar. Después vuelven a la tienda. */
+    /** Minutos que se guarda el stock de un pedido sin pagar. */
     public const PAYMENT_WINDOW_MINUTES = 60;
 
     protected $fillable = [
@@ -59,10 +59,8 @@ class Order extends Model
         'draft_expires_at'  => 'datetime',
     ];
 
-    // -------------------------------------------------------
     // Auto-genera el order_number al crear
     // Formato: IST-20260330-0001
-    // -------------------------------------------------------
     protected static function booted(): void
     {
         static::creating(function (Order $order) {
@@ -74,9 +72,7 @@ class Order extends Model
         });
     }
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     public function user(): BelongsTo
     {
@@ -93,9 +89,7 @@ class Order extends Model
         return $this->hasMany(Review::class);
     }
 
-    // -------------------------------------------------------
     // Helpers
-    // -------------------------------------------------------
 
     public function isPaid(): bool
     {
@@ -140,7 +134,7 @@ class Order extends Model
         return $this->checkout_idempotency_key !== null;
     }
 
-    /** Hasta cuándo se guardan sus unidades esperando el pago, o null si no hay nada que esperar. */
+    /** Hasta cuándo se puede pagar, o null si el pedido no espera un pago. */
     public function payUntil(): ?CarbonInterface
     {
         return $this->isPending() && $this->tookStock()

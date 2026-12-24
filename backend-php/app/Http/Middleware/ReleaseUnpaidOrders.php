@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Devuelve a la tienda lo que quedó en pedidos sin pagar. Lo empujan las visitas al catálogo, porque el servidor
- * no tiene tareas programadas: corre después de responder y como mucho una vez cada cinco minutos.
+ * Cancela los pedidos que no se pagaron y devuelve su stock. El servidor gratis no tiene tareas programadas, así que
+ * se revisa cuando alguien visita el catálogo: después de responder y como mucho cada cinco minutos.
  */
 class ReleaseUnpaidOrders
 {

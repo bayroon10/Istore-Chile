@@ -21,7 +21,7 @@ import DudasSanti from './DudasSanti';
 import MuroOpiniones from './MuroOpiniones';
 
 const POCAS_UNIDADES = 5;
-// Texto de relleno con el que se cargó el catálogo: no dice nada del producto.
+// Descripción de relleno de los datos de ejemplo. No se muestra.
 const RELLENO = /^Equipamiento de alto rendimiento\./;
 // Los modelos como NH-D15 no se cortan en el guion.
 const sinCortarModelos = (nombre) => nombre.split(/(\S+-\S*\d\S*)/).map((parte, i) => (i % 2 ? <span key={parte} className="whitespace-nowrap">{parte}</span> : parte));
@@ -60,7 +60,7 @@ function BotonCompartir({ nombre }) {
   );
 }
 
-/** El afiche con lo necesario para decidir y comprar. */
+/** Nombre, precio, stock y botones de compra. */
 function Afiche({ producto, ficha, porConfirmar, conFotoReferencial, botonComprar }) {
   const { name, price, compare_price: precioAnterior, stock, category } = producto;
   const descuento = precioAnterior > price ? Math.round((1 - price / precioAnterior) * 100) : 0;

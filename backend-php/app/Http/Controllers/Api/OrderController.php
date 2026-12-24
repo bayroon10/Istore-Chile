@@ -17,7 +17,7 @@ class OrderController extends Controller
         private OrderService $orderService,
     ) {}
 
-    /** Solo los motivos pensados para la persona salen tal cual; el resto queda en el registro. */
+    /** Muestra el mensaje si es para la persona. Los demás errores van al registro. */
     private function errorResponse(Exception $e, int $status): JsonResponse
     {
         if ($e instanceof UserFacingException) {
@@ -49,9 +49,7 @@ class OrderController extends Controller
         return $orders;
     }
 
-    // -------------------------------------------------------
-    // ENDPOINTS DE CLIENTE
-    // -------------------------------------------------------
+    // Pedidos del cliente
 
     /**
      * POST /api/orders/checkout
@@ -205,9 +203,7 @@ class OrderController extends Controller
         }
     }
 
-    // -------------------------------------------------------
-    // ENDPOINTS DE ADMIN
-    // -------------------------------------------------------
+    // Administración
 
     /**
      * GET /api/admin/orders

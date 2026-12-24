@@ -10,14 +10,14 @@ import Huellas from '../Huellas';
 
 const TARJETA_DE_PRUEBA = '4242 4242 4242 4242';
 
-/** El título del cartel. Con `enfocar`, recibe el foco: el cartel acaba de cambiar por algo que hizo la persona. */
+/** Título del cartel. Con `enfocar` recibe el foco, para que el lector de pantalla avise que cambió. */
 function Titulo({ enfocar, children }) {
   const titulo = useRef(null);
   useEffect(() => { if (enfocar) titulo.current.focus(); }, [enfocar]);
   return <h3 ref={titulo} tabIndex={-1} className="letrero text-center text-[3.4rem] outline-none sm:text-6xl">{children}</h3>;
 }
 
-/** El papel con las tiras para arrancar abajo. */
+/** Cartel con tiras para arrancar, como los de «se busca». */
 function Papel({ tiras, children }) {
   return (
     <div className="cartel">
@@ -27,7 +27,7 @@ function Papel({ tiras, children }) {
   );
 }
 
-/** Lo que se lee en la tira de una nota. */
+/** Texto de una tira. */
 function Escrito({ valor, nombre }) {
   return (
     <>
@@ -37,7 +37,7 @@ function Escrito({ valor, nombre }) {
   );
 }
 
-/** Las tiras de adorno, sin la que ya arrancaron. Llevan las notas, o `texto` repetido. */
+/** Tiras de adorno. Muestran las notas, o `texto` repetido. */
 function TirasDeAdorno({ arrancada, texto }) {
   return (
     <div aria-hidden="true" className="tiras">
@@ -50,7 +50,7 @@ function TirasDeAdorno({ arrancada, texto }) {
   );
 }
 
-/** Para quien no lo ha comprado: cómo hacerlo sin gastar, que en esta tienda es parte de la gracia. */
+/** Para quien no ha comprado el producto: explica cómo comprarlo en modo de prueba. */
 function SeBusca({ sinSesion, enVenta }) {
   return (
     <Papel tiras={<TirasDeAdorno arrancada={4} texto={TARJETA_DE_PRUEBA} />}>
@@ -67,7 +67,7 @@ function SeBusca({ sinSesion, enVenta }) {
   );
 }
 
-/** La nota se elige arrancando una tira. Después aparece dónde escribir. */
+/** Formulario para opinar: primero se elige la nota y después se escribe. */
 function Opinar({ slug, anterior, enfocar, alGuardar, alCancelar }) {
   const [nota, setNota] = useState(anterior?.rating ?? null);
   const [texto, setTexto] = useState(anterior?.comment ?? '');
@@ -156,7 +156,7 @@ function MiOpinion({ slug, opinion, puedeCambiar, enfocar, alCambiar, alBorrar }
   );
 }
 
-/** El cartel del muro: invita a opinar, deja hacerlo a quien compró y después muestra la opinión propia. */
+/** Cartel para opinar. Cambia según si compraste el producto y si ya opinaste. */
 export default function Cartel({ producto, enVenta, alCambiarLoPublicado }) {
   const { slug } = producto;
   const { user, loading, token } = useAuth();

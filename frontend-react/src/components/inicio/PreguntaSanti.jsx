@@ -8,7 +8,7 @@ const EJEMPLOS = [
   '¿Qué es mejor para la micro, audífonos o buds?',
 ];
 
-/** La esquina de Santi: una caja grande para preguntarle, con el quiltro esperando al lado. */
+/** Caja para escribirle a Santi desde el inicio. Al enviar se abre el chat. */
 export default function PreguntaSanti() {
   const [texto, setTexto] = useState('');
 

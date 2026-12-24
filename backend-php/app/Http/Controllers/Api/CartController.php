@@ -19,9 +19,7 @@ class CartController extends Controller
         private CartService $cartService,
     ) {}
 
-    // -------------------------------------------------------
     // Helpers internos
-    // -------------------------------------------------------
 
     /**
      * Extrae el usuario autenticado (o null) y el session_id del request.
@@ -80,9 +78,7 @@ class CartController extends Controller
         return response()->json(['error' => 'No se pudo procesar la solicitud'], 400);
     }
 
-    // -------------------------------------------------------
     // Endpoints
-    // -------------------------------------------------------
 
     /**
      * GET /api/cart

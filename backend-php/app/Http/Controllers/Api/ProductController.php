@@ -37,12 +37,12 @@ class ProductController extends Controller
                 ->with(['category', 'images', 'primaryImage'])
                 ->where('is_active', true);
 
-            // Búsqueda por nombre (Database Agnostic: Case Insensitive en MySQL/Postgres)
+            // Busca por nombre, sin distinguir mayúsculas
             if ($request->has('search')) {
                 $query->whereRaw('LOWER(name) LIKE ?', ['%' . strtolower($request->search) . '%']);
             }
 
-            // Filtro por categoría (ID o Slug)
+            // Filtra por categoría, con su id o su slug
             if ($request->has('category')) {
                 $category = $request->category;
                 $query->whereHas('category', function ($q) use ($category) {
@@ -196,8 +196,6 @@ class ProductController extends Controller
             }
         }
         
-        // Soft delete visual o hard delete si se prefiere
-        // El usuario pidió limpieza, así que borraremos el registro
         $product->delete();
 
         return response()->json(['message' => 'Product deleted successfully']);

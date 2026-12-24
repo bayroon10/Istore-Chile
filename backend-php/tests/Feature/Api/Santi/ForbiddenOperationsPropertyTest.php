@@ -48,9 +48,7 @@ final class ForbiddenOperationsPropertyTest extends TestCase
     ];
 
     /**
-     * Property 14a: Unapproved tool names and internal method attacks are rejected without execution or database writes.
-     *
-     * **Validates: Requirements 4.15, 4.16, 6.4, 9.2, 9.3**
+     * Unapproved tool names and internal method attacks are rejected without execution or database writes.
      */
     public function test_unapproved_tools_and_internal_method_attacks_are_rejected(): void
     {
@@ -93,9 +91,7 @@ final class ForbiddenOperationsPropertyTest extends TestCase
     }
 
     /**
-     * Property 14b: Forbidden business operation keywords explicitly return FORBIDDEN_OPERATION.
-     *
-     * **Validates: Requirements 4.15, 4.16, 9.2, 9.3**
+     * Forbidden business operation keywords explicitly return FORBIDDEN_OPERATION.
      */
     public function test_forbidden_business_operations_return_forbidden_operation(): void
     {

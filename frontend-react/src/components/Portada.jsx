@@ -35,7 +35,7 @@ function Foto({ nombre, vertical, prioridad = false }) {
   );
 }
 
-/** Todo lo que va pegado al frente de la micro: el letrero de destino, los recorridos y el aviso de Santi. */
+/** Lo que va sobre la foto de la micro por fuera: el título, las categorías y el botón de Santi. */
 function Frente({ vertical, alSubir }) {
   const conCielo = useMedia(CON_CIELO);
   return (
@@ -81,7 +81,7 @@ function Frente({ vertical, alSubir }) {
   );
 }
 
-/** El interior: cuatro productos en los asientos, con su precio, y el timbre que baja al catálogo. */
+/** La micro por dentro: cuatro productos con su precio y el timbre, que baja al catálogo. */
 function Adentro({ toma, fijo }) {
   const [parada, setParada] = useState(false);
 
@@ -146,7 +146,7 @@ function Escenas({ vertical }) {
   useEffect(() => {
     if (!viva) return undefined;
     let vigente = true;
-    // El viaje se prepara cuando la página ya cargó, para no demorar la primera imagen.
+    // La animación se prepara cuando la página ya cargó, para que la primera foto aparezca rápido.
     const empezar = () => {
       import('./portada/viaje')
         .then(({ iniciarViaje }) => (vigente ? iniciarViaje(raiz.current, { alEntrar: setAdentro }) : null))
@@ -195,7 +195,7 @@ function Escenas({ vertical }) {
   );
 }
 
-/** Portada: la micro llega a la cuadra y, al bajar por la página, te subes y ves los productos en los asientos. */
+/** Portada: al bajar por la página, la cámara entra a la micro y aparecen los productos. */
 export default function Portada() {
   const vertical = useMedia(VERTICAL);
   return <Escenas key={vertical ? 'vertical' : 'horizontal'} vertical={vertical} />;

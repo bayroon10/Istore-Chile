@@ -1,4 +1,4 @@
-/** Título pintado sobre el asfalto, con un texto opcional al lado. `bajo` ocupa menos alto, para las páginas de trabajo. */
+/** Título grande de una página, con un texto opcional al lado. `bajo` lo hace menos alto. */
 export default function Encabezado({ titulo, bajo = false, children }) {
   return (
     <header className="asfalto sobre-oscuro">

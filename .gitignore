@@ -56,7 +56,7 @@ secrets.json
 .phpunit.result.cache
 .phpunit.cache/
 
-# Herramientas de agente, capturas y scripts temporales
+# Herramientas locales, capturas y scripts temporales
 .agent/
 .kiro/
 .playwright-mcp/

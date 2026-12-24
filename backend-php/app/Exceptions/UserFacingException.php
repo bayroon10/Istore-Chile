@@ -6,7 +6,7 @@ use Exception;
 use Illuminate\Contracts\Debug\ShouldntReport;
 use Illuminate\Http\JsonResponse;
 
-/** Un motivo que la persona necesita saber para seguir: su mensaje se muestra tal cual. No es una falla, así que no va al registro. */
+/** Error con un mensaje pensado para la persona. Se muestra tal cual y no queda en el registro. */
 class UserFacingException extends Exception implements ShouldntReport
 {
     public function render(): JsonResponse

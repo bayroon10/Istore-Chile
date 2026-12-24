@@ -18,9 +18,7 @@ final class InternalDataLeakPropertyTest extends TestCase
     private const PROPERTY_SEED = 20250515;
 
     /**
-     * Property 15: Internal data never leaves the function-calling boundary.
-     *
-     * **Validates: Requirements 6.7, 6.8, 8.1, 8.3, 8.6**
+     * Internal data never leaves the function-calling boundary.
      */
     public function test_internal_tool_data_never_reaches_gemini_or_the_chatbot_response(): void
     {

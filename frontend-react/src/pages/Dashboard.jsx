@@ -20,12 +20,12 @@ const cargar = async (api) => {
     api.get('/admin/orders?per_page=100'),
     traerTodo(api, '/products'),
   ]);
-  // Qué productos se listan queda fijo al entrar: el que se repone no se va de la vista mientras lo ajustas.
+  // La lista se fija al entrar, para que un producto no desaparezca mientras le cambias el stock.
   const porReponer = productos.filter(quedaPoco).sort((a, b) => a.stock - b.stock).map(({ id }) => id);
   return { kpis, semana, pedidos: pedidos.data, productos, porReponer };
 };
 
-/** Número y unidad: «$768,4» y «millones» cuando la cifra completa ya no se lee de una mirada. */
+/** Separa el número y la unidad: «$768,4» y «millones» cuando la cifra es muy larga. */
 const plata = (valor) => (valor < 10_000_000
   ? [formatearPrecio(valor), '']
   : [`$${(valor / 1_000_000).toLocaleString('es-CL', { maximumFractionDigits: 1 })}`, 'millones ']);

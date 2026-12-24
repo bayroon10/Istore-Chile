@@ -8,7 +8,7 @@ const COLUMNAS = [
   ['El proyecto', [['/proyecto', 'Cómo está hecho'], ['/panel', 'Probar el panel'], ['/creditos', 'Créditos de imágenes']]],
 ];
 
-/** La micro se va: el pie del sitio va en su parte de atrás. */
+/** Pie de página, dibujado en la parte de atrás de la micro. */
 export default function Footer() {
   const volver = () => {
     tocarTimbre();

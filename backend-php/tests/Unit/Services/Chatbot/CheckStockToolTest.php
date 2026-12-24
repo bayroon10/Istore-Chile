@@ -7,7 +7,6 @@ use PHPUnit\Framework\TestCase;
 
 final class CheckStockToolTest extends TestCase
 {
-    /** Validates: Requirements 2.1, 2.2, 5.1 */
     public function test_it_declares_the_bounded_public_stock_contract(): void
     {
         $tool = new CheckStockTool();

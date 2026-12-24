@@ -7,7 +7,7 @@ import Conversacion from './Conversacion';
 const ICONO = { 'aria-hidden': true, className: 'size-5', strokeWidth: 2.5 };
 const BOTON = 'flex size-11 cursor-pointer items-center justify-center rounded-chapa transition-colors hover:bg-asfalto/45';
 
-/** El chat que acompaña a la tienda. */
+/** Ventana del chat. */
 export default function Panel({ viendo, alCerrar, alAbrirProducto }) {
   const navegar = useNavigate();
   const conversando = mensajesDe(useSanti()).length > 0;

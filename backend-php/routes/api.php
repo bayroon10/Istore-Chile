@@ -21,9 +21,7 @@ use App\Http\Middleware\ReleaseUnpaidOrders;
 
 // El tercer valor de throttle separa los contadores: sin él, ver el catálogo gastaría los intentos de inicio de sesión.
 
-// =============================================
-// 🌍 RUTAS PÚBLICAS STATELESS (Sin Sesión DB / Sin Cookie Stateful)
-// =============================================
+// Rutas públicas, sin sesión
 Route::get('/products', [ProductController::class, 'index'])->middleware(['throttle:60,1,productos', ReleaseUnpaidOrders::class]);
 Route::get('/products/{idOrSlug}', [ProductController::class, 'show']);
 Route::get('/products/{idOrSlug}/reviews', [ReviewController::class, 'index'])->middleware('throttle:60,1,opiniones');
@@ -32,7 +30,7 @@ Route::post('/webhooks/stripe', [WebhookController::class, 'handle'])->middlewar
 Route::post('/chatbot', [ChatbotController::class, 'chat'])->middleware('throttle:30,1,chat');
 Route::post('/chatbot/stream', [ChatbotController::class, 'stream'])->middleware('throttle:30,1,chat');
 
-// 🛒 CARRITO DE INVITADOS (Stateless, con X-Session-Id UUIDv4 en header)
+// Carrito sin cuenta: se reconoce por el encabezado X-Session-Id
 Route::prefix('cart')->middleware('throttle:60,1,bolsa')->group(function () {
     Route::get('/', [CartController::class, 'show']);
     Route::post('/items', [CartController::class, 'addItem']);
@@ -41,9 +39,7 @@ Route::prefix('cart')->middleware('throttle:60,1,bolsa')->group(function () {
     Route::delete('/', [CartController::class, 'clear']);
 });
 
-// =============================================
-// 🔐 RUTAS STATEFUL SPA (Sanctum Session / CSRF / Auth)
-// =============================================
+// Rutas con sesión (Sanctum)
 Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class)->group(function () {
 
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1,acceso');

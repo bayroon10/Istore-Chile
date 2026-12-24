@@ -13,9 +13,7 @@ class Cart extends Model
         'session_id',
     ];
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     public function user(): BelongsTo
     {
@@ -27,9 +25,7 @@ class Cart extends Model
         return $this->hasMany(CartItem::class);
     }
 
-    // -------------------------------------------------------
     // Helpers
-    // -------------------------------------------------------
 
     /** Total de ítems (suma de cantidades) */
     public function getTotalItemsAttribute(): int

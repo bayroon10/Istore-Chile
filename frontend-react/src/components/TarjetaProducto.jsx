@@ -9,8 +9,7 @@ import ProductoImagen from './ProductoImagen';
 import Promedio from './Promedio';
 
 /**
- * Una casa de la cuadra: el muro con el producto, la solera con el precio y la calle con sus datos.
- * Van una al lado de la otra sin espacio, y como todas las fotos comparten la línea de la vereda, forman una calle.
+ * Tarjeta de un producto en el catálogo. Van sin espacio entre ellas para que las fotos formen una calle.
  * Con `simple` muestra solo la foto, el precio y el nombre.
  */
 export default function TarjetaProducto({ producto: p, orden, simple = false }) {
@@ -47,7 +46,7 @@ export default function TarjetaProducto({ producto: p, orden, simple = false }) 
 
       <div className="flex flex-1 flex-wrap content-start items-start gap-x-3 gap-y-2 px-3 pb-6 pt-3.5 sm:px-4">
         <h3 className="basis-full text-[0.9375rem] font-bold leading-snug sm:basis-0 sm:grow sm:text-lg">
-          {/* after:inset-0 hace que toda la casa lleve al producto */}
+          {/* Con after:inset-0 se puede tocar toda la tarjeta */}
           <Link to={destino} onClick={(evento) => crecerFoto(evento, navegar, destino)} className="outline-none after:absolute after:inset-0 focus-visible:after:outline-4 focus-visible:after:-outline-offset-4 focus-visible:after:outline-micro">
             {p.name}
           </Link>

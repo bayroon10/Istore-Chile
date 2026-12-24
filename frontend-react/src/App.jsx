@@ -11,7 +11,7 @@ import DesplazarAlNavegar from './components/DesplazarAlNavegar'
 import Navbar from './components/Navbar'
 import Lanzador from './components/santi/Lanzador'
 
-// Páginas que la mayoría de las visitas no abre: se descargan solo al entrar en ellas.
+// Estas páginas se descargan solo cuando alguien entra a ellas.
 const MiCuenta = lazy(() => import('./pages/MiCuenta'))
 const Favoritos = lazy(() => import('./pages/Favoritos'))
 const Comparar = lazy(() => import('./pages/Comparar'))
@@ -29,7 +29,7 @@ const Inventario = lazy(() => import('./pages/Inventario'))
 const Pedidos = lazy(() => import('./pages/Pedidos'))
 const Opiniones = lazy(() => import('./pages/Opiniones'))
 
-// Las mismas páginas para quien administra la tienda y para quien prueba el panel sin cuenta.
+// /admin y /panel usan las mismas páginas.
 const PAGINAS_DEL_PANEL = (
   <>
     <Route index element={<Dashboard />} />
@@ -39,9 +39,7 @@ const PAGINAS_DEL_PANEL = (
   </>
 )
 
-// ==========================================
-// 🛡️ GUARDIA DE SEGURIDAD (SOLO ADMINS)
-// ==========================================
+// Solo deja pasar a los administradores.
 function RutaProtegida({ children }) {
   const { isAdmin, loading } = useAuth();
 
@@ -58,7 +56,7 @@ function RutaProtegida({ children }) {
     return children;
   }
 
-  // 🚪 A la entrada, donde también se ofrece el panel de prueba
+  // Si no es admin, va al login.
   return <Navigate to="/admin/login" replace />;
 }
 
@@ -71,12 +69,12 @@ export default function App() {
 
         <main className="pt-(--barra)">
           <Routes>
-            {/* RUTAS PÚBLICAS */}
+            {/* Páginas principales */}
             <Route path="/" element={<Tienda />} />
             <Route path="/tienda" element={<Tienda />} />
             <Route path="/producto/:slug" element={<Producto />} />
 
-            {/* RUTAS CON CARGA DIFERIDA */}
+            {/* Páginas que se descargan al entrar */}
             <Route element={<CargaDiferida><Outlet /></CargaDiferida>}>
               <Route path="/mi-cuenta" element={<MiCuenta />} />
               <Route path="/favoritos" element={<Favoritos />} />
@@ -89,7 +87,7 @@ export default function App() {
               <Route path="/panel" element={<PanelDePrueba />}>{PAGINAS_DEL_PANEL}</Route>
               <Route path="/admin/login" element={<Login />} />
 
-              {/* RUTAS PRIVADAS (ADMIN) */}
+              {/* Administración */}
               <Route path="/admin" element={
                 <RutaProtegida>
                   <AdminLayout />

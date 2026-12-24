@@ -33,9 +33,7 @@ final class DraftSubtotalPropertyTest extends TestCase
     }
 
     /**
-     * Property 5: Persisted draft totals derive solely from catalog prices and requested quantities.
-     *
-     * **Validates: Requirements 4.4, 4.6, 6.5, 7.1**
+     * Persisted draft totals derive solely from catalog prices and requested quantities.
      */
     public function test_stored_subtotal_and_total_use_catalog_prices_and_quantities_not_model_amounts(): void
     {

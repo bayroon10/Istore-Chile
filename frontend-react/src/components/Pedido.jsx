@@ -3,10 +3,10 @@ import { formatearFecha, formatearPrecio } from '../lib/formato';
 import Huellas from './Huellas';
 import ProductoImagen from './ProductoImagen';
 
-// El pedido avanza por estas paradas. Pendiente es antes de la primera y cancelado queda fuera del recorrido.
+// Etapas de un pedido pagado. Los pendientes y los cancelados no las muestran.
 const PARADAS = [['paid', 'Pagado'], ['processing', 'Preparando'], ['shipped', 'En camino'], ['delivered', 'Entregado']];
 
-/** Lleva al cartel del producto, donde quien lo compró deja su opinión o cambia la que ya dejó. */
+/** Enlace para opinar de un producto comprado o cambiar la opinión. */
 function EnlaceOpinar({ item }) {
   return (
     <Link to={`/producto/${item.product_slug}#opinar`} className="enlace flex-wrap gap-x-2">
@@ -17,7 +17,7 @@ function EnlaceOpinar({ item }) {
 }
 
 /**
- * Un pedido impreso como boleto de micro. `detalle` va bajo la fecha y lo que esté adentro, al pie.
+ * Un pedido con forma de boleto. `detalle` va bajo la fecha y `children`, al final.
  * El servidor manda `product_slug` solo en los pedidos propios, y vacío si el producto ya no está en la tienda.
  */
 export default function Pedido({ pedido, detalle, children }) {

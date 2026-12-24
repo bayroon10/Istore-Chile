@@ -1,9 +1,7 @@
 /**
- * Cliente HTTP centralizado para la SPA iStore.
- *
- * Todas las rutas de API pasan por el origen actual para usar los rewrites de
- * Vercel. El Bearer almacenado se conserva solo mientras dura la transición
- * a sesiones stateful; la autenticación de la interfaz no depende de él.
+ * Cliente para hablar con la API. Las rutas van a la misma dirección de la tienda
+ * y Vercel las manda al servidor. La sesión usa cookies: el token guardado es de
+ * la versión anterior.
  */
 
 import { mensajeDeError, SIN_CONEXION, SIN_COOKIES } from './errores';

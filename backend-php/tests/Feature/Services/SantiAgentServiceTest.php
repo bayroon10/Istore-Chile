@@ -17,7 +17,6 @@ use Tests\TestCase;
 
 final class SantiAgentServiceTest extends TestCase
 {
-    /** Validates: Requirements 1.1, 1.4, 3.11, 7.6, 7.7, 9.1 */
     public function test_it_auto_resolves_and_returns_usable_final_text_without_catalog_preload(): void
     {
         config(['santi.function_calling_enabled' => true]);
@@ -52,7 +51,6 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertStringNotContainsString('Cable USB-C', $prompt);
     }
 
-    /** Validates: Requirements 1.2, 1.3, 5.6, 6.7, 7.2, 8.4 */
     public function test_it_uses_server_tool_context_appends_function_responses_and_stores_bounded_drafts(): void
     {
         config(['santi.function_calling_enabled' => true, 'santi.max_tool_rounds' => 3, 'santi.max_tool_calls' => 6]);
@@ -106,7 +104,6 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertArrayNotHasKey('internal_note', $functionResponse['data']);
     }
 
-    /** Validates: Requirements 4.14, 6.2, 6.6, 8.9 */
     public function test_it_ignores_model_supplied_draft_request_ids(): void
     {
         config(['santi.function_calling_enabled' => true]);
@@ -146,7 +143,6 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertSame('VALIDATION_ERROR', $response['error_code']);
     }
 
-    /** Validates: Requirements 1.7, 8.2 */
     public function test_it_returns_safe_retry_before_executing_a_tool_call_that_exceeds_the_limit(): void
     {
         config(['santi.function_calling_enabled' => true, 'santi.max_tool_rounds' => 3, 'santi.max_tool_calls' => 1]);
@@ -165,7 +161,6 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertTrue(Str::isUuid($result->draftRequestId));
     }
 
-    /** Validates: Requirements 1.5, 8.2 */
     public function test_it_returns_safe_retry_without_executing_a_follow_up_tool_call_after_the_configured_number_of_tool_rounds(): void
     {
         config(['santi.function_calling_enabled' => true, 'santi.max_tool_rounds' => 1, 'santi.max_tool_calls' => 6]);
@@ -182,7 +177,6 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertSame(1, $stockTool->calls);
     }
 
-    /** Validates: Requirements 1.3, 1.4, 1.5 */
     public function test_it_returns_final_text_after_the_last_allowed_tool_round(): void
     {
         config(['santi.function_calling_enabled' => true, 'santi.max_tool_rounds' => 1, 'santi.max_tool_calls' => 6]);
@@ -202,7 +196,6 @@ final class SantiAgentServiceTest extends TestCase
 
     /**
      * @param array<int, array<string, mixed>> $response
-     * Validates: Requirements 8.2, 8.3
      */
     #[DataProvider('unsafeModelResponses')]
     public function test_it_safely_retries_for_dependency_and_malformed_model_responses(array $response): void
@@ -283,7 +276,6 @@ final class SantiAgentServiceTest extends TestCase
         ]);
     }
 
-    /** Validates: Requirements 8.2, 9.1 */
     public function test_it_uses_the_legacy_fallback_exactly_once_without_catalog_when_disabled(): void
     {
         config(['santi.function_calling_enabled' => false]);

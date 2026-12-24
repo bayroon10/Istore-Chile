@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { describirPaso } from '../../lib/santi/pasos';
 
-/** Las consultas que hizo Santi, como paradas de un recorrido. Al terminar se pliegan en una línea. */
+/** Lista de lo que Santi buscó para responder. Al terminar queda cerrada en una línea. */
 export default function Pasos({ pasos, enVivo = false }) {
   const lista = (
     <ol className="ruta space-y-2.5 text-[0.9375rem]">

@@ -6,7 +6,6 @@ use Tests\TestCase;
 
 final class ConfigSmokeTest extends TestCase
 {
-    /** Validates: Requirements 6.9, 8.2 */
     public function test_santi_configuration_loads_with_expected_defaults(): void
     {
         $this->assertSame([
@@ -19,7 +18,6 @@ final class ConfigSmokeTest extends TestCase
         ], config('santi'));
     }
 
-    /** Validates: Requirements 6.9, 8.2 */
     public function test_gemini_timeout_configuration_exists(): void
     {
         $this->assertNotNull(config('services.gemini.timeout'));

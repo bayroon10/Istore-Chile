@@ -19,9 +19,7 @@ class ProductImage extends Model
         'is_primary' => 'boolean',
     ];
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     /** Producto al que pertenece esta imagen */
     public function product(): BelongsTo

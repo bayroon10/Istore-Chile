@@ -17,9 +17,7 @@ final class SearchProductsPropertyTest extends TestCase
     use WithSantiGenerators;
 
     /**
-     * Property 11: Search filters are conjunctive and results are bounded.
-     *
-     * **Validates: Requirements 3.1, 3.2, 3.3, 3.4, 3.5, 3.7, 3.8, 3.9**
+     * Search filters are conjunctive and results are bounded.
      */
     public function test_search_filters_are_conjunctive_and_results_are_bounded(): void
     {

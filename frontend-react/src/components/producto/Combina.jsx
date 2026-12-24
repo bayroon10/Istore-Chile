@@ -7,7 +7,7 @@ import ProductoImagen from '../ProductoImagen';
 
 const conProducto = (pares) => pares.map(([slug, razon]) => ({ otro: productoDeCopia(slug), razon })).filter(({ otro }) => otro);
 
-/** Dos fotos juntas: como comparten la línea de la vereda, sus muros quedan uno al lado del otro. */
+/** Dos productos que se pueden llevar juntos. */
 function Dupla({ producto, otro, razon }) {
   const { estado, error, agregar } = useAgregarVarios([producto, otro]);
 
@@ -37,7 +37,7 @@ function Dupla({ producto, otro, razon }) {
   );
 }
 
-/** Con qué se lleva bien el producto y con qué no conviene juntarlo. */
+/** Productos que combinan con este y los que no conviene juntar. */
 export default function Combina({ producto, combina = [], evita = [] }) {
   const duplas = conProducto(combina);
   const problemas = conProducto(evita);

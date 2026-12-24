@@ -32,9 +32,7 @@ final class DraftOrderStatusPropertyTest extends TestCase
     }
 
     /**
-     * Property 1: Only draft orders are persisted through this path.
-     *
-     * **Validates: Requirements 4.13, 5.8, 10.5, 10.7**
+     * Only draft orders are persisted through this path.
      */
     public function test_draft_order_service_persists_only_unpaid_drafts_without_changing_existing_order_states(): void
     {

@@ -17,7 +17,7 @@ function juntar(antes, { data, meta, rating_avg, reviews_count }) {
   return { paginas: [...vistas, nuevas], pagina: meta.current_page, hayMas: meta.current_page < meta.last_page, promedio: rating_avg, total: reviews_count };
 }
 
-/** Lleva al cartel a quien llegó por #opinar, cuando ya está todo lo que va antes. Si se movió por su cuenta, no. */
+/** Si el enlace trae #opinar, baja hasta el cartel cuando ya cargó lo de arriba. Si la persona ya se movió, no hace nada. */
 function useIrAOpinar(listo) {
   const { hash } = useLocation();
   const pendiente = useRef(hash === '#opinar');
@@ -39,7 +39,7 @@ function Pegadas({ paginas, promedio, total, hayMas, alPedirMas }) {
   const [estado, setEstado] = useState('listo');
   const primeraNueva = useRef(null);
 
-  // Cada página queda debajo de la anterior, sin mover lo que ya se leía, y el teclado sigue desde ahí.
+  // Las nuevas se agregan abajo y el foco pasa a la primera.
   useEffect(() => { if (paginas.length > 1) primeraNueva.current?.focus(); }, [paginas.length]);
 
   const pedirMas = () => {
@@ -76,7 +76,7 @@ function Pegadas({ paginas, promedio, total, hayMas, alPedirMas }) {
   );
 }
 
-/** El muro del producto con lo que dicen quienes lo compraron. */
+/** Las opiniones de un producto. */
 export default function MuroOpiniones({ producto, porConfirmar, muro }) {
   const ruta = `/products/${encodeURIComponent(producto.slug)}/reviews`;
   const sinOpiniones = producto.reviews_count === 0;

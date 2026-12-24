@@ -7,7 +7,6 @@ use PHPUnit\Framework\TestCase;
 
 final class CreateDraftOrderToolTest extends TestCase
 {
-    /** Validates: Requirements 4.1, 4.2, 5.2, 6.7 */
     public function test_it_declares_only_customer_item_identifiers_and_quantities(): void
     {
         $tool = new CreateDraftOrderTool();

@@ -31,12 +31,12 @@ function Linea({ item, ocupado, alCambiar, alQuitar }) {
   );
 }
 
-/** La bolsa, como un boleto de micro que sale por la derecha. */
+/** La bolsa de compras. Se abre por la derecha y parece un boleto de micro. */
 export default function CartDrawer() {
   const { verCarrito, cerrarCarrito, items, totalItems, totalPrice, updateQuantity, removeItem } = useCart();
   const { isAuthenticated } = useAuth();
   const navegar = useNavigate();
-  // Mientras una línea espera al servidor no acepta otro cambio.
+  // Mientras se guarda un cambio, esa línea queda bloqueada.
   const [ocupados, setOcupados] = useState({});
 
   const conEspera = async (id, accion) => {

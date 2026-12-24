@@ -20,9 +20,7 @@ class Category extends Model
         'is_active',
     ];
 
-    // -------------------------------------------------------
     // Auto-genera el slug desde el name al crear/actualizar
-    // -------------------------------------------------------
     protected static function booted(): void
     {
         static::creating(function (Category $category) {
@@ -38,9 +36,7 @@ class Category extends Model
         });
     }
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     /** Subcategorías (jerarquía) */
     public function children(): HasMany

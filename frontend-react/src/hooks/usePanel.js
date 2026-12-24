@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext } from 'react';
 import api from '../lib/api';
 import useCarga from './useCarga';
 
-/** Con qué servidor habla el panel y en qué dirección vive. Sin nada alrededor, es el de verdad; el de prueba entrega los suyos. */
+/** Servidor y ruta que usa el panel. Por defecto son los de /admin; el panel de prueba entrega los suyos. */
 export const Panel = createContext({ api, base: '/admin' });
 
 export const usePanel = () => useContext(Panel);

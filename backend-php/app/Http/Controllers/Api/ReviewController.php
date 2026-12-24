@@ -18,9 +18,7 @@ class ReviewController extends Controller
 {
     private const PER_PAGE = 6;
 
-    // -------------------------------------------------------
-    // PÚBLICAS
-    // -------------------------------------------------------
+    // Opiniones publicadas
 
     /** GET /api/products/{idOrSlug}/reviews: las aprobadas. Primero las que cuentan algo, después las que son solo una nota. */
     public function index(string $idOrSlug): AnonymousResourceCollection
@@ -40,9 +38,7 @@ class ReviewController extends Controller
         ]);
     }
 
-    // -------------------------------------------------------
-    // LA PROPIA
-    // -------------------------------------------------------
+    // La opinión de cada persona
 
     /** GET /api/products/{idOrSlug}/review: la opinión de quien pregunta, y si puede dejar una. */
     public function mine(Request $request, string $idOrSlug): JsonResponse
@@ -92,9 +88,7 @@ class ReviewController extends Controller
         return response()->noContent();
     }
 
-    // -------------------------------------------------------
-    // ADMINISTRACIÓN
-    // -------------------------------------------------------
+    // Administración
 
     /** GET /api/admin/reviews: todas, o con ?status=pending solo las que faltan por revisar. */
     public function adminIndex(Request $request): AnonymousResourceCollection

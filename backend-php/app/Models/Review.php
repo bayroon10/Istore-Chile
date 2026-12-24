@@ -22,9 +22,7 @@ class Review extends Model
         'is_approved' => 'boolean',
     ];
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     public function user(): BelongsTo
     {
@@ -41,9 +39,7 @@ class Review extends Model
         return $this->belongsTo(Order::class);
     }
 
-    // -------------------------------------------------------
     // Helpers
-    // -------------------------------------------------------
 
     /** Las que ya se pueden ver en la tienda. */
     public function scopeApproved(Builder $query): void
@@ -51,10 +47,7 @@ class Review extends Model
         $query->where('is_approved', true);
     }
 
-    // -------------------------------------------------------
-    // Boot: cada vez que una reseña se crea, cambia, se aprueba
-    //       o se borra, el promedio del producto se recalcula
-    // -------------------------------------------------------
+    // Cada vez que una opinión cambia, se recalcula el promedio del producto
     protected static function booted(): void
     {
         static::saved(fn (Review $review) => $review->product->recalculateRating());

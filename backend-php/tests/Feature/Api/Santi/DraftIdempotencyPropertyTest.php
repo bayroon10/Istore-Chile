@@ -30,9 +30,7 @@ final class DraftIdempotencyPropertyTest extends TestCase
     }
 
     /**
-     * Property 4: draft_request_id is idempotent and scoped to its owner.
-     *
-     * **Validates: Requirements 4.14, 5.5, 8.9**
+     * draft_request_id is idempotent and scoped to its owner.
      */
     public function test_draft_request_id_is_idempotent_per_owner_without_cross_customer_reads(): void
     {

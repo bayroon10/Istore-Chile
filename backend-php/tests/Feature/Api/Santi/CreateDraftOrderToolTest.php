@@ -16,7 +16,6 @@ final class CreateDraftOrderToolTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Validates: Requirements 4.1, 4.2, 5.2, 5.6, 6.7, 8.9 */
     public function test_it_requires_auth_and_returns_only_safe_draft_data(): void
     {
         $tool = new CreateDraftOrderTool();
@@ -71,7 +70,6 @@ final class CreateDraftOrderToolTest extends TestCase
         $this->assertDatabaseCount('orders', 1);
     }
 
-    /** Validates: Requirements 6.7 */
     public function test_response_serialization_strips_unapproved_draft_fields_at_every_level(): void
     {
         $tool = new CreateDraftOrderTool();
@@ -114,7 +112,6 @@ final class CreateDraftOrderToolTest extends TestCase
         $this->assertArrayNotHasKey('supplier_cost_clp', $response['data']['items'][0]);
     }
 
-    /** Validates: Requirements 4.14, 8.9 */
     public function test_validation_errors_and_idempotent_retries_do_not_consume_the_ten_committed_drafts_quota(): void
     {
         $tool = new CreateDraftOrderTool();

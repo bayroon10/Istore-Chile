@@ -1,4 +1,4 @@
-/** Escena del paradero: el contenido va en un afiche pegado en el muro y Santi espera al lado, o abajo si no hay ancho. */
+/** Página con la foto de Santi en el paradero y el contenido al lado, o arriba si la pantalla es angosta. */
 export default function Paradero({ children }) {
   return (
     <section className="pared relative isolate flex min-h-[calc(100svh-var(--barra))] flex-col overflow-hidden [--muro:#5d9a92] ancha:justify-center">

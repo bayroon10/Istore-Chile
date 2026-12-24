@@ -14,7 +14,7 @@ const DETALLES = [
   'Son las mismas páginas que usa quien administra. Solo cambia el servidor: el de prueba vive en la memoria de tu navegador.',
 ];
 
-/** La entrada al panel de prueba, con dos de sus piezas a la vista. Si ya lo usaste, muestran cómo quedó. */
+/** Invita a probar el panel. Muestra dos partes de él, con los cambios que ya hiciste. */
 export default function PuertasAdentro() {
   const [{ pedidos, semana }] = useState(mirar);
 

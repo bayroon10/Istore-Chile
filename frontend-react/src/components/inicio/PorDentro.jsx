@@ -10,7 +10,7 @@ const PARADAS = [
   ['n8n', 'Avisa por fuera cuando un pedido queda pagado.'],
 ];
 
-/** El recorrido técnico, para quien visita la tienda como proyecto. */
+/** Resumen de las tecnologías, con enlaces a la explicación y al panel de prueba. */
 export default function PorDentro() {
   return (
     <section aria-labelledby="titulo-dentro" className="asfalto sobre-oscuro overflow-hidden px-4 py-16 sm:px-6 lg:px-12 lg:py-24">

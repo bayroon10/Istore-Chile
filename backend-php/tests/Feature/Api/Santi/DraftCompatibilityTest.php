@@ -16,7 +16,6 @@ final class DraftCompatibilityTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Validates: Requirements 10.1, 10.4, 10.7 */
     public function test_pre_existing_order_states_are_preserved(): void
     {
         $user = User::factory()->create();
@@ -34,7 +33,6 @@ final class DraftCompatibilityTest extends TestCase
         $this->assertSame($existingStatuses, $persistedStatuses);
     }
 
-    /** Validates: Requirements 10.5, 10.6 */
     public function test_drafts_are_excluded_from_customer_and_admin_order_listings(): void
     {
         $customer = User::factory()->create();
@@ -59,7 +57,6 @@ final class DraftCompatibilityTest extends TestCase
             ->assertJsonMissing(['id' => $draft->id]);
     }
 
-    /** Validates: Requirements 10.5, 10.6 */
     public function test_checkout_creates_an_order_with_the_existing_non_draft_initial_status(): void
     {
         $this->mock(StripeService::class, function ($mock): void {

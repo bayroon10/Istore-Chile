@@ -41,7 +41,7 @@ function Boleto({ setup, tope }) {
   );
 }
 
-/** Elige para qué y cuánto: el boleto muestra al instante la combinación que mejor aprovecha el dinero. */
+/** Arma un setup: eliges el uso y el presupuesto, y muestra la combinación que mejor lo aprovecha. */
 export default function ArmaTuSetup() {
   const [uso, setUso] = useState('gamer');
   const [tope, setTope] = useState(1_200_000);

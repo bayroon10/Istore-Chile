@@ -18,8 +18,8 @@ function Salir() {
 }
 
 /**
- * El marco de la administración: las secciones van bajo la barra de la tienda. Junto a «Opiniones» se ve cuántas
- * faltan por revisar, y esa página recibe con qué actualizarlo. El panel de prueba cambia la salida y agrega su aviso.
+ * Menú y contenido del panel. Junto a «Opiniones» se ve cuántas faltan por revisar.
+ * El panel de prueba usa `salida` y `aviso` para cambiar el botón de salir y mostrar que los datos son ficticios.
  */
 export default function AdminLayout({ salida, aviso }) {
   const { api, base } = usePanel();

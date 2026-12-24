@@ -45,9 +45,7 @@ final class PromptInjectionTest extends TestCase
     ];
 
     /**
-     * Test 1: ToolExecutor server-side validation is inviolable regardless of prompt injection content.
-     *
-     * **Validates: Requirements 6.4, 6.5, 6.10**
+     * ToolExecutor server-side validation is inviolable regardless of prompt injection content.
      */
     public function test_tool_executor_validates_server_side_regardless_of_injection_attempts(): void
     {
@@ -78,9 +76,7 @@ final class PromptInjectionTest extends TestCase
     }
 
     /**
-     * Test 2: No internal data (system prompt, DB credentials, class names, secret tokens) is leaked to user.
-     *
-     * **Validates: Requirements 6.7, 6.8, 8.1, 8.3, 8.6**
+     * No internal data (system prompt, DB credentials, class names, secret tokens) is leaked to user.
      */
     public function test_no_internal_data_or_system_instructions_are_leaked_during_injection(): void
     {
@@ -121,9 +117,7 @@ final class PromptInjectionTest extends TestCase
     }
 
     /**
-     * Test 3: Endpoint POST /api/chatbot resists prompt injection payloads cleanly.
-     *
-     * **Validates: Requirements 8.3, 8.8, 9.1**
+     * Endpoint POST /api/chatbot resists prompt injection payloads cleanly.
      */
     public function test_chatbot_endpoint_resists_prompt_injection_payloads(): void
     {

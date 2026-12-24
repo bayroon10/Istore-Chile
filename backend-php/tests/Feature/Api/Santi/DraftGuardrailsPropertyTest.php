@@ -20,9 +20,7 @@ final class DraftGuardrailsPropertyTest extends TestCase
     private const PROPERTY_SEED = 5_100_5026;
 
     /**
-     * Property 9a: Subtotal cap ($5,000,000 CLP) is enforced on draft creation.
-     *
-     * **Validates: Requirement 4.7**
+     * Subtotal cap ($5,000,000 CLP) is enforced on draft creation.
      */
     public function test_subtotal_cap_is_enforced(): void
     {
@@ -59,9 +57,7 @@ final class DraftGuardrailsPropertyTest extends TestCase
     }
 
     /**
-     * Property 9b: Inactive products (is_active = false) are rejected on draft creation.
-     *
-     * **Validates: Requirement 4.6**
+     * Inactive products (is_active = false) are rejected on draft creation.
      */
     public function test_inactive_products_are_rejected(): void
     {
@@ -97,9 +93,7 @@ final class DraftGuardrailsPropertyTest extends TestCase
     }
 
     /**
-     * Property 9c: Requesting quantity greater than available stock is rejected.
-     *
-     * **Validates: Requirement 4.8**
+     * Requesting quantity greater than available stock is rejected.
      */
     public function test_insufficient_stock_is_rejected(): void
     {

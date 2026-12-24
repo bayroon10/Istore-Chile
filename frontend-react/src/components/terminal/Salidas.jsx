@@ -4,7 +4,7 @@ import { usePanel } from '../../hooks/usePanel';
 import { formatearPrecio } from '../../lib/formato';
 import { ESTADOS, haceCuanto } from '../../lib/terminal';
 
-// Primero lo que espera por la tienda, y dentro de cada estado, lo que lleva más tiempo.
+// Orden de la lista: primero lo que falta preparar y, en cada estado, lo más antiguo.
 const TURNO = ['paid', 'processing', 'pending', 'shipped'];
 const LUZ = { pending: 'text-[#ff7a66]', shipped: 'text-[#86e873]' };
 const FILAS = 6;
@@ -24,7 +24,7 @@ function Reloj() {
   );
 }
 
-/** El tablero de luces del terminal: los pedidos que todavía no llegan a destino. */
+/** Pedidos por entregar, como el tablero de un terminal de buses. */
 export default function Salidas({ pedidos, nivel = 1 }) {
   const Titulo = `h${nivel}`;
   const { base } = usePanel();

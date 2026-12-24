@@ -5,7 +5,7 @@ import CheckoutForm from './CheckoutForm';
 // Este archivo se carga con React.lazy: Stripe se descarga recién al abrir el pago.
 const key = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
 if (!key) {
-  console.warn("⚠️ [iStore] Warning: VITE_STRIPE_PUBLISHABLE_KEY is not defined. Stripe checkout will be unavailable.");
+  console.warn('Falta VITE_STRIPE_PUBLISHABLE_KEY: el pago no va a funcionar.');
 }
 const stripePromise = key ? loadStripe(key) : null;
 

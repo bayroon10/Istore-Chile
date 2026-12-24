@@ -7,7 +7,7 @@ import { filasComunes } from '../../lib/santi/productos';
 import BotonAgregar from '../BotonAgregar';
 import ProductoImagen from '../ProductoImagen';
 
-/** Dos o tres productos frente a frente, con los datos que comparten. */
+/** Compara dos o tres productos, con los datos que tienen en común. */
 export default function TablaComparar({ slugs, stock = {}, alAbrir }) {
   const productos = productosDeCopia(slugs).map((p) => ({ ...p, stock: stock[p.slug] ?? p.stock }));
   const minimo = Math.min(...productos.map((p) => p.price));

@@ -6,7 +6,7 @@ import viaje from '../portada/viaje.js?raw';
 
 const TITULO = 'Levanta el capó';
 
-// El código que mueve la portada, de corrido para que llene cada línea.
+// El código de la portada, sin saltos de línea.
 const CODIGO = `${pintor} ${viaje}`.replace(/\s+/g, ' ');
 
 /** La foto de la portada y, al otro lado de la línea, la misma foto escrita con el código que la mueve. */
@@ -25,14 +25,14 @@ export default function Radiografia() {
   const [lado, setLado] = useState(100);
   const [moviendo, setMoviendo] = useState(false);
 
-  // Al llegar, la línea se corre sola: así se nota que se puede mover.
+  // La línea se mueve sola al entrar, para que se note que se puede arrastrar.
   useEffect(() => {
     const espera = setTimeout(() => setLado(51), 450);
     return () => clearTimeout(espera);
   }, []);
 
   const lamina = { '--razon': razon, '--corte': corte };
-  // Cada pieza recibe el lugar de la línea por su cuenta: con una variable en el encabezado, moverla recalculaba todo el código.
+  // La posición va directo a cada elemento. Con una variable CSS el navegador recalculaba todo el texto en cada movimiento.
   const corrida = `${lado}%`;
   const letrero = `destino letrero ${vertical ? 'left-[10%] top-[31.6%] h-[6.05%] w-[80%] text-[9.4cqw]' : 'left-[18.1%] top-[8.4%] h-[12.9%] w-[64.2%] text-[7.4cqw]'}`;
   // En una pantalla angosta y baja, los rótulos suben para que el botón de Santi no los tape.

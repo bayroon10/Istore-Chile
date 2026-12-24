@@ -7,7 +7,7 @@ export async function traerTodo(api, ruta) {
   return [primera, ...resto].flatMap(({ data }) => data ?? []);
 }
 
-// El recorrido de un pedido: cómo se llama cada estado, qué dice el tablero de luces y cuál es el paso que sigue.
+// Estados de un pedido: nombre, texto del tablero y estado que sigue.
 export const ESTADOS = {
   pending: { nombre: 'Pendiente', tablero: 'Sin pagar', siguiente: 'paid', accion: 'Marcar pagado' },
   paid: { nombre: 'Pagado', tablero: 'Por preparar', siguiente: 'processing', accion: 'Empezar a preparar' },
