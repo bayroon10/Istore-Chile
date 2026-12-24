@@ -28,11 +28,6 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         try {
-            Log::debug('Product listing request started.', [
-                'has_search_filter' => $request->has('search'),
-                'has_category_filter' => $request->has('category'),
-            ]);
-
             $query = Product::query()
                 ->with(['category', 'images', 'primaryImage'])
                 ->where('is_active', true);
@@ -67,11 +62,6 @@ class ProductController extends Controller
             $perPage = max(1, min((int) $request->get('per_page', 12), 100));
             // El id desempata: sin él, dos páginas podrían repetir u omitir productos.
             $products = $query->orderByDesc('id')->paginate($perPage);
-
-            Log::debug('Product listing pagination completed.', [
-                'total_products' => $products->total(),
-                'items_count' => count($products->items()),
-            ]);
 
             return ProductResource::collection($products);
         } catch (\Throwable $e) {
