@@ -86,7 +86,7 @@ export default function Recorridos() {
       <div className="mx-auto grid max-w-[100rem] gap-x-20 gap-y-14 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:px-12 lg:py-32">
         <div className="lg:sticky lg:top-[calc(var(--barra)+4rem)] lg:self-start">
           <h2 id="recorridos" className="letrero pintura text-[clamp(3.6rem,8.5vw,8rem)]">Qué pasa cuando…</h2>
-          <div className="mt-8 flex flex-col items-start gap-2.5 text-[clamp(1.9rem,3.4vw,3rem)]">
+          <div className="mt-8 flex flex-col items-start gap-2.5 text-[max(min(7.8vw,1.9rem),min(3.4vw,3rem))]">
             {RECORRIDOS.map((recorrido) => (
               <button
                 key={recorrido.nombre}
