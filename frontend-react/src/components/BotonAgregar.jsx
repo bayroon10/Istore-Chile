@@ -27,7 +27,7 @@ export default function BotonAgregar({ producto, className = '', texto = TEXTOS.
 
   const agregar = async () => {
     setEstado('loading');
-    const resultado = await addItem(producto.id);
+    const resultado = await addItem(producto);
     setEstado(resultado.success ? 'success' : 'error');
     setTimeout(() => setEstado('listo'), 1500);
 

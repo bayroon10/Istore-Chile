@@ -16,7 +16,7 @@ export default function useAgregarVarios(productos, alAgregar) {
     setError('');
     let faltan = pendientes;
     while (faltan.length > 0) {
-      const resultado = await addItem(faltan[0].id);
+      const resultado = await addItem(faltan[0]);
       if (!resultado.success) {
         setPendientes(faltan);
         setError(`No pude agregar ${faltan[0].name}: ${resultado.error}`);

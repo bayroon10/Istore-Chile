@@ -95,7 +95,7 @@ export default function AccionesPedido({ pedido, alCambiar }) {
     setOcupado(true);
     const faltan = [];
     for (const { product_id: id, product_name: nombre, quantity } of pedido.items) {
-      const { success } = id ? await addItem(id, quantity) : { success: false };
+      const { success } = id ? await addItem({ id }, quantity) : { success: false };
       if (!success) faltan.push(nombre);
     }
     setOcupado(false);

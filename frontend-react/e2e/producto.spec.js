@@ -23,7 +23,7 @@ test('el botón de la tarjeta agrega a la bolsa sin salir del catálogo', async 
   await expect(bolsa(page)).toBeInViewport()
   await expect(bolsa(page)).toContainText('(1)')
   await expect(page).toHaveURL('/')
-  expect(registro.agregados).toEqual([1])
+  expect(registro.agregados).toEqual(['producto-1'])
 })
 
 test('muestra precio, precio anterior y stock, y agrega a la bolsa', async ({ page }) => {
@@ -37,9 +37,12 @@ test('muestra precio, precio anterior y stock, y agrega a la bolsa', async ({ pa
   await expect(page.getByText('Quedan 3 unidades')).toBeVisible()
   await expect(page.getByRole('img', { name: 'Producto 9 (ilustración)' })).toBeVisible()
 
+  // Va el slug, que decide, y el número, para el servidor que todavía no conoce el slug.
+  const agregado = page.waitForRequest((peticion) => peticion.url().endsWith('/api/cart/items'))
   await agregar(page).click()
   await expect(bolsa(page)).toBeInViewport()
-  expect(registro.agregados).toEqual([9])
+  expect((await agregado).postDataJSON()).toEqual({ product_id: 9, product_slug: 'producto-9', quantity: 1 })
+  expect(registro.agregados).toEqual(['producto-9'])
 })
 
 test('un producto agotado no se puede agregar', async ({ page }) => {

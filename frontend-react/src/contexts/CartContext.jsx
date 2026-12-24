@@ -51,9 +51,10 @@ export function CartProvider({ children }) {
   // -------------------------------------------------------
   // Acciones del carrito
   // -------------------------------------------------------
-  const addItem = useCallback(async (productId, quantity = 1) => {
+  // Va también el slug: si el producto sale de la copia del catálogo, su número puede ser de otra base de datos.
+  const addItem = useCallback(async ({ id, slug }, quantity = 1) => {
     try {
-      const data = await api.post('/cart/items', { product_id: productId, quantity });
+      const data = await api.post('/cart/items', { product_id: id, product_slug: slug, quantity });
       setCart(data.data);
       return { success: true };
     } catch (err) {

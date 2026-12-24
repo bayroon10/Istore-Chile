@@ -1,3 +1,5 @@
+import { productoDeCopia } from '../src/lib/catalogo.js'
+
 export const producto = (id, extra = {}) => ({
   id,
   name: `Producto ${id}`,
@@ -47,7 +49,7 @@ const comoEventos = (eventos) => eventos.map(([tipo, datos]) => `event: ${tipo}\
  * API simulada: las pruebas no dependen del backend ni de internet.
  * `productos` reemplaza o agrega fichas por slug. `opiniones` son las publicadas de cada slug. `enVivo` entrega los eventos del chat a partir de lo que recibe;
  * sin él, el servidor se comporta como la versión anterior, que responde de una vez con `santi`.
- * Devuelve lo que la página pidió: `agregados` (POST a la bolsa) y `externas` (direcciones de otros sitios, siempre bloqueadas).
+ * Devuelve lo que la página pidió: `agregados` (el slug de cada producto que llega a la bolsa) y `externas` (direcciones de otros sitios, siempre bloqueadas).
  */
 export async function simularApi(page, { productos = {}, opiniones = {}, santi, enVivo } = {}) {
   const registro = { agregados: [], externas: [] }
@@ -93,9 +95,9 @@ export async function simularApi(page, { productos = {}, opiniones = {}, santi, 
         : route.fulfill({ status: 404, json: { message: 'No query results for model.' } })
     }
     if (url.pathname === '/api/cart/items' && peticion.method() === 'POST') {
-      const { product_id: id, quantity } = peticion.postDataJSON()
-      const p = producto(id)
-      registro.agregados.push(id)
+      const { product_id: id, product_slug: slug, quantity } = peticion.postDataJSON()
+      const p = producto(id, slug && { name: productoDeCopia(slug)?.name ?? `Producto ${id}` })
+      registro.agregados.push(slug ?? id)
       items.push({ id, product_id: id, quantity, subtotal: p.price * quantity, product_name: p.name, product_image: null, product: { category: 'Audio' } })
       return route.fulfill({ status: 201, json: carrito(items) })
     }

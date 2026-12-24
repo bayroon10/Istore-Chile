@@ -140,8 +140,11 @@ test('Santi arma un setup con el presupuesto y lo lleva completo a la bolsa', as
 
   const llevar = chat(page).getByRole('button', { name: 'Agregar todo a la bolsa' })
   await expect(llevar).toHaveCount(2)
+  // A la bolsa llega justo lo que Santi propuso.
+  const propuestos = await chat(page).locator('.boleto').last().getByRole('link').evaluateAll((enlaces) => enlaces.map((enlace) => enlace.pathname.split('/').pop()))
+  expect(propuestos).toHaveLength(3)
   await llevar.last().click()
-  await expect.poll(() => registro.agregados.length).toBe(3)
+  await expect.poll(() => registro.agregados).toEqual(propuestos)
   await expect(page.getByRole('dialog', { name: 'Bolsa de compras' })).toBeVisible()
 })
 

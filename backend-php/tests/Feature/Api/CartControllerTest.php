@@ -159,6 +159,49 @@ class CartControllerTest extends TestCase
     }
 
     /**
+     * The shop also shows a copy of the catalogue whose ids may belong to another database, so the slug decides.
+     */
+    public function test_slug_decides_the_product_when_the_id_is_from_another_database(): void
+    {
+        $chosen = Product::factory()->create(['slug' => 'el-elegido', 'stock' => 10, 'is_active' => true]);
+        $other = Product::factory()->create(['stock' => 10, 'is_active' => true]);
+
+        foreach ([$other->id, $other->id + 1000] as $foreignId) {
+            $this->withHeader('X-Session-Id', (string) \Illuminate\Support\Str::uuid())
+                ->postJson('/api/cart/items', ['product_id' => $foreignId, 'product_slug' => 'el-elegido', 'quantity' => 1])
+                ->assertCreated()
+                ->assertJsonCount(1, 'data.items')
+                ->assertJsonPath('data.items.0.product_id', $chosen->id);
+        }
+    }
+
+    /**
+     * A product that left the shop is never swapped for whichever one holds its old id.
+     */
+    public function test_unknown_slug_adds_nothing_even_if_the_id_exists(): void
+    {
+        $other = Product::factory()->create(['stock' => 10, 'is_active' => true]);
+
+        $this->withHeader('X-Session-Id', (string) \Illuminate\Support\Str::uuid())
+            ->postJson('/api/cart/items', ['product_id' => $other->id, 'product_slug' => 'ya-no-existe', 'quantity' => 1])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Ese producto ya no está en la tienda.');
+
+        $this->assertDatabaseCount('cart_items', 0);
+    }
+
+    /**
+     * Without a slug the id is still required.
+     */
+    public function test_adding_requires_a_product(): void
+    {
+        $this->withHeader('X-Session-Id', (string) \Illuminate\Support\Str::uuid())
+            ->postJson('/api/cart/items', ['quantity' => 1])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('product_id');
+    }
+
+    /**
      * Test guest cart rejects missing or malformed session ID with HTTP 422 without creating DB rows.
      */
     public function test_guest_cart_rejects_missing_or_malformed_session_id_with_422(): void

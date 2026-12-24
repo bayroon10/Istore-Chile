@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\UserFacingException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CartResource;
+use App\Models\Product;
 use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -104,21 +105,27 @@ class CartController extends Controller
      *
      * Agrega un producto al carrito.
      *
-     * Body: { "product_id": 1, "quantity": 2 }
+     * La tienda muestra también una copia del catálogo, y sus ids pueden ser de otra base de datos.
+     * Por eso decide el slug: el id solo cuenta cuando viene sin él.
+     *
+     * Body: { "product_slug": "sony-wh-1000xm5", "quantity": 2 } o { "product_id": 1, "quantity": 2 }
      */
     public function addItem(Request $request): JsonResponse
     {
         $request->validate([
-            'product_id' => 'required|integer|exists:products,id',
-            'quantity'    => 'integer|min:1',
-        ]);
+            'product_slug' => 'string|exists:products,slug',
+            'product_id'   => 'exclude_with:product_slug|required|integer|exists:products,id',
+            'quantity'     => 'integer|min:1',
+        ], ['product_slug.exists' => 'Ese producto ya no está en la tienda.']);
 
         try {
             ['user' => $user, 'session_id' => $sessionId] = $this->resolveIdentity($request);
             $cart = $this->cartService->addItem(
                 $user,
                 $sessionId,
-                $request->product_id,
+                $request->has('product_slug')
+                    ? Product::where('slug', $request->product_slug)->value('id')
+                    : $request->product_id,
                 $request->quantity ?? 1,
             );
 
