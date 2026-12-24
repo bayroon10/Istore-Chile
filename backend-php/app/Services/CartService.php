@@ -7,46 +7,53 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\User;
+use Closure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CartService
 {
     /**
-     * Obtiene o crea el carrito del usuario/invitado.
+     * La bolsa de una cuenta o, sin cuenta, la de una visita. Si no existe, la crea.
      *
-     * Lógica:
-     * - Si hay un User autenticado → busca por user_id
-     * - Si es invitado → busca por session_id
-     * - Si no existe → crea uno nuevo
+     * Hay una sola por persona: la base no deja guardar otra, y si dos consultas llegan juntas la segunda recibe la primera.
      */
     public function getCart(?User $user, ?string $sessionId = null): Cart
     {
-        if ($user) {
-            return Cart::firstOrCreate(
-                ['user_id' => $user->id],
-            );
-        }
-
-        if (!$sessionId || !\Illuminate\Support\Str::isUuid($sessionId)) {
-            throw new \InvalidArgumentException('Se requiere un session_id en formato UUIDv4 válido para carritos de invitado.');
-        }
-
-        return Cart::firstOrCreate(
-            ['session_id' => $sessionId],
-        );
+        return Cart::firstOrCreate($this->owner($user, $sessionId));
     }
 
     /**
-     * Devuelve el carrito con sus ítems y productos cargados.
+     * La bolsa con sus productos. Mirarla no la crea: así cada visita que no compra nada no deja una fila vacía.
      */
     public function getCartWithDetails(?User $user, ?string $sessionId = null): Cart
     {
-        $cart = $this->getCart($user, $sessionId);
+        // Los productos se piden todos juntos, y no uno por uno
+        return Cart::firstOrNew($this->owner($user, $sessionId))
+            ->load(['items.product.category', 'items.product.primaryImage']);
+    }
 
-        // Eager load de items + productos para evitar N+1
-        $cart->load(['items.product.category', 'items.product.primaryImage']);
+    /** @return array{user_id: int}|array{session_id: string} */
+    private function owner(?User $user, ?string $sessionId): array
+    {
+        if ($user) {
+            return ['user_id' => $user->id];
+        }
 
-        return $cart;
+        if (! $sessionId || ! Str::isUuid($sessionId)) {
+            throw new \InvalidArgumentException('Se requiere un session_id en formato UUIDv4 válido para carritos de invitado.');
+        }
+
+        return ['session_id' => $sessionId];
+    }
+
+    /** Cambia la bolsa de a uno: si llegan dos clics juntos, el segundo espera y parte de lo que dejó el primero. */
+    private function change(Cart $cart, Closure $change): void
+    {
+        DB::transaction(function () use ($cart, $change) {
+            Cart::query()->whereKey($cart->id)->lockForUpdate()->first();
+            $change();
+        });
     }
 
     /**
@@ -65,28 +72,18 @@ class CartService
             throw new UserFacingException("«{$product->name}» ya no está a la venta.");
         }
 
-        // Si el ítem ya existe, sumamos. Si no, lo creamos.
-        $existingItem = $cart->items()->where('product_id', $productId)->first();
+        $this->change($cart, function () use ($cart, $product, $quantity) {
+            // Si ya estaba en la bolsa, se suma
+            $item = $cart->items()->firstOrNew(['product_id' => $product->id]);
+            $newQuantity = ($item->quantity ?? 0) + $quantity;
 
-        $newQuantity = $existingItem
-            ? $existingItem->quantity + $quantity
-            : $quantity;
+            if ($product->stock < $newQuantity) {
+                throw new UserFacingException($product->stockNotice());
+            }
 
-        // Validar stock
-        if ($product->stock < $newQuantity) {
-            throw new UserFacingException($product->stockNotice());
-        }
+            $item->fill(['quantity' => $newQuantity])->save();
+        });
 
-        if ($existingItem) {
-            $existingItem->update(['quantity' => $newQuantity]);
-        } else {
-            $cart->items()->create([
-                'product_id' => $productId,
-                'quantity'   => $quantity,
-            ]);
-        }
-
-        // Refresh para devolver los datos actualizados
         return $this->getCartWithDetails($user, $sessionId);
     }
 
@@ -141,52 +138,40 @@ class CartService
     }
 
     /**
-     * Transfiere los ítems del carrito de invitado al carrito del usuario.
+     * Pasa a la cuenta lo que la persona juntó antes de iniciar sesión, y borra la bolsa de la visita.
      *
-     * Escenario: el usuario navega sin cuenta, agrega productos al carrito,
-     * y luego hace login. Sus ítems del carrito guest se mueven al user cart.
-     *
-     * Reglas:
-     * - Si un producto ya existe en el carrito del usuario, se suma la cantidad
-     * - Si no existe, se mueve directamente
-     * - El carrito guest se borra al final
+     * Si un producto está en las dos, suma las unidades hasta donde alcanza el stock. Si se agotó deja una, y al pagar
+     * la tienda avisa que ya no queda.
      */
     public function syncGuestCartToUser(User $user, string $sessionId): Cart
     {
-        $guestCart = Cart::where('session_id', $sessionId)->first();
+        DB::transaction(function () use ($user, $sessionId) {
+            // Tomar la bolsa evita que dos avisos juntos sumen lo mismo dos veces: el segundo ya no la encuentra
+            $guestCart = Cart::where('session_id', $sessionId)->lockForUpdate()->first();
+            $guestItems = $guestCart?->items()->with('product')->get();
 
-        // Si no hay carrito de invitado, devolvemos el del usuario
-        if (!$guestCart || $guestCart->items->isEmpty()) {
-            return $this->getCartWithDetails($user, null);
-        }
-
-        $userCart = $this->getCart($user, null);
-
-        DB::transaction(function () use ($guestCart, $userCart) {
-            foreach ($guestCart->items as $guestItem) {
-                $existingItem = $userCart->items()
-                    ->where('product_id', $guestItem->product_id)
-                    ->first();
-
-                if ($existingItem) {
-                    // El producto ya estaba en el carrito del usuario → sumamos
-                    $newQty = $existingItem->quantity + $guestItem->quantity;
-
-                    // Respetar stock máximo
-                    $stock = $guestItem->product->stock;
-                    $existingItem->update([
-                        'quantity' => min($newQty, $stock),
-                    ]);
-                } else {
-                    // Mover el ítem al carrito del usuario
-                    $guestItem->update(['cart_id' => $userCart->id]);
-                }
+            if ($guestItems === null || $guestItems->isEmpty()) {
+                return;
             }
 
-            // Borrar el carrito guest (los ítems restantes se borran por cascade)
+            $userCart = $this->getCart($user);
+
+            $this->change($userCart, function () use ($guestItems, $userCart) {
+                foreach ($guestItems as $guestItem) {
+                    $ownItem = $userCart->items()->where('product_id', $guestItem->product_id)->first();
+
+                    if ($ownItem) {
+                        $together = min($ownItem->quantity + $guestItem->quantity, $guestItem->product->stock);
+                        $ownItem->update(['quantity' => max(1, $together)]);
+                    } else {
+                        $guestItem->update(['cart_id' => $userCart->id]);
+                    }
+                }
+            });
+
             $guestCart->delete();
         });
 
-        return $this->getCartWithDetails($user, null);
+        return $this->getCartWithDetails($user);
     }
 }

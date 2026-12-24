@@ -222,4 +222,68 @@ class CartControllerTest extends TestCase
 
         $this->assertDatabaseCount('carts', 0);
     }
+
+    /**
+     * Someone who only looks around leaves nothing behind in the database.
+     */
+    public function test_looking_at_the_bag_does_not_create_it(): void
+    {
+        $this->withHeader('X-Session-Id', (string) \Illuminate\Support\Str::uuid())
+            ->getJson('/api/cart')
+            ->assertOk()
+            ->assertJsonPath('data.items', [])
+            ->assertJsonPath('data.total_items', 0);
+
+        $this->assertDatabaseCount('carts', 0);
+    }
+
+    /**
+     * What a visitor put in the bag joins the account's bag, up to the units that are left.
+     */
+    public function test_the_visitor_bag_joins_the_account_bag_once(): void
+    {
+        $visit = (string) \Illuminate\Support\Str::uuid();
+        $user = User::factory()->create();
+        [$inBoth, $soldOut, $onlyVisitor] = Product::factory()->count(3)->sequence(['stock' => 4], ['stock' => 0], ['stock' => 9])->create(['price' => 1000, 'is_active' => true]);
+        $accountBag = Cart::create(['user_id' => $user->id]);
+        $visitorBag = Cart::create(['session_id' => $visit]);
+        foreach ([[$accountBag, $inBoth, 3], [$accountBag, $soldOut, 2], [$visitorBag, $inBoth, 2], [$visitorBag, $soldOut, 1], [$visitorBag, $onlyVisitor, 5]] as [$bag, $product, $quantity]) {
+            CartItem::create(['cart_id' => $bag->id, 'product_id' => $product->id, 'quantity' => $quantity]);
+        }
+        Sanctum::actingAs($user);
+
+        // La segunda vez ya no hay nada que unir.
+        $this->postJson('/api/cart/sync', ['session_id' => $visit])->assertOk();
+        $this->postJson('/api/cart/sync', ['session_id' => $visit])->assertOk();
+
+        $this->assertEqualsCanonicalizing(
+            [[$inBoth->id, 4], [$soldOut->id, 1], [$onlyVisitor->id, 5]],
+            CartItem::where('cart_id', $accountBag->id)->get()->map(fn (CartItem $item) => [$item->product_id, $item->quantity])->all(),
+        );
+        $this->assertDatabaseMissing('carts', ['session_id' => $visit]);
+    }
+
+    /**
+     * The bags that were repeated before this rule keep all their products in the first one.
+     */
+    public function test_repeated_bags_become_one_without_losing_products(): void
+    {
+        $migration = require database_path('migrations/2026_12_24_000000_allow_one_cart_per_person.php');
+        $migration->down();
+
+        $user = User::factory()->create();
+        [$kept, $hidden] = Product::factory()->count(2)->create(['price' => 1000, 'stock' => 9, 'is_active' => true]);
+        [$first, $second, $empty] = [Cart::create(['user_id' => $user->id]), Cart::create(['user_id' => $user->id]), Cart::create(['user_id' => $user->id])];
+        CartItem::create(['cart_id' => $first->id, 'product_id' => $kept->id, 'quantity' => 1]);
+        CartItem::create(['cart_id' => $second->id, 'product_id' => $kept->id, 'quantity' => 3]);
+        CartItem::create(['cart_id' => $second->id, 'product_id' => $hidden->id, 'quantity' => 2]);
+
+        $migration->up();
+
+        Sanctum::actingAs($user);
+        $items = collect($this->getJson('/api/cart')->assertOk()->json('data.items'));
+        $this->assertEqualsCanonicalizing([[$kept->id, 1], [$hidden->id, 2]], $items->map(fn (array $item) => [$item['product_id'], $item['quantity']])->all());
+        $this->assertSame([$first->id], Cart::where('user_id', $user->id)->pluck('id')->all());
+        $this->assertDatabaseCount('carts', 3);
+    }
 }
