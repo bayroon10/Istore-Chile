@@ -56,6 +56,14 @@ class WebhookControllerTest extends TestCase
         ], $payload);
 
         $response->assertStatus(400);
+
+        // Si falta la clave, no vale una firma hecha con una clave vacía.
+        $this->webhookSecret = '';
+        foreach ([null, ''] as $missingSecret) {
+            config(['services.stripe.webhook_secret' => $missingSecret]);
+            $this->postPaymentIntentSucceeded('evt_missing_secret', 'pi_missing_secret')->assertStatus(400);
+        }
+
         $this->assertDatabaseCount('stripe_webhook_events', 0);
         $this->assertSame(0, $this->paymentIntentRetrievals);
     }

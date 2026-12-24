@@ -21,7 +21,14 @@ class WebhookController extends Controller
     {
         $payload = $request->getContent();
         $signature = $request->header('Stripe-Signature');
-        $endpointSecret = config('services.stripe.webhook_secret');
+        $endpointSecret = (string) config('services.stripe.webhook_secret');
+
+        // Sin la clave no hay cómo saber si el aviso viene de Stripe.
+        if ($endpointSecret === '') {
+            Log::error('Falta STRIPE_WEBHOOK_SECRET: no se aceptan avisos de Stripe.');
+
+            return response()->json(['error' => 'Invalid webhook'], 400);
+        }
 
         try {
             $event = Webhook::constructEvent($payload, $signature, $endpointSecret);
