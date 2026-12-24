@@ -13,10 +13,10 @@ class AuthController extends Controller
     {
         $credenciales = $request->validate([
             'email' => 'required|email',
-            'password' => 'required'
+            'password' => 'required|string'
         ]);
 
-        if (Auth::attempt($credenciales)) {
+        if (Auth::attempt(['email' => fn ($query) => $query->withEmail($credenciales['email'])] + $credenciales)) {
             $user = Auth::user();
 
             if (EnsureFrontendRequestsAreStateful::fromFrontend($request)) {

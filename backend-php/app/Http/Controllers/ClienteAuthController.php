@@ -14,7 +14,11 @@ class ClienteAuthController extends Controller
     {
         $request->validate([
             'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users',
+            'email'    => ['required', 'email', 'max:255', function (string $campo, string $email, \Closure $rechazar) {
+                if (User::withEmail($email)->exists()) {
+                    $rechazar('validation.unique')->translate();
+                }
+            }],
             'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::defaults()],
         ]);
 
@@ -45,7 +49,7 @@ class ClienteAuthController extends Controller
             'password' => 'required|string|min:6',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::withEmail($request->email)->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
             return response()->json(['error' => 'Correo o contraseña incorrectos'], 401);
@@ -82,26 +86,7 @@ class ClienteAuthController extends Controller
 
     public function perfil(Request $request)
     {
-        $user = $request->user();
-
-        $historial = \App\Models\Order::where('user_id', $user->id)
-            ->withCount('items')
-            ->latest()
-            ->take(5)
-            ->get()
-            ->map(fn($order) => [
-                'id'             => $order->id,
-                'total'          => (float) $order->total,
-                'status'         => $order->status,
-                'created_at'     => $order->created_at->toDateTimeString(),
-                'items_count'    => $order->items_count,
-                'cantidad_items' => $order->items_count,
-            ]);
-
-        return response()->json([
-            'user'              => $user,
-            'historial_compras' => $historial,
-        ]);
+        return response()->json(['user' => $request->user()]);
     }
 
     public function logout(Request $request)

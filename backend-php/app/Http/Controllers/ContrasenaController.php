@@ -30,7 +30,7 @@ class ContrasenaController extends Controller
             throw new UserFacingException('Esta tienda de demostración todavía no envía correos. Puedes crear otra cuenta con datos inventados.');
         }
 
-        defer(fn () => Password::sendResetLink($datos));
+        defer(fn () => Password::sendResetLink($this->cuentaDe($datos)));
 
         return response()->json(['message' => 'Si ese correo tiene cuenta, el enlace va en camino.']);
     }
@@ -44,7 +44,7 @@ class ContrasenaController extends Controller
             'password' => ['required', 'string', Regla::defaults()],
         ]);
 
-        if (Password::reset($datos, $this->guardar(...)) !== Password::PASSWORD_RESET) {
+        if (Password::reset($this->cuentaDe($datos), $this->guardar(...)) !== Password::PASSWORD_RESET) {
             throw new UserFacingException('Este enlace ya no sirve: venció o ya se usó. Pide otro.');
         }
 
@@ -69,6 +69,12 @@ class ContrasenaController extends Controller
         $this->guardar($request->user(), $datos['password'], PersonalAccessToken::findToken((string) $request->bearerToken()));
 
         return response()->json(['message' => 'Contraseña cambiada.']);
+    }
+
+    /** Los mismos datos, para que Laravel busque la cuenta sin mirar las mayúsculas del correo. */
+    private function cuentaDe(array $datos): array
+    {
+        return ['email' => fn ($query) => $query->withEmail($datos['email'])] + $datos;
     }
 
     /**

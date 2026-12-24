@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Notifications\RecuperarContrasena;
 use App\Services\CorreoService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -32,6 +34,21 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password'          => 'hashed',
     ];
+
+    /** El correo se guarda en minúsculas: Ana@correo.cl y ana@correo.cl son la misma persona. */
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (string $email) => Str::lower($email));
+    }
+
+    /**
+     * Busca por correo sin mirar las mayúsculas. Antes se podían crear dos cuentas que solo cambiaban en eso:
+     * si las hay, primero va la que está escrita igual.
+     */
+    public function scopeWithEmail(Builder $query, string $email): void
+    {
+        $query->whereRaw('lower(email) = ?', [Str::lower($email)])->orderByRaw('email = ? desc', [$email]);
+    }
 
     // Roles
     public function isAdmin(): bool
