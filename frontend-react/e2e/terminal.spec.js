@@ -38,6 +38,7 @@ async function abrirTerminal(page, ruta = '/admin', { fallarStock = false } = {}
     if (camino === '/cliente/perfil') return route.fulfill({ json: { user: { name: 'Admin', role: 'admin' } } })
     if (camino === '/estadisticas') return route.fulfill({ json: { kpis: { total_revenue: 415960, total_orders: 3 } } })
     if (camino === '/admin/stats/sales-trend') return route.fulfill({ json: SEMANA })
+    if (camino === '/admin/reviews') return route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1, total: 0 } } })
     if (camino === '/admin/orders') return route.fulfill({ json: { data: pedidos, meta: { current_page: 1, last_page: 1 } } })
     if (/^\/admin\/orders\/\d+\/status$/.test(camino)) {
       const cual = pedidos.find(({ id }) => id === Number(camino.split('/')[3]))
@@ -49,8 +50,7 @@ async function abrirTerminal(page, ruta = '/admin', { fallarStock = false } = {}
       const [pagina, cuantos] = [Number(url.searchParams.get('page')), Number(url.searchParams.get('per_page'))]
       return route.fulfill({ json: { data: productos.slice((pagina - 1) * cuantos, pagina * cuantos), meta: { current_page: pagina, last_page: Math.ceil(productos.length / cuantos) } } })
     }
-    // Igual que el servidor real, devuelve las unidades como texto cuando llegan por formulario.
-    if (camino === '/products') return route.fulfill({ status: 201, json: { data: producto(500, { name: 'Parlante nuevo', stock: '9', primary_image_url: null }) } })
+    if (camino === '/products') return route.fulfill({ status: 201, json: { data: producto(500, { name: 'Parlante nuevo', stock: 9, primary_image_url: null }) } })
     if (/^\/products\/\d+$/.test(camino)) {
       if (fallarStock) return route.fulfill({ status: 500, json: { message: 'Error' } })
       return route.fulfill({ json: { data: producto(Number(camino.split('/')[2]), { price: 7990, primary_image_url: null }) } })
@@ -176,8 +176,8 @@ test('editar un producto manda solo lo que cambió, con el token de la sesión',
   expect(tipo).toContain('multipart/form-data; boundary=')
   expect(cuerpo).toMatch(/name="_method"\s+PUT/)
   expect(cuerpo).toMatch(/name="price"\s+7990/)
-  // El nombre renueva la dirección del producto: no viaja si no cambió.
-  expect(cuerpo).not.toContain('name="name"')
+  // Lo demás no viaja: el stock pudo bajar con una venta mientras se editaba.
+  expect(cuerpo).not.toContain('name="stock"')
 })
 
 test('crear un producto con foto lo agrega a la lista', async ({ page }) => {

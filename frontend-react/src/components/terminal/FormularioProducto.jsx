@@ -47,7 +47,7 @@ export default function FormularioProducto({ producto, categorias, alCerrar, alG
 
   const enviar = async (evento) => {
     evento.preventDefault();
-    // Al editar viaja solo lo que cambió: el servidor renueva la dirección del producto cada vez que recibe el nombre.
+    // Al editar viaja solo lo que cambió: así no se pisa, por ejemplo, un stock que bajó con una venta.
     const cambios = Object.entries(valores).filter(([campo, valor]) => !producto || String(valor) !== String(originales[campo]));
     if (producto && cambios.length === 0 && !foto) {
       ventana.current.close();
@@ -60,8 +60,7 @@ export default function FormularioProducto({ producto, categorias, alCerrar, alG
     if (producto) cuerpo.append('_method', 'PUT');
     try {
       const { data } = await api.post(producto ? `/products/${producto.id}` : '/products', cuerpo);
-      // El servidor devuelve las unidades tal como llegaron en el formulario: como texto.
-      alGuardar({ ...data, stock: Number(data.stock) });
+      alGuardar(data);
     } catch (error) {
       const malos = Object.keys(error.data?.errors ?? {});
       setErrores(Object.fromEntries(malos.map((campo) => [campo, 'El servidor no aceptó este dato.'])));
