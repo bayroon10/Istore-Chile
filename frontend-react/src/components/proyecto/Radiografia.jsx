@@ -21,7 +21,8 @@ export default function Radiografia() {
 
   const lamina = { '--razon': razon, '--corte': corte };
   const letrero = `destino letrero ${vertical ? 'left-[10%] top-[31.6%] h-[6.05%] w-[80%] text-[9.4cqw]' : 'left-[18.1%] top-[8.4%] h-[12.9%] w-[64.2%] text-[7.4cqw]'}`;
-  const rotulo = 'letrero absolute bottom-[6cqh] px-[0.35em] pb-[0.14em] pt-[0.2em] text-[clamp(1.6rem,min(6.4cqw,10cqh),4.75rem)]';
+  // En una pantalla angosta y baja, los rótulos suben para que el botón de Santi no los tape.
+  const rotulo = 'letrero absolute bottom-[6cqh] max-sm:[@media(max-height:37rem)]:bottom-[calc(6cqh+5rem)] px-[0.35em] pb-[0.14em] pt-[0.2em] text-[clamp(1.6rem,min(6.4cqw,10cqh),4.75rem)]';
 
   return (
     <header className="radiografia escena sobre-oscuro" data-moviendo={moviendo} style={{ '--lado': `${lado}%` }}>

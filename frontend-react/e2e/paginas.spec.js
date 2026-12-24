@@ -91,6 +91,16 @@ test('desde la página del proyecto se abre un pedido en el panel de prueba, sin
   expect(peticiones).toEqual([])
 })
 
+test('en un celular chico, el botón de Santi no tapa los rótulos de la foto', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await simularApi(page)
+  await page.goto('/proyecto')
+
+  const rotulo = await page.getByText('Por dentro', { exact: true }).boundingBox()
+  const boton = await page.getByRole('button', { name: 'Abrir asistente de compras Santi' }).boundingBox()
+  expect(rotulo.y + rotulo.height).toBeLessThanOrEqual(boton.y)
+})
+
 test('apagar la IA desde la página del proyecto muestra lo que Santi responde solo', async ({ page }) => {
   await simularApi(page)
   const alChat = []
