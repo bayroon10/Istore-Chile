@@ -37,7 +37,7 @@ class ChatbotController extends Controller
         try {
             $result = $this->santiAgent->handle(
                 $validated['message'],
-                $request->user(),
+                $request->user('sanctum'),
                 $validated['draft_request_id'] ?? null,
                 array_values($validated['history'] ?? []),
             );
@@ -72,7 +72,7 @@ class ChatbotController extends Controller
             'viewing' => ['sometimes', 'nullable', 'string', 'regex:/^[a-z0-9-]{1,120}$/'],
         ]);
         $photo = isset($validated['photo']) ? $this->photo($validated['photo']) : null;
-        $user = $request->user();
+        $user = $request->user('sanctum');
 
         return response()->stream(function () use ($validated, $photo, $user): void {
             $send = static function (string $event, array $data): void {

@@ -190,36 +190,4 @@ class CartController extends Controller
             return $this->errorResponse($e);
         }
     }
-
-    /**
-     * POST /api/cart/sync
-     *
-     * Transfiere el carrito de invitado al usuario autenticado (post-login).
-     * El frontend envía el session_id que usaba como invitado.
-     *
-     * Body: { "session_id": "abc-123-uuid" }
-     */
-    public function sync(Request $request): JsonResponse
-    {
-        $request->validate([
-            'session_id' => 'required|string|uuid',
-        ]);
-
-        $user = $request->user();
-
-        if (!$user) {
-            return response()->json(['error' => 'Debes estar autenticado para sincronizar el carrito.'], 401);
-        }
-
-        try {
-            $cart = $this->cartService->syncGuestCartToUser(
-                $user,
-                $request->session_id,
-            );
-
-            return $this->cartResponse($cart);
-        } catch (Exception $e) {
-            return $this->errorResponse($e);
-        }
-    }
 }

@@ -1,7 +1,7 @@
 /**
- * Cliente para hablar con la API. Las rutas van a la misma dirección de la tienda
- * y Vercel las manda al servidor. La sesión usa cookies: el token guardado es de
- * la versión anterior.
+ * Cliente para hablar con la API. Las rutas van a la misma dirección de la tienda y Vercel las manda al servidor.
+ * La cuenta se reconoce por una cookie de sesión que este código no puede leer. La que sí puede leer es XSRF-TOKEN:
+ * llega junto con ella y hay que devolver su valor en cada cambio, para que otra página no pueda hacerlo por la persona.
  */
 
 import { mensajeDeError, SIN_CONEXION, SIN_COOKIES } from './errores';
@@ -9,41 +9,27 @@ import { mensajeDeError, SIN_CONEXION, SIN_COOKIES } from './errores';
 const API_BASE = '/api';
 const CSRF_COOKIE_URL = '/sanctum/csrf-cookie';
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const CODIGO_DE_BOLSA = 'istore_session_id';
 let csrfPromise = null;
 
-function getSessionId() {
-  let sessionId = localStorage.getItem('istore_session_id');
-  if (!sessionId) {
-    sessionId = crypto.randomUUID();
-    localStorage.setItem('istore_session_id', sessionId);
-  }
-  return sessionId;
+/** El código al azar de la bolsa de quien no ha entrado a su cuenta, o null si todavía no tiene. */
+const getSessionId = () => localStorage.getItem(CODIGO_DE_BOLSA);
+
+function ensureSessionId() {
+  if (!getSessionId()) localStorage.setItem(CODIGO_DE_BOLSA, crypto.randomUUID());
+  return getSessionId();
 }
 
-function getToken() {
-  return localStorage.getItem('token_istore') || localStorage.getItem('cliente_token');
-}
+/** Al entrar, la bolsa pasa a la cuenta y su código ya no sirve. */
+const forgetSessionId = () => localStorage.removeItem(CODIGO_DE_BOLSA);
 
+/** El valor de la cookie XSRF-TOKEN. Si es null, en este navegador nadie ha entrado a una cuenta. */
 function getXsrfToken() {
-  if (typeof document === 'undefined') {
-    return null;
-  }
-
   const cookie = document.cookie
     .split('; ')
     .find((entry) => entry.startsWith('XSRF-TOKEN='));
 
-  if (!cookie) {
-    return null;
-  }
-
-  const value = cookie.slice('XSRF-TOKEN='.length);
-
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
+  return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : null;
 }
 
 /** Como fetch, pero si no hay conexión lo dice en palabras simples. */
@@ -55,45 +41,34 @@ async function pedir(url, opciones) {
   }
 }
 
-export async function ensureCsrf() {
-  const existingToken = getXsrfToken();
-  if (existingToken) {
-    return existingToken;
-  }
+/** Pide al servidor una cookie XSRF-TOKEN nueva. Si varios la piden a la vez, va una sola petición. */
+function renewCsrf() {
+  csrfPromise ??= pedir(CSRF_COOKIE_URL, { headers: { Accept: 'application/json' }, credentials: 'include' })
+    .then((response) => {
+      if (!response.ok) {
+        const error = new Error(mensajeDeError(response.status));
+        error.status = response.status;
+        throw error;
+      }
 
-  if (!csrfPromise) {
-    csrfPromise = pedir(CSRF_COOKIE_URL, {
-      headers: { Accept: 'application/json' },
-      credentials: 'include',
+      const token = getXsrfToken();
+      if (!token) throw new Error(SIN_COOKIES);
+      return token;
     })
-      .then((response) => {
-        if (!response.ok) {
-          const error = new Error(mensajeDeError(response.status));
-          error.status = response.status;
-          throw error;
-        }
-
-        const token = getXsrfToken();
-        if (!token) {
-          throw new Error(SIN_COOKIES);
-        }
-
-        return token;
-      })
-      .finally(() => {
-        csrfPromise = null;
-      });
-  }
+    .finally(() => { csrfPromise = null; });
 
   return csrfPromise;
 }
 
-function apiUrl(endpoint) {
-  const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+const ensureCsrf = async () => getXsrfToken() ?? renewCsrf();
 
-  return path === API_BASE || path.startsWith(`${API_BASE}/`)
-    ? path
-    : `${API_BASE}${path}`;
+/**
+ * Hace un cambio con `enviar(token)`. El servidor contesta 419 si ya no reconoce la sesión, por ejemplo porque se
+ * reinició: ahí se pide una nueva y se prueba una vez más.
+ */
+export async function conCsrf(token, enviar) {
+  const response = await enviar(token);
+  return response.status === 419 ? enviar(await renewCsrf()) : response;
 }
 
 // Los formularios con archivos viajan tal cual: el navegador les pone el tipo y el separador.
@@ -101,44 +76,29 @@ const esFormulario = (cuerpo) => cuerpo instanceof FormData;
 const preparar = (cuerpo) => (esFormulario(cuerpo) ? cuerpo : JSON.stringify(cuerpo));
 
 async function apiRequest(endpoint, { comoArchivo = false, ...options } = {}) {
-  const method = (options.method || 'GET').toUpperCase();
-  const xsrfToken = MUTATING_METHODS.has(method) ? await ensureCsrf() : getXsrfToken();
-  const token = getToken();
-  const sessionId = getSessionId();
+  const cambia = MUTATING_METHODS.has((options.method || 'GET').toUpperCase());
+  const sessionId = endpoint.startsWith('/cart') ? ensureSessionId() : getSessionId();
+  // La bolsa y Santi sirven sin cuenta: a quien no tiene una sesión no hay que crearle otra.
+  const xsrfToken = cambia && !/^\/(cart|chatbot)\b/.test(endpoint) ? await ensureCsrf() : getXsrfToken();
 
-  const headers = {
-    Accept: 'application/json',
-    ...(esFormulario(options.body) ? {} : { 'Content-Type': 'application/json' }),
-    'X-Session-Id': sessionId,
-    ...(xsrfToken ? { 'X-XSRF-TOKEN': xsrfToken } : {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(options.headers || {}),
-  };
-
-  const response = await pedir(apiUrl(endpoint), {
+  const response = await conCsrf(xsrfToken, (token) => pedir(API_BASE + endpoint, {
     ...options,
-    headers,
+    headers: {
+      Accept: 'application/json',
+      ...(esFormulario(options.body) ? {} : { 'Content-Type': 'application/json' }),
+      ...(sessionId ? { 'X-Session-Id': sessionId } : {}),
+      ...(token ? { 'X-XSRF-TOKEN': token } : {}),
+      ...(options.headers || {}),
+    },
     credentials: 'include',
-  });
+  }));
 
   if (response.status === 204) {
     return { ok: true, data: null, status: 204 };
   }
 
-  if (response.status === 401 && token) {
-    localStorage.removeItem('token_istore');
-    localStorage.removeItem('cliente_token');
-    localStorage.removeItem('role_istore');
-    localStorage.removeItem('usuario_istore');
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('auth:expired'));
-    }
-
-    const error = new Error('Sesión expirada. Por favor inicia sesión nuevamente.');
-    error.status = 401;
-    throw error;
-  }
+  // Si había alguien en su cuenta, la tienda se entera de que la sesión se cerró.
+  if (response.status === 401) window.dispatchEvent(new CustomEvent('auth:expired'));
 
   if (comoArchivo && response.ok) {
     return response.blob();
@@ -174,20 +134,13 @@ const api = {
     body: JSON.stringify(body),
   }),
 
-  patch: (endpoint, body) => apiRequest(endpoint, {
-    method: 'PATCH',
-    body: JSON.stringify(body),
-  }),
-
   delete: (endpoint) => apiRequest(endpoint, {
     method: 'DELETE',
   }),
 
-  ensureCsrf,
   getSessionId,
-  getToken,
+  forgetSessionId,
   getXsrfToken,
-  API_BASE,
 };
 
 export default api;

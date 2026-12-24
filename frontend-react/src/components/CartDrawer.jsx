@@ -33,7 +33,7 @@ function Linea({ item, ocupado, alCambiar, alQuitar }) {
 
 /** La bolsa de compras. Se abre por la derecha y parece un boleto de micro. */
 export default function CartDrawer() {
-  const { verCarrito, cerrarCarrito, items, totalItems, totalPrice, updateQuantity, removeItem } = useCart();
+  const { verCarrito, cerrarCarrito, items, fallo, totalItems, totalPrice, updateQuantity, removeItem, refreshCart } = useCart();
   const { isAuthenticated } = useAuth();
   const navegar = useNavigate();
   // Mientras se guarda un cambio, esa línea queda bloqueada.
@@ -93,9 +93,9 @@ export default function CartDrawer() {
           <div className="relative flex flex-1 flex-col overflow-hidden bg-[#4d9a95]">
             <img src="/calle/paradero-1100.webp" alt="" loading="lazy" className="absolute inset-x-0 bottom-0 h-3/5 w-full object-cover object-[78%_100%]" />
             <div className="relative bg-linear-to-b from-[#3b8680] from-70% to-transparent px-6 pb-24 pt-12 text-cal">
-              <p className="letrero text-5xl">Aquí no ha subido nadie</p>
-              <p className="mt-3 text-lg font-medium leading-snug">Tu bolsa está vacía.</p>
-              <button onClick={irAlCatalogo} className="boton boton-micro mt-6">Ver productos</button>
+              <p className="letrero text-5xl">{fallo ? 'La micro viene atrasada' : 'Aquí no ha subido nadie'}</p>
+              <p role={fallo ? 'alert' : undefined} className="mt-3 text-lg font-medium leading-snug">{fallo ? 'No pudimos cargar tu bolsa. El servidor puede estar despertando.' : 'Tu bolsa está vacía.'}</p>
+              <button onClick={fallo ? refreshCart : irAlCatalogo} className="boton boton-micro mt-6">{fallo ? 'Reintentar' : 'Ver productos'}</button>
             </div>
           </div>
         ) : (

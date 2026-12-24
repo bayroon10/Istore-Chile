@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { simularApi } from './api-simulada.js'
+import { entrar, simularApi } from './api-simulada.js'
 
 const pideAStripe = (registro) => registro.externas.some((url) => new URL(url).hostname === 'js.stripe.com')
 
@@ -28,6 +28,7 @@ test('Stripe y el panel de administración no se descargan al ver el catálogo',
 
 test('el checkout carga el formulario y Stripe cuando se abre', async ({ page }) => {
   const registro = await simularApi(page)
+  await entrar(page)
   await page.goto('/tienda?checkout=true')
 
   await expect(page.getByText('Pago procesado por Stripe en modo de prueba.')).toBeVisible()
@@ -36,7 +37,8 @@ test('el checkout carga el formulario y Stripe cuando se abre', async ({ page })
 
 test('el panel de administración carga para un administrador', async ({ page }) => {
   await simularApi(page)
-  await page.route('**/api/cliente/perfil', (route) => route.fulfill({ json: { user: { name: 'Admin', role: 'admin' } } }))
+  await entrar(page, { name: 'Admin', role: 'admin' })
+  await page.route('**/api/admin/**', (route) => route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1, total: 0 } } }))
   await page.goto('/admin/pedidos')
 
   await expect(page.getByRole('link', { name: 'Inventario' })).toBeVisible()

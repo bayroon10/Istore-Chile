@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
 import { usePanel } from '../hooks/usePanel';
+import useSalir from '../hooks/useSalir';
 
 const SECCIONES = [['', 'Terminal'], ['/inventario', 'Inventario'], ['/pedidos', 'Pedidos'], ['/opiniones', 'Opiniones']];
 export const ENLACE = 'relative flex min-h-11 shrink-0 cursor-pointer items-center rounded-chapa px-2 font-bold transition-colors sm:px-4';
 
+/** Al cerrar la sesión, la página del panel lleva sola a la de ingreso. */
 function Salir() {
-  const { logout } = useAuth();
-
-  const salir = async () => {
-    await logout().catch(() => {});
-    window.location.href = '/admin/login';
-  };
+  const salir = useSalir();
 
   return <button onClick={salir} className={`${ENLACE} hover:bg-asfalto-3`}>Salir</button>;
 }

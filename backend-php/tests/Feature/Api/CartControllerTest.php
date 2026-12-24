@@ -250,11 +250,11 @@ class CartControllerTest extends TestCase
         foreach ([[$accountBag, $inBoth, 3], [$accountBag, $soldOut, 2], [$visitorBag, $inBoth, 2], [$visitorBag, $soldOut, 1], [$visitorBag, $onlyVisitor, 5]] as [$bag, $product, $quantity]) {
             CartItem::create(['cart_id' => $bag->id, 'product_id' => $product->id, 'quantity' => $quantity]);
         }
-        Sanctum::actingAs($user);
 
         // La segunda vez ya no hay nada que unir.
-        $this->postJson('/api/cart/sync', ['session_id' => $visit])->assertOk();
-        $this->postJson('/api/cart/sync', ['session_id' => $visit])->assertOk();
+        foreach (range(1, 2) as $time) {
+            $this->postJson('/api/cliente/login', ['email' => $user->email, 'password' => 'password'], ['X-Session-Id' => $visit])->assertOk();
+        }
 
         $this->assertEqualsCanonicalizing(
             [[$inBoth->id, 4], [$soldOut->id, 1], [$onlyVisitor->id, 5]],

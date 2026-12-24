@@ -2,48 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\OpensAccount;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use App\Models\User;
-use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
+/** La entrada al panel de administración. */
 class AuthController extends Controller
 {
-    public function login(Request $request)
+    use OpensAccount;
+
+    /** POST /api/login */
+    public function login(Request $request): JsonResponse
     {
-        $credenciales = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string'
-        ]);
+        $datos = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
+        $user = $this->accountOf($datos['email'], $datos['password']);
 
-        if (Auth::attempt(['email' => fn ($query) => $query->withEmail($credenciales['email'])] + $credenciales)) {
-            $user = Auth::user();
-
-            if (EnsureFrontendRequestsAreStateful::fromFrontend($request)) {
-                $request->session()->regenerate();
-            }
-
-            $token = $user->createToken('token_admin')->plainTextToken;
-            
-            // Sincronizar carrito de invitado si existe session_id
-            $sessionId = $request->header('X-Session-Id');
-            if ($sessionId) {
-                try {
-                    $cartService = app(\App\Services\CartService::class);
-                    $cartService->syncGuestCartToUser($user, $sessionId);
-                } catch (\Exception $e) {
-                    \Illuminate\Support\Facades\Log::error('Error al sincronizar carrito en AuthController login: ' . $e->getMessage());
-                }
-            }
-
-            return response()->json([
-                'mensaje' => 'Bienvenido al panel',
-                'token'   => $token,
-                'usuario' => $user->name,
-                'role'    => $user->role,   // campo renombrado: rol → role
-            ])->cookie('token_istore', $token, 10080, '/', null, true, true, false, 'None');
+        if ($user === null) {
+            return response()->json(['error' => 'Correo o contraseña incorrectos'], 401);
         }
 
-        return response()->json(['error' => 'Credenciales incorrectas'], 401);
+        return response()->json([
+            'mensaje' => 'Bienvenido al panel',
+            'usuario' => $user->name,
+            'role' => $user->role,
+            ...$this->openAccount($user, $request),
+        ]);
     }
 }

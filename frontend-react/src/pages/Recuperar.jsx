@@ -4,7 +4,6 @@ import Campo from '../components/Campo';
 import Footer from '../components/Footer';
 import Paradero from '../components/Paradero';
 import { useAuth } from '../hooks/useAuth';
-import { useCart } from '../hooks/useCart';
 import useTituloPagina from '../hooks/useTituloPagina';
 import api from '../lib/api';
 import { avisar } from '../lib/aviso';
@@ -58,7 +57,6 @@ function PedirEnlace({ inicial }) {
 
 function ElegirContrasena({ codigo, correo }) {
   const { login } = useAuth();
-  const { refreshCart } = useCart();
   const navegar = useNavigate();
   const [contrasena, setContrasena] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -78,7 +76,6 @@ function ElegirContrasena({ codigo, correo }) {
 
     // La contraseña ya cambió. Si no se pudo entrar al tiro, la página de la cuenta la pide.
     const entro = await login(correo, contrasena).then(() => true, () => false);
-    if (entro) refreshCart();
     navegar('/mi-cuenta', { replace: true });
     avisar({ title: 'Contraseña cambiada', text: entro ? 'Ya estás en tu cuenta.' : 'Ahora entra con la nueva.', icon: 'success' });
   };

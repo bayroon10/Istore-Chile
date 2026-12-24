@@ -13,10 +13,9 @@ const DATOS = [
 ];
 
 const NAVEGADOR = [
-  ['Cookies de sesión', 'Una mantiene la sesión con el servidor y otra (XSRF-TOKEN) evita que otro sitio envíe formularios en tu nombre.'],
-  ['Cookie token_istore', 'Se crea al iniciar sesión o registrarte para reconocer tu cuenta. Dura hasta 7 días o hasta que cierras la sesión.'],
+  ['Cookies de sesión', 'Una reconoce tu cuenta y la otra (XSRF-TOKEN) evita que otro sitio envíe formularios en tu nombre. Se crean al registrarte, al entrar o al recuperar tu contraseña, no al mirar la tienda, y duran un día desde tu última visita.'],
   ['Conversaciones con Santi', 'Se guardan las últimas 30 en el almacenamiento local (istore_santi), con una versión reducida de las fotos que enviaste. Las puedes borrar de a una, o todas juntas, en la página de Santi.'],
-  ['Almacenamiento local', 'También guarda el código al azar de tu bolsa (istore_session_id), tus favoritos (istore_favoritos), los productos que comparas (istore_comparar) y, si inicias sesión, una clave de acceso a tu cuenta (token_istore).'],
+  ['Almacenamiento local', 'También guarda el código al azar de tu bolsa (istore_session_id), tus favoritos (istore_favoritos) y los productos que comparas (istore_comparar).'],
 ];
 
 const SERVICIOS = [

@@ -1,4 +1,4 @@
-import api from '../api.js';
+import api, { conCsrf } from '../api.js';
 
 // Conversación con la IA del servidor. La respuesta llega en vivo (Server-Sent Events): primero lo
 // que Santi va consultando, luego el texto de a poco y al final la respuesta completa.
@@ -42,14 +42,13 @@ export async function conversar({ mensaje, historial, foto, viendo }, { senal, a
 
   try {
     if (enVivo) {
-      const token = api.getToken();
-      const respuesta = await fetch('/api/chatbot/stream', {
+      const respuesta = await conCsrf(api.getXsrfToken(), (token) => fetch('/api/chatbot/stream', {
         method: 'POST',
-        headers: { Accept: 'text/event-stream', 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+        headers: { Accept: 'text/event-stream', 'Content-Type': 'application/json', ...(token && { 'X-XSRF-TOKEN': token }) },
         body: JSON.stringify({ message: mensaje, history: historial, ...(foto && { photo: foto }), ...(viendo && { viewing: viendo }) }),
         credentials: 'include',
         signal: corte.signal,
-      });
+      }));
       if (respuesta.ok && respuesta.headers.get('content-type')?.includes('text/event-stream')) {
         for await (const [evento, datos] of leerEventos(respuesta)) {
           vigilar();

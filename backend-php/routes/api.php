@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\ChatbotController;
 use App\Http\Controllers\ClienteAuthController;
 use App\Http\Controllers\ContrasenaController;
 use App\Http\Middleware\ReleaseUnpaidOrders;
+use App\Http\Middleware\UseSessionIfPresent;
 
 // Un id son solo números. Con cualquier otra cosa la ruta no existe (404), en vez de llegar a la base y caerse (500).
 Route::patterns(array_fill_keys(['id', 'productId', 'imageId', 'category'], '[0-9]{1,18}'));
@@ -28,16 +29,19 @@ Route::get('/products/{idOrSlug}', [ProductController::class, 'show']);
 Route::get('/products/{idOrSlug}/reviews', [ReviewController::class, 'index'])->middleware('throttle:60,1,opiniones');
 Route::get('/categories', [CategoryController::class, 'index'])->middleware('throttle:60,1,categorias');
 Route::post('/webhooks/stripe', [WebhookController::class, 'handle'])->middleware('throttle:60,1,webhooks');
-Route::post('/chatbot', [ChatbotController::class, 'chat'])->middleware('throttle:30,1,chat');
-Route::post('/chatbot/stream', [ChatbotController::class, 'stream'])->middleware('throttle:30,1,chat');
 
-// Carrito sin cuenta: se reconoce por el encabezado X-Session-Id
-Route::prefix('cart')->middleware('throttle:60,1,bolsa')->group(function () {
-    Route::get('/', [CartController::class, 'show']);
-    Route::post('/items', [CartController::class, 'addItem']);
-    Route::put('/items/{productId}', [CartController::class, 'updateItem']);
-    Route::delete('/items/{productId}', [CartController::class, 'removeItem']);
-    Route::delete('/', [CartController::class, 'clear']);
+// Con o sin cuenta. La bolsa de quien no ha entrado se reconoce por el encabezado X-Session-Id.
+Route::middleware(UseSessionIfPresent::class)->group(function () {
+    Route::prefix('cart')->middleware('throttle:60,1,bolsa')->group(function () {
+        Route::get('/', [CartController::class, 'show']);
+        Route::post('/items', [CartController::class, 'addItem']);
+        Route::put('/items/{productId}', [CartController::class, 'updateItem']);
+        Route::delete('/items/{productId}', [CartController::class, 'removeItem']);
+        Route::delete('/', [CartController::class, 'clear']);
+    });
+
+    Route::post('/chatbot', [ChatbotController::class, 'chat'])->middleware('throttle:30,1,chat');
+    Route::post('/chatbot/stream', [ChatbotController::class, 'stream'])->middleware('throttle:30,1,chat');
 });
 
 // Rutas con sesión (Sanctum)
@@ -49,9 +53,6 @@ Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStat
 
     Route::post('/cliente/recuperar', [ContrasenaController::class, 'pedirEnlace'])->middleware('throttle:5,1,recuperar');
     Route::post('/cliente/restablecer', [ContrasenaController::class, 'restablecer'])->middleware('throttle:5,1,restablecer');
-
-    // Sync requiere autenticación (sincroniza carrito a usuario logueado)
-    Route::middleware('auth:sanctum')->post('/cart/sync', [CartController::class, 'sync']);
 
     // RUTAS AUTENTICADAS (Cualquier usuario con token/cookie)
     Route::middleware('auth:sanctum')->group(function () {

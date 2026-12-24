@@ -10,7 +10,7 @@ const AVISOS = [
   [/valid email/i, () => 'Revisa el correo: no está bien escrito.'],
   [/field is required/i, () => 'Falta completar un dato.'],
   [/csrf token/i, () => 'La sesión venció. Recarga la página e inténtalo de nuevo.'],
-  [/unauthenticated/i, () => 'Inicia sesión para continuar.'],
+  [/unauthenticated|no estás autenticado/i, () => 'Tu sesión se cerró. Entra de nuevo a tu cuenta para continuar.'],
   [/unauthorized/i, () => 'Tu cuenta no tiene permiso para hacer esto.'],
   [/no query results/i, () => 'Eso ya no está en la tienda.'],
   // La página nueva puede publicarse unos minutos antes que el servidor.

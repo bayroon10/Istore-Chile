@@ -159,13 +159,13 @@ function MiOpinion({ slug, opinion, puedeCambiar, enfocar, alCambiar, alBorrar }
 /** Cartel para opinar. Cambia según si compraste el producto y si ya opinaste. */
 export default function Cartel({ producto, enVenta, alCambiarLoPublicado }) {
   const { slug } = producto;
-  const { user, loading, token } = useAuth();
+  const { user, loading } = useAuth();
   const cargar = useCallback(() => (user ? api.get(`/products/${encodeURIComponent(slug)}/review`) : Promise.resolve(null)), [slug, user]);
   const { datos, fallo, cambiar, reintentar } = useCarga(cargar);
   const [cambiando, setCambiando] = useState(false);
   const [porAccion, setPorAccion] = useState(false);
 
-  if (!user && !(loading && token)) return <SeBusca sinSesion enVenta={enVenta} />;
+  if (!user && !loading) return <SeBusca sinSesion enVenta={enVenta} />;
   if (fallo) {
     return (
       <Papel>

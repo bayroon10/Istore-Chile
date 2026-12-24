@@ -8,8 +8,8 @@ import Footer from '../components/Footer';
 import Paradero from '../components/Paradero';
 import Pedido from '../components/Pedido';
 import { useAuth } from '../hooks/useAuth';
-import { useCart } from '../hooks/useCart';
 import useCarga from '../hooks/useCarga';
+import useSalir from '../hooks/useSalir';
 import useTituloPagina from '../hooks/useTituloPagina';
 import api from '../lib/api';
 import { avisar } from '../lib/aviso';
@@ -19,9 +19,10 @@ import { traerTodo } from '../lib/terminal';
 const cargar = () => traerTodo(api, '/orders');
 const llevarA = (elemento) => elemento?.scrollIntoView();
 
-function Panel({ user, alSalir }) {
+function Panel({ user }) {
   const [parametros] = useSearchParams();
   const { datos: historial, fallo, cambiar, reintentar } = useCarga(cargar);
+  const salir = useSalir();
   // El que se acaba de pagar o el que se abre desde el correo.
   const buscado = parametros.get('order_id');
   const contrasena = useRef(null);
@@ -37,7 +38,7 @@ function Panel({ user, alSalir }) {
         <p className="break-words">{user.email}</p>
         <div className="mt-3 flex flex-wrap gap-2.5">
           <button onClick={irALaContrasena} className="boton boton-linea">Cambiar contraseña</button>
-          <button onClick={alSalir} className="boton boton-linea">Cerrar sesión</button>
+          <button onClick={salir} className="boton boton-linea">Cerrar sesión</button>
         </div>
       </Encabezado>
       <section aria-labelledby="titulo-pedidos" className="mx-auto min-h-[50vh] max-w-4xl px-3 py-14 sm:px-6 lg:py-20">
@@ -83,7 +84,6 @@ function Panel({ user, alSalir }) {
 
 function Ingreso() {
   const { login, register } = useAuth();
-  const { refreshCart } = useCart();
   const [modo, setModo] = useState('login');
   const [enviando, setEnviando] = useState(false);
   const [formulario, setFormulario] = useState({ name: '', email: '', password: '' });
@@ -96,7 +96,6 @@ function Ingreso() {
       if (modo === 'login') await login(formulario.email, formulario.password);
       else await register(formulario.name, formulario.email, formulario.password);
       avisar({ title: '¡Hola!', text: 'Ya iniciaste sesión.', icon: 'success', timer: 1500, showConfirmButton: false });
-      refreshCart();
     } catch (err) {
       avisar({ title: 'No pudimos entrar', text: err.message || 'Revisa tus datos e intenta de nuevo.', icon: 'error' });
       setEnviando(false);
@@ -137,6 +136,6 @@ function Ingreso() {
 
 export default function MiCuenta() {
   useTituloPagina('Mi cuenta');
-  const { user, isAuthenticated, logout } = useAuth();
-  return isAuthenticated && user ? <Panel user={user} alSalir={logout} /> : <Ingreso />;
+  const { user } = useAuth();
+  return user ? <Panel user={user} /> : <Ingreso />;
 }

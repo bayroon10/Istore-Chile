@@ -15,14 +15,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\AddSecurityHeaders::class);
         $middleware->trustProxies(at: '*');
 
-        $middleware->encryptCookies(except: [
-            'token_istore',
-        ]);
-
-        $middleware->validateCsrfTokens(except: [
-            'tienda/productos', // <-- Deja pasar a la tienda sin pase
-        ]);
-
         // Registramos el alias 'admin' para usar en rutas protegidas
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,

@@ -116,6 +116,11 @@ export async function simularApi(page, { productos = {}, opiniones = {}, santi, 
   return registro
 }
 
+export const ANA = { id: 7, name: 'Ana Prueba', email: 'ana@example.com', role: 'customer' }
+
+/** Hace que la tienda encuentre abierta la cuenta de esa persona. Va después de `simularApi`. */
+export const entrar = (page, persona = ANA) => page.route('**/api/cliente/perfil', (route) => route.fulfill({ json: { user: persona } }))
+
 // Stripe simulado: lo mínimo que usa @stripe/react-stripe-js. Rechaza la tarjeta
 // tantas veces como diga window.rechazos y anota cada cobro en window.cobros. window.respuesta la reemplaza.
 const STRIPE_SIMULADO = `

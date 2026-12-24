@@ -10,12 +10,11 @@ async function simularCuenta(page, respuestas = {}) {
   await simularApi(page)
   // Lo que la tienda pide al entrar. Sin esto contestaría 401, y la sesión se cerraría.
   await page.route('**/api/orders*', (route) => route.fulfill({ json: { data: [], meta: { last_page: 1 } } }))
-  await page.route('**/api/cart/sync', (route) => route.fulfill({ json: { data: { items: [], subtotal: 0 } } }))
   const enviado = {}
   for (const ruta of ['cliente/recuperar', 'cliente/restablecer', 'cliente/contrasena', 'cliente/login']) {
     await page.route(`**/api/${ruta}`, (route) => {
       enviado[ruta] = route.request().postDataJSON()
-      return route.fulfill(respuestas[ruta] ?? { json: ruta === 'cliente/login' ? { token: 'prueba', user: CAMILA } : { message: 'Listo.' } })
+      return route.fulfill(respuestas[ruta] ?? { json: ruta === 'cliente/login' ? { user: CAMILA } : { message: 'Listo.' } })
     })
   }
   return enviado
