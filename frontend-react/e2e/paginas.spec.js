@@ -91,8 +91,12 @@ test('la página del proyecto explica los recorridos, mide el servidor y abre a 
   await page.getByRole('button', { name: 'Medir ahora' }).click()
   await expect(page.getByText(/El servidor respondió en \d/)).toBeVisible()
 
-  // La línea de la portada separa la foto de su mapa de profundidad, y también se mueve con el teclado.
-  const linea = page.getByRole('slider', { name: 'Mover la línea entre la foto y su mapa de profundidad' })
+  // Al otro lado de la línea, la misma foto está escrita con el código de la portada. La línea también se mueve con el teclado.
+  const letras = page.locator('.rayos .codigo')
+  await expect(letras).toHaveAttribute('data-codigo', /function crearPintor.*function iniciarViaje/)
+  await expect(letras).toHaveCSS('background-image', /micro-h-\d+\.webp/)
+  await expect(letras).toHaveCSS('background-clip', 'text')
+  const linea = page.getByRole('slider', { name: 'Mover la línea entre la foto y el código' })
   await linea.focus()
   await page.keyboard.press('Home')
   await expect(linea).toHaveValue('0')

@@ -19,7 +19,7 @@ const FIJAS = [
     ruta: 'proyecto',
     titulo: 'Cómo está hecho',
     descripcion: 'Levanta el capó: cómo se conectan React, Laravel, PostgreSQL, Stripe y Gemini en esta tienda de demostración, y qué problemas hubo que resolver.',
-    alt: 'Una micro amarilla partida en dos: la foto a un lado y su mapa de profundidad al otro',
+    alt: 'Una micro amarilla partida en dos: la foto a un lado y, al otro, la misma foto escrita con código',
   },
   {
     ruta: 'panel',

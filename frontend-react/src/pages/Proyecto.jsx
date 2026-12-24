@@ -40,7 +40,7 @@ export default function Proyecto() {
               <a href="https://github.com/Bayroon10/Istore-Chile" target="_blank" rel="noreferrer" className="boton boton-micro mt-8 min-h-14 px-6 text-lg">Ver el código en GitHub</a>
             </div>
             <p className="max-w-xl text-lg font-medium leading-relaxed text-[#cfc9bb] lg:justify-self-end">
-              Mueve la línea de arriba. La portada es una sola foto, y ese mapa guarda qué tan lejos está cada punto. Un programa de WebGL lo recorre para mover la cámara: por eso puedes subirte a la micro sin que haya un video ni un modelo 3D.
+              Mueve la línea de arriba: al otro lado, la micro está escrita con el código que la mueve. La portada es una sola foto con un mapa que guarda qué tan lejos está cada punto. Un programa de WebGL lo recorre para mover la cámara: por eso puedes subirte sin que haya un video ni un modelo 3D.
             </p>
           </div>
         </div>

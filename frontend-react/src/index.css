@@ -859,26 +859,39 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
 /* ── LEVANTA EL CAPÓ ────────────────────────────────────────────────── */
 .radiografia { height: min(80svh, 52rem); }
 
-/* El otro lado de la línea: el mapa de profundidad, teñido con el amarillo de la micro. */
+/* El otro lado de la línea: la foto casi apagada y, encima, el código que la vuelve a dibujar. */
 .rayos {
   position: absolute;
   inset: 0;
-  background: var(--color-micro);
-  clip-path: inset(0 0 0 var(--lado));
+  background: var(--color-asfalto);
 }
 
-.rayos > .lamina { background: var(--color-micro); }
+.rayos > .lamina { background: var(--color-asfalto); }
+.rayos > .lamina > img { opacity: 0.3; }
 
-.rayos > .lamina > img {
-  mix-blend-mode: multiply;
-  filter: brightness(1.14) contrast(1.2);
+/* Cada letra es un recorte de la foto. Va dos veces, aclarándose a sí misma, porque entre las letras queda mucho negro.
+   Vive en su propia capa: al mover la línea, las letras no se pintan de nuevo. */
+.codigo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--foto) 0 0 / 100% 100%, var(--foto) 0 0 / 100% 100%;
+  background-blend-mode: screen;
+  background-clip: text;
+  color: transparent;
+  font-family: ui-monospace, Consolas, monospace;
+  font-weight: 800;
+  line-height: 1;
+  line-break: anywhere;
+  will-change: transform;
 }
+
+.codigo::before { content: attr(data-codigo); }
 
 /* El pasamanos que se corre de un lado a otro. */
 .poste {
   position: absolute;
   inset-block: 0;
-  left: var(--lado);
   width: 0.625rem;
   translate: -50% 0;
   background: linear-gradient(to right, #8d8a83, #f6f3ea 38%, #a9a59c 62%, #5f5c55);
