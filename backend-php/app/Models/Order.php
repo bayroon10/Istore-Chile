@@ -23,6 +23,9 @@ class Order extends Model
     /** Estados de un pedido pagado. */
     public const PAID_STATUSES = ['paid', 'processing', 'shipped', 'delivered'];
 
+    /** La hora de la tienda. La base de datos guarda todo en UTC. */
+    public const TIMEZONE = 'America/Santiago';
+
     /** Minutos que se guarda el stock de un pedido sin pagar. */
     public const PAYMENT_WINDOW_MINUTES = 60;
 
@@ -73,7 +76,7 @@ class Order extends Model
 
         static::created(function (Order $order) {
             if (Str::isUuid(Str::after($order->order_number, 'IST-'))) {
-                $order->order_number = sprintf('IST-%s-%04d', $order->created_at->format('Ymd'), $order->id);
+                $order->order_number = sprintf('IST-%s-%04d', $order->created_at->timezone(self::TIMEZONE)->format('Ymd'), $order->id);
                 $order->saveQuietly();
             }
         });

@@ -232,7 +232,7 @@ class OrderControllerTest extends TestCase
         $third = $create();
 
         $this->assertNotSame($second->order_number, $third->order_number);
-        $this->assertSame(sprintf('IST-%s-%04d', $third->created_at->format('Ymd'), $third->id), $third->fresh()->order_number);
+        $this->assertSame(sprintf('IST-%s-%04d', $third->created_at->timezone('America/Santiago')->format('Ymd'), $third->id), $third->fresh()->order_number);
         $this->assertSame('LST-20260415-0001', Order::create(['order_number' => 'LST-20260415-0001', 'status' => 'paid', 'subtotal' => 1, 'total' => 1])->fresh()->order_number);
     }
 

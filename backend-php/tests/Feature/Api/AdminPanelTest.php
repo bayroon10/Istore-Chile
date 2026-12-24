@@ -7,11 +7,12 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Lo que hace la administración con las categorías y los productos. */
+/** Lo que hace la administración con las categorías, los productos y las cifras. */
 class AdminPanelTest extends TestCase
 {
     use RefreshDatabase;
@@ -96,5 +97,28 @@ class AdminPanelTest extends TestCase
         foreach (['/api/orders', '/api/admin/orders'] as $address) {
             $this->getJson("{$address}?per_page=-1")->assertOk()->assertJsonCount(1, 'data');
         }
+    }
+
+    public function test_sales_count_on_the_day_they_happen_in_chile(): void
+    {
+        // El miércoles a las 23:30 en Chile ya es jueves en la hora del servidor.
+        Carbon::setTestNow(Carbon::parse('2026-12-23 23:30', 'America/Santiago'));
+        $sell = fn (int $total, string $status, Carbon $when) => Order::create(['status' => $status, 'subtotal' => $total, 'total' => $total])->forceFill(['created_at' => $when, 'paid_at' => $status === 'cancelled' ? null : $when])->save();
+        $sell(1000, 'paid', now());
+        $sell(500, 'delivered', now()->subHours(23));
+        $sell(70, 'shipped', now()->subDays(6));
+        $sell(9000, 'cancelled', now());
+        $sell(8000, 'paid', now()->subDays(7));
+
+        $this->getJson('/api/admin/stats/sales-trend')->assertOk()->assertExactJson([
+            ['dia' => 'Jue', 'fecha' => '17/12', 'ingresos' => 70],
+            ['dia' => 'Vie', 'fecha' => '18/12', 'ingresos' => 0],
+            ['dia' => 'Sab', 'fecha' => '19/12', 'ingresos' => 0],
+            ['dia' => 'Dom', 'fecha' => '20/12', 'ingresos' => 0],
+            ['dia' => 'Lun', 'fecha' => '21/12', 'ingresos' => 0],
+            ['dia' => 'Mar', 'fecha' => '22/12', 'ingresos' => 0],
+            ['dia' => 'Mie', 'fecha' => '23/12', 'ingresos' => 1500],
+        ]);
+        $this->getJson('/api/estadisticas')->assertOk()->assertExactJson(['kpis' => ['total_revenue' => 9570, 'total_orders' => 4]]);
     }
 }
