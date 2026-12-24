@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import Campo from './Campo';
 import { useAuth } from '../hooks/useAuth';
+import { useCart } from '../hooks/useCart';
 import api from '../lib/api';
 import { avisar } from '../lib/aviso';
 import { ENVIOS } from '../lib/envios';
@@ -28,6 +29,7 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
   const stripe = useStripe();
   const elements = useElements();
   const { user } = useAuth();
+  const { abrirCarrito } = useCart();
   const [cargando, setCargando] = useState(false);
   const [fallo, setFallo] = useState(false);
 
@@ -134,6 +136,13 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
         });
       }
     } catch (error) {
+      // Algo se agotó o salió de la venta mientras pagaba. Se arregla en la bolsa, no en este formulario.
+      if (error.data?.code === 'BAG_CHANGED') {
+        await avisar({ title: 'Tu bolsa cambió', text: error.message, icon: 'info', confirmButtonText: 'Ver mi bolsa' });
+        cerrarModal();
+        abrirCarrito();
+        return;
+      }
       avisarFallo({ title: pedido ? 'No se pudo pagar' : 'No se pudo hacer el pedido', text: error.message || 'Inténtalo de nuevo en unos segundos.' });
     }
   };

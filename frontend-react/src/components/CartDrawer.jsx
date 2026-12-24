@@ -8,7 +8,16 @@ import ProductoImagen from './ProductoImagen';
 
 const CANTIDAD = 'flex size-9 cursor-pointer items-center justify-center rounded-chapa bg-cemento transition-colors hover:bg-micro disabled:cursor-not-allowed disabled:opacity-40';
 
+/** Lo que impide comprar una línea tal como está, o null. `quedan` son las unidades que sí se pueden llevar. */
+function problemaDe({ quantity, product }) {
+  if (product?.is_active === false) return { texto: 'Ya no está a la venta.', quedan: 0 };
+  if (product?.stock <= 0) return { texto: 'Se agotó.', quedan: 0 };
+  if (quantity > product?.stock) return { texto: product.stock === 1 ? 'Solo queda 1.' : `Solo quedan ${product.stock}.`, quedan: product.stock };
+  return null;
+}
+
 function Linea({ item, ocupado, alCambiar, alQuitar }) {
+  const problema = problemaDe(item);
   return (
     <li className={`flex gap-3 border-b border-cemento-2 py-4 last:border-0 ${ocupado ? 'opacity-50' : ''}`}>
       <span className="relative h-24 w-[4.8rem] shrink-0 overflow-hidden bg-turquesa">
@@ -25,6 +34,14 @@ function Linea({ item, ocupado, alCambiar, alQuitar }) {
           <button disabled={ocupado} onClick={() => alCambiar(item.quantity + 1)} aria-label={`Aumentar cantidad de ${item.product_name}`} className={CANTIDAD}><Plus aria-hidden="true" className="size-4" strokeWidth={3} /></button>
           <button disabled={ocupado} onClick={alQuitar} className="ml-auto cursor-pointer py-2 text-sm font-semibold text-rojo underline-offset-4 hover:underline disabled:cursor-not-allowed">Eliminar</button>
         </div>
+        {problema && (
+          <p className="mt-2 flex items-center justify-between gap-3 rounded-chapa bg-micro py-1 pl-3 pr-1 font-bold">
+            {problema.texto}
+            <button disabled={ocupado} onClick={problema.quedan ? () => alCambiar(problema.quedan) : alQuitar} className="boton boton-negro min-h-9! px-3! text-sm!">
+              {problema.quedan ? `Dejar ${problema.quedan}` : 'Quitar'}
+            </button>
+          </p>
+        )}
       </div>
     </li>
   );
@@ -34,6 +51,7 @@ function Linea({ item, ocupado, alCambiar, alQuitar }) {
 export default function CartDrawer() {
   const { verCarrito, cerrarCarrito, items, fallo, totalItems, totalPrice, updateQuantity, removeItem, refreshCart } = useCart();
   const navegar = useNavigate();
+  const porArreglar = items.some(problemaDe);
   // Mientras se guarda un cambio, esa línea queda bloqueada.
   const [ocupados, setOcupados] = useState({});
 
@@ -109,8 +127,8 @@ export default function CartDrawer() {
                 <span className="text-lg font-bold">Total</span>
                 <span className="letrero text-5xl">{formatearPrecio(totalPrice)}</span>
               </p>
-              <button onClick={pagar} className="boton boton-negro mt-4 min-h-14 w-full text-lg">Pagar ahora</button>
-              <p className="mt-3 text-center text-sm font-medium text-humo">El envío se elige en el paso siguiente.</p>
+              <button onClick={pagar} disabled={porArreglar} className="boton boton-negro mt-4 min-h-14 w-full text-lg">Pagar ahora</button>
+              <p className="mt-3 text-center text-sm font-medium text-humo">{porArreglar ? 'Para pagar, arregla primero lo marcado en amarillo.' : 'El envío se elige en el paso siguiente.'}</p>
             </div>
           </>
         )}

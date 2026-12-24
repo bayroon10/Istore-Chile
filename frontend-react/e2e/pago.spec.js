@@ -94,6 +94,36 @@ test('si no quedan más unidades, la bolsa lo explica', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'No se pudo cambiar' })).toContainText('Solo queda 1 unidad de «Producto 1».')
 })
 
+test('si algo se agota mientras pagas, vuelves a la bolsa y se arregla con un toque', async ({ page }) => {
+  await abrirCheckout(page)
+  const bolsa = { cantidad: 3, stock: 1 }
+  const contestar = (route) => route.fulfill({
+    json: { data: {
+      items: [{ id: 1, product_id: 1, quantity: bolsa.cantidad, subtotal: 50000 * bolsa.cantidad, product_name: 'Producto 1', product: { id: 1, stock: bolsa.stock, is_active: true } }],
+      total_items: bolsa.cantidad,
+      total_price: 50000 * bolsa.cantidad,
+    } },
+  })
+  await page.route('**/api/cart', contestar)
+  await page.route('**/api/cart/items/1', (route) => {
+    bolsa.cantidad = route.request().postDataJSON().quantity
+    return contestar(route)
+  })
+  await page.route('**/api/orders/checkout', (route) => route.fulfill({ status: 409, json: { error: 'Solo queda 1 unidad de «Producto 1». Ajusta tu bolsa para seguir.', code: 'BAG_CHANGED' } }))
+  await page.getByRole('button', { name: /confirmar/i }).click()
+
+  await expect(page.getByRole('dialog', { name: 'Tu bolsa cambió' })).toContainText('Solo queda 1 unidad de «Producto 1».')
+  await page.getByRole('button', { name: 'Ver mi bolsa' }).click()
+  await expect(page.getByRole('dialog', { name: 'Checkout Seguro' })).toHaveCount(0)
+  const ventana = page.getByRole('dialog', { name: 'Bolsa de compras' })
+  await expect(ventana.getByText('Solo queda 1.')).toBeVisible()
+  await expect(ventana.getByRole('button', { name: 'Pagar ahora' })).toBeDisabled()
+
+  await ventana.getByRole('button', { name: 'Dejar 1' }).click()
+  await expect(ventana.getByText('Solo queda 1.')).toHaveCount(0)
+  await expect(ventana.getByRole('button', { name: 'Pagar ahora' })).toBeEnabled()
+})
+
 test('en una pantalla baja se puede llegar al inicio y al final del formulario', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 600 })
   await abrirCheckout(page)

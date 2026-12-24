@@ -249,6 +249,20 @@ class OrderControllerTest extends TestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
+    public function test_an_order_too_big_for_stripe_is_not_created(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['price' => 60_000_000, 'stock' => 5]);
+        $this->addCartItem($user, $product, 2);
+
+        $this->checkoutAs($user, '3f0a4c86-5f0e-4c0e-9c39-0e8f5c8f2b11')
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'BAG_CHANGED');
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertSame(5, $product->fresh()->stock);
+    }
+
     private function checkoutAs(User $user, string $idempotencyKey): \Illuminate\Testing\TestResponse
     {
         Sanctum::actingAs($user);

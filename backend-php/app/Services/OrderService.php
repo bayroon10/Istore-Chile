@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\BagChangedException;
 use App\Exceptions\UserFacingException;
 use App\Models\Cart;
 use App\Models\CartItem;
@@ -19,6 +20,9 @@ use Throwable;
 
 class OrderService
 {
+    /** Stripe cobra hasta 8 cifras por pago. */
+    private const MAX_TOTAL = 99_999_999;
+
     private const CANCELLED = 'Este pedido se anuló y sus productos volvieron a la tienda. Agrégalos otra vez a tu bolsa.';
 
     public function __construct(
@@ -57,7 +61,7 @@ class OrderService
                     ->first();
 
                 if ($cart === null) {
-                    throw new UserFacingException('Tu bolsa está vacía. Agrega productos antes de pagar.');
+                    throw new BagChangedException('Tu bolsa está vacía. Agrega productos antes de pagar.');
                 }
 
                 $cartItems = CartItem::query()
@@ -67,7 +71,7 @@ class OrderService
                     ->get();
 
                 if ($cartItems->isEmpty()) {
-                    throw new UserFacingException('Tu bolsa está vacía. Agrega productos antes de pagar.');
+                    throw new BagChangedException('Tu bolsa está vacía. Agrega productos antes de pagar.');
                 }
 
                 $productIds = $cartItems->pluck('product_id')->unique()->sort()->values()->all();
@@ -85,15 +89,15 @@ class OrderService
                 foreach ($cartItems as $cartItem) {
                     $product = $products->get($cartItem->product_id);
                     if ($product === null) {
-                        throw new UserFacingException('Un producto de tu bolsa ya no existe. Quítalo para seguir.');
+                        throw new BagChangedException('Un producto de tu bolsa ya no existe. Quítalo para seguir.');
                     }
 
                     if (! $product->is_active) {
-                        throw new UserFacingException("«{$product->name}» ya no está a la venta. Quítalo de tu bolsa para seguir.");
+                        throw new BagChangedException("«{$product->name}» ya no está a la venta. Quítalo de tu bolsa para seguir.");
                     }
 
                     if ($product->stock < $cartItem->quantity) {
-                        throw new UserFacingException("{$product->stockNotice()} Ajusta tu bolsa para seguir.");
+                        throw new BagChangedException("{$product->stockNotice()} Ajusta tu bolsa para seguir.");
                     }
 
                     $itemSubtotal = $product->price * $cartItem->quantity;
@@ -115,6 +119,10 @@ class OrderService
                 };
                 $discount = 0;
                 $total = $subtotal + $shippingCost - $discount;
+
+                if ($total > self::MAX_TOTAL) {
+                    throw new BagChangedException('En un pago caben hasta $99.999.999. Lleva menos unidades o haz dos pedidos.');
+                }
 
                 $order = $this->createPendingOrder([
                     'user_id' => $user->id,
