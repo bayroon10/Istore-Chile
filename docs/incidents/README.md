@@ -1,5 +1,5 @@
-# Registro de Incidentes (Postmortems)
+# Errores que costó resolver
 
-| Fecha | Título | Documento |
-|---|---|---|
-| 2026-08-10 | Corrupción de booleanos + fallo de prepared statements con PgBouncer | [2026-08-10-pdo-emulate-prepares-pgbouncer.md](2026-08-10-pdo-emulate-prepares-pgbouncer.md) |
+| Fecha | Qué pasó |
+|---|---|
+| 10-08-2026 | [Los valores verdadero/falso se guardaban mal](2026-08-10-pdo-emulate-prepares-pgbouncer.md) |

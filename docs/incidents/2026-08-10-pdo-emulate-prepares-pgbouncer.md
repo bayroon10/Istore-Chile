@@ -1,38 +1,32 @@
-# Postmortem: Corrupción de booleanos + fallo de prepared statements con PgBouncer
+# Los valores verdadero/falso se guardaban mal
 
-**Fecha:** Agosto 2026  
-**Severidad:** Alta (corrupción silenciosa de datos en producción)  
-**Estado:** Resuelto  
+Agosto de 2026. Ya está resuelto.
 
-## Qué pasó
+## Qué pasaba
 
-La app estaba corrompiendo valores booleanos al leerlos/escribirlos contra Postgres en producción (Neon). No tiraba un error visible tipo 500 — los datos simplemente se guardaban o leían mal, que es peor porque no se nota hasta que alguien lo pesca en el negocio.
+En producción, algunos valores verdadero/falso se guardaban o se leían mal. La tienda no mostraba ningún error, así que era difícil darse cuenta.
 
-## Causa raíz
+## Por qué
 
-El problema tenía dos capas, no una:
+Eran dos problemas seguidos:
 
-1. La configuración de PDO tenía `ATTR_EMULATE_PREPARES => true`. Esto hace que PHP simule los prepared statements en el cliente en vez de dejar que Postgres los maneje de forma nativa. Al emular, se pierde precisión de tipo, y ahí es donde los booleanos se rompían.
-2. El fix obvio — poner `ATTR_EMULATE_PREPARES => false` para que Postgres maneje los prepares de forma nativa — arregló los booleanos pero rompió otra cosa: chocaba con **PgBouncer en modo transaction pooling** (que es como Neon maneja las conexiones). En ese modo, las conexiones se reciclan entre transacciones distintas, y los prepared statements nativos no sobreviven ese reciclaje.
+1. La conexión usaba `ATTR_EMULATE_PREPARES => true`. Con esa opción, PHP arma la consulta por su cuenta y se pierde el tipo de cada valor. Ahí se echaban a perder los verdadero/falso.
+2. La cambié a `false` y eso se arregló, pero empezaron a fallar otras consultas. Neon usa PgBouncer, que reparte las conexiones: una consulta preparada en una conexión podía terminar en otra, donde no existe.
 
-## Por qué costó encontrarla
+Parecían dos errores distintos, pero los dos venían de cómo PHP prepara las consultas. Por eso costó encontrarlo.
 
-Porque parecían dos bugs distintos en vez de uno con dos síntomas. Arreglar la primera capa (booleanos) hizo aparecer la segunda (pooling), lo cual podía leerse como "rompí algo al arreglar otra cosa" en vez de "esto es la misma causa raíz mostrando otra cara".
+## Cómo lo arreglé
 
-## Cómo se confirmó
+Con esta opción en `backend-php/config/database.php`:
 
-- Se exigió log literal en cada paso del diagnóstico, nunca conclusiones sin evidencia.
-- Se corrió `grep` de impacto global antes de aplicar cualquier fix, para saber qué más tocaba ese cambio de configuración.
-- La suite completa se corrió contra Postgres real (no SQLite), porque el bug solo aparece con Postgres + pooling real — en SQLite nunca se hubiera visto.
-- Se validó con una ráfaga de 10/10 requests exitosas en producción como prueba final de estabilidad.
+```php
+PDO::PGSQL_ATTR_DISABLE_PREPARES => true,
+```
 
-## Fix final
+Ahora PHP manda la consulta y sus valores juntos, sin prepararla antes. Así los valores llegan bien y da lo mismo qué conexión toque.
 
-`PDO::PGSQL_ATTR_DISABLE_PREPARES => true`
+Para comprobarlo corrí todas las pruebas con PostgreSQL y después hice 10 peticiones seguidas en producción. Salieron bien las 10.
 
-Esta opción es específica de Postgres y elimina los prepared statements por completo (ni emulados ni nativos), mandando el SQL directo. Resuelve las dos capas de una sola vez: no hay emulación que rompa tipos, y no hay prepared statement nativo que PgBouncer pueda invalidar al reciclar la conexión.
+## Qué aprendí
 
-## Qué cambia a futuro
-
-- Cualquier cambio de configuración de PDO/DB de acá en adelante se valida contra Postgres real con pooling real antes de darlo por cerrado — SQLite no es representativo de este tipo de bug.
-- Cuando un fix "arregla A pero rompe B", la pregunta correcta no es "¿qué rompí ahora?" sino "¿qué estoy asumiendo del entorno que no es cierto?". Acá la asunción rota fue que prepared statements nativos se comportan igual con o sin pooling.
+Con SQLite este error no aparece. Por eso las pruebas de GitHub Actions corren con PostgreSQL. Y si cambio algo de la conexión, tengo que probarlo también en Neon, que es donde está PgBouncer.
