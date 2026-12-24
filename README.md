@@ -1,70 +1,85 @@
-# 🍎 iStore Chile
+# iStore Chile
 
-[![Laravel 12](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel)](https://laravel.com)
-[![React 19](https://img.shields.io/badge/React-19.x-61DAFB?style=for-the-badge&logo=react)](https://react.dev)
-[![Vite 7](https://img.shields.io/badge/Vite-7.x-646CFF?style=for-the-badge&logo=vite)](https://vitejs.dev)
-[![Tailwind v4](https://img.shields.io/badge/Tailwind_v4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com)
-[![PHP 8.3](https://img.shields.io/badge/PHP-8.3-777BB4?style=for-the-badge&logo=php)](https://www.php.net)
+Tienda online de prueba que hice como proyecto personal. Vende tecnología, pero nada es de verdad: puedes comprar sin gastar plata.
 
-**iStore Chile** es un ecosistema e-commerce premium diseñado para la venta de productos tecnológicos Apple. Este proyecto demuestra una arquitectura Full Stack robusta, optimizada para el rendimiento y la escalabilidad, integrando IA y servicios de pago modernos.
+**Pruébala en https://istore-chile.vercel.app**
 
----
+[![Portada de iStore Chile: una micro amarilla con las categorías pegadas en el parabrisas](frontend-react/public/compartir.jpg)](https://istore-chile.vercel.app)
 
-## ⚡ Key Features (Technical Flex)
+## Qué puedes hacer
 
-*   **📈 Paginación Dinámica Server-Side:** Catálogo impulsado 100% por el backend con filtros avanzados y búsqueda optimizada en PostgreSQL.
-*   **🤖 Asistente IA (Santi):** Integración con **Google Gemini API** para consultas de stock y asesoría técnica personalizada.
-*   **💳 Checkout Seguro:** Flujo de pago completo con **Stripe** (modo test), incluyendo manejo de webhooks.
-*   **📸 Gestión Cloud:** Almacenamiento y optimización de imágenes mediante **Cloudinary**.
-*   **⏱️ Frontend Optimization:** Uso de custom hooks como `useDebounce` para prevenir API flooding y mejorar la UX.
+- Buscar, filtrar y comparar 48 productos.
+- Hablar con Santi, el asistente. Recomienda productos, los compara y arma un setup según tu presupuesto.
+- Pagar con la tarjeta de prueba `4242 4242 4242 4242` y ver el pedido en tu cuenta.
+- Opinar de lo que compraste.
+- Entrar al [panel de prueba](https://istore-chile.vercel.app/panel) sin cuenta. Puedes despachar pedidos, cambiar el stock y aprobar opiniones. Los datos son inventados y vuelven a empezar al recargar la página.
 
----
+## Con qué está hecha
 
-## 🏗️ Arquitectura
+| Parte | Con qué |
+|---|---|
+| Tienda | React 19, Vite y Tailwind. Está en Vercel |
+| Servidor | Laravel 12 y PHP 8.3, con Docker. Está en Render |
+| Base de datos | PostgreSQL, en Neon |
+| Pagos | Stripe, en modo de prueba |
+| Asistente | Gemini. Si no responde, la tienda contesta lo básico por su cuenta |
+| Fotos que se suben desde el panel | Cloudinary |
+| Correos | Brevo (opcional) |
+| Aviso de pedidos pagados | n8n (opcional). [Cómo funciona](automatizaciones/n8n/README.md) |
 
-*   **Backend:** Laravel 12 (API Stateless) + PostgreSQL (Neon.tech). Gestión de inventario, órdenes y seguridad con Sanctum.
-*   **Frontend:** React 19 + Vite 7 + Tailwind CSS v4. SPA reactiva desplegada en Vercel.
-*   **Infraestructura:** Docker (Backend) desplegado en Render.
+## Problemas que salieron en el camino
 
----
+- **El servidor gratis se duerme.** Si nadie entra, Render lo apaga y puede tardar cerca de un minuto en volver. Mientras tanto, la tienda muestra una copia del catálogo.
+- **Dos personas y una sola unidad.** Al crear el pedido, la base de datos bloquea el producto mientras descuenta el stock. Así solo una se lo lleva.
+- **Pedidos que nadie paga.** El stock se guarda una hora. Después el pedido se cancela y las unidades vuelven a la tienda.
+- **Pagar dos veces.** Cada compra lleva una clave única (`Idempotency-Key`). Si se corta internet y se intenta de nuevo, se usa el mismo pedido y el mismo cobro.
+- **A la bolsa llegaba otro producto.** El mismo número era un producto en la copia del catálogo y otro en la base de datos. Ahora se buscan por el nombre que va en la URL.
+- **Valores verdadero/falso que se guardaban mal.** Fue una opción de PHP con PostgreSQL. [Aquí está lo que pasó](docs/incidents/2026-08-10-pdo-emulate-prepares-pgbouncer.md).
 
-## ⚙️ Instalación Local
+## Cómo correrla en tu computador
 
-### 1. Clonar el repositorio
-```bash
-git clone https://github.com/bayroon10/Istore-Chile.git istore-chile
-cd istore-chile
-```
+Necesitas PHP 8.3 (con las extensiones `pdo_pgsql` y `pdo_sqlite`), Composer y Node 22. Usa dos terminales.
 
-### 2. Configuración del Backend (Laravel)
+**Servidor**
+
 ```bash
 cd backend-php
 composer install
-# Copia el .env y configura tus credenciales (DB, Stripe, Gemini, Cloudinary)
+cp .env.example .env
+```
+
+Para no instalar PostgreSQL, cambia `DB_CONNECTION` a `sqlite` en el archivo `.env` y borra la línea `DB_DATABASE`. Después:
+
+```bash
 php artisan key:generate
 php artisan migrate --seed
 php artisan serve
 ```
 
-### 3. Configuración del Frontend (React)
+**Tienda**
+
 ```bash
-cd ../frontend-react
+cd frontend-react
 npm install
-# Configura el VITE_API_URL en tu .env
+cp .env.example .env
 npm run dev
 ```
 
----
+Queda en http://localhost:5173. Sin las claves de Stripe y Gemini también abre, pero no se puede pagar y Santi responde solo lo básico. Las claves van en los archivos `.env`.
 
-## 🚀 Comandos Clave
+## Pruebas
 
-| Acción | Comando |
-| :--- | :--- |
-| **Levantar Entorno Dev** | `php artisan serve` / `npm run dev` |
-| **Ejecutar Tests** | `php artisan test` |
-| **Optimizar Producción** | `php artisan optimize` |
+Son 218 del servidor y 179 de la tienda. GitHub Actions las corre en cada pull request.
 
----
+```bash
+cd backend-php
+php artisan test
+```
 
-> [!TIP]
-> **iStore Chile** utiliza **Stripe** en modo de prueba para todas las transacciones financieras.
+```bash
+cd frontend-react
+npx playwright install chromium
+npm run test:e2e
+```
+
+Las fotos de los productos son de referencia. En [créditos](https://istore-chile.vercel.app/creditos) está cómo se hicieron.
