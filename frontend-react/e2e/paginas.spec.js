@@ -52,6 +52,32 @@ test('si un archivo diferido no se descarga, se avisa en vez de dejar la página
   await expect(page.locator('[data-stagger]')).toHaveCount(12)
 })
 
+test('la ventana de avisos se baja después de cargar la página, y sirve aunque se corte internet', async ({ page, context }) => {
+  await simularApi(page)
+  const descargada = page.waitForResponse(/sweetalert2.*\.js$/)
+  await page.goto('/producto/producto-1', { waitUntil: 'load' })
+  await (await descargada).finished()
+  await context.setOffline(true)
+  await page.route('**/api/**', (route) => route.abort('internetdisconnected'))
+  await page.getByRole('button', { name: 'Añadir a la bolsa' }).first().click()
+
+  await expect(page.getByRole('dialog', { name: 'No se pudo agregar' })).toContainText('No hay conexión con el servidor')
+})
+
+test('si la ventana de avisos no se puede bajar, avisa la del navegador', async ({ page }) => {
+  await simularApi(page)
+  await page.route(/sweetalert2.*\.js$/, (route) => route.abort())
+  await page.route('**/api/cart/items', (route) => route.fulfill({ status: 422, json: { error: 'Quedan 2 unidades.' } }))
+  await page.goto('/producto/producto-1')
+  const aviso = page.waitForEvent('dialog')
+  // El clic espera a que se cierre la ventana del navegador.
+  const clic = page.getByRole('button', { name: 'Añadir a la bolsa' }).first().click()
+
+  expect((await aviso).message()).toBe('No se pudo agregar\n\nQuedan 2 unidades.')
+  await (await aviso).accept()
+  await clic
+})
+
 test('la página del proyecto explica los recorridos, mide el servidor y abre a Santi', async ({ page }) => {
   await simularApi(page)
   await page.goto('/')
