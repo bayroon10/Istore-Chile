@@ -30,6 +30,23 @@ test('quien solo mira no abre una sesión, y agregar a la bolsa es una sola peti
   expect(pedidas.filter((una) => /sanctum|perfil|cart/.test(una))).toEqual(['POST /api/cart/items'])
 })
 
+test('mientras busca tu cuenta no muestra el formulario para entrar', async ({ page }) => {
+  await simularApi(page)
+  await entrar(page)
+  let responder
+  await page.route('**/api/cliente/perfil', async (route) => {
+    await new Promise((listo) => { responder = listo })
+    return route.fulfill({ json: { user: ANA } })
+  })
+  await page.route('**/api/orders**', (route) => route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1 } } }))
+  await page.goto('/mi-cuenta')
+
+  await expect(page.getByText('Buscando tu cuenta...')).toBeVisible()
+  await expect(page.getByLabel('Contraseña')).toHaveCount(0)
+  responder()
+  await expect(page.getByRole('heading', { level: 1, name: 'Hola, Ana' })).toBeVisible()
+})
+
 test('para pagar sin cuenta se entra una vez y se vuelve al pago', async ({ page }) => {
   await simularApi(page, conProducto)
   // Lo que dejaba guardado la versión anterior de la tienda.

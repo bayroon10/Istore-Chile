@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import AccionesPedido from '../components/AccionesPedido';
 import CambiarContrasena from '../components/CambiarContrasena';
 import Campo from '../components/Campo';
+import Cargando from '../components/Cargando';
 import Encabezado from '../components/Encabezado';
 import Footer from '../components/Footer';
 import Paradero from '../components/Paradero';
@@ -137,11 +138,12 @@ function Ingreso({ porPagar }) {
 
 export default function MiCuenta() {
   useTituloPagina('Mi cuenta');
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [parametros] = useSearchParams();
   // Quien iba a pagar y no tenía cuenta vuelve al pago apenas entra.
   const porPagar = parametros.get('volver') === 'pago';
 
+  if (loading) return <div className="min-h-[70vh]"><Cargando>Buscando tu cuenta...</Cargando></div>;
   if (!user) return <Ingreso porPagar={porPagar} />;
   return porPagar ? <Navigate to="/tienda?checkout=true" replace /> : <Panel user={user} />;
 }

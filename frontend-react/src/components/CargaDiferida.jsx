@@ -1,4 +1,5 @@
 import { Component, Suspense } from 'react';
+import Cargando from './Cargando';
 
 /**
  * Envuelve componentes cargados con React.lazy: muestra un indicador mientras
@@ -12,15 +13,7 @@ export default class CargaDiferida extends Component {
   }
 
   render() {
-    if (!this.state.fallo) {
-      const cargando = (
-        <div role="status" className="flex flex-col items-center justify-center gap-4 py-24 font-bold">
-          <span className="size-10 animate-spin rounded-full border-4 border-current border-t-transparent" />
-          Cargando...
-        </div>
-      );
-      return <Suspense fallback={cargando}>{this.props.children}</Suspense>;
-    }
+    if (!this.state.fallo) return <Suspense fallback={<Cargando />}>{this.props.children}</Suspense>;
 
     return (
       <div role="alert" className="space-y-6 px-6 py-20 text-center">

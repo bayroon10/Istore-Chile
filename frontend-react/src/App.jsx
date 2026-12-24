@@ -7,6 +7,7 @@ import Producto from './pages/Producto'
 import BarraComparar from './components/BarraComparar'
 import CartDrawer from './components/CartDrawer'
 import CargaDiferida from './components/CargaDiferida'
+import Cargando from './components/Cargando'
 import DesplazarAlNavegar from './components/DesplazarAlNavegar'
 import Navbar from './components/Navbar'
 import Lanzador from './components/santi/Lanzador'
@@ -43,18 +44,8 @@ const PAGINAS_DEL_PANEL = (
 function RutaProtegida({ children }) {
   const { isAdmin, loading } = useAuth();
 
-  if (loading) {
-    return (
-      <div role="status" className="flex min-h-[70vh] flex-col items-center justify-center gap-4 text-lg font-bold">
-        <span className="size-12 animate-spin rounded-full border-4 border-current border-t-transparent" />
-        Identificando sesión...
-      </div>
-    );
-  }
-
-  if (isAdmin) {
-    return children;
-  }
+  if (loading) return <div className="min-h-[70vh]"><Cargando>Buscando tu cuenta...</Cargando></div>;
+  if (isAdmin) return children;
 
   // Si no es admin, va al login.
   return <Navigate to="/admin/login" replace />;
