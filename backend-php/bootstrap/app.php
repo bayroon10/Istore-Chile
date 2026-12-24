@@ -13,7 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->append(\App\Http\Middleware\AddSecurityHeaders::class);
-        $middleware->trustProxies(at: '*');
+        // Entre el visitante y este servidor hay varios proxies (Vercel, Render), y cada uno agrega su dirección a la lista.
+        // Confiando en todos, la del visitante es la primera. Con «*» salía la del último: todos parecían la misma persona.
+        $middleware->trustProxies(at: ['0.0.0.0/0', '::/0']);
 
         // Registramos el alias 'admin' para usar en rutas protegidas
         $middleware->alias([

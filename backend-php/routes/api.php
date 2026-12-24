@@ -22,6 +22,7 @@ use App\Http\Middleware\UseSessionIfPresent;
 Route::patterns(array_fill_keys(['id', 'productId', 'imageId', 'category'], '[0-9]{1,18}'));
 
 // El tercer valor de throttle separa los contadores: sin él, ver el catálogo gastaría los intentos de inicio de sesión.
+// «acceso» y «chat» tienen dos topes a la vez y están en AppServiceProvider.
 
 // Rutas públicas, sin sesión
 Route::get('/products', [ProductController::class, 'index'])->middleware(['throttle:60,1,productos', ReleaseUnpaidOrders::class]);
@@ -40,16 +41,16 @@ Route::middleware(UseSessionIfPresent::class)->group(function () {
         Route::delete('/', [CartController::class, 'clear']);
     });
 
-    Route::post('/chatbot', [ChatbotController::class, 'chat'])->middleware('throttle:30,1,chat');
-    Route::post('/chatbot/stream', [ChatbotController::class, 'stream'])->middleware('throttle:30,1,chat');
+    Route::post('/chatbot', [ChatbotController::class, 'chat'])->middleware('throttle:chat');
+    Route::post('/chatbot/stream', [ChatbotController::class, 'stream'])->middleware('throttle:chat');
 });
 
 // Rutas con sesión (Sanctum)
 Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class)->group(function () {
 
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1,acceso');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:acceso');
     Route::post('/cliente/registro', [ClienteAuthController::class, 'registro'])->middleware('throttle:5,1,registro');
-    Route::post('/cliente/login', [ClienteAuthController::class, 'login'])->middleware('throttle:5,1,acceso');
+    Route::post('/cliente/login', [ClienteAuthController::class, 'login'])->middleware('throttle:acceso');
 
     Route::post('/cliente/recuperar', [ContrasenaController::class, 'pedirEnlace'])->middleware('throttle:5,1,recuperar');
     Route::post('/cliente/restablecer', [ContrasenaController::class, 'restablecer'])->middleware('throttle:5,1,restablecer');
