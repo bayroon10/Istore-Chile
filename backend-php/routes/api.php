@@ -86,8 +86,8 @@ Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStat
 
         // Gestión de Categorías
         Route::post('/categories', [CategoryController::class, 'store']);
-        Route::put('/categories/{id}', [CategoryController::class, 'update']);
-        Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+        Route::put('/categories/{category}', [CategoryController::class, 'update']);
+        Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
 
         // Dashboard y Estadísticas
         Route::get('/estadisticas', [DashboardController::class, 'index']);

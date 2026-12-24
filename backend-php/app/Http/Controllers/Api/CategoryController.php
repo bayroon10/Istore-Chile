@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\UserFacingException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
@@ -37,13 +38,13 @@ class CategoryController extends Controller
         ]);
 
         $data = \Illuminate\Support\Arr::only($validated, ['name', 'slug', 'icon']);
-        if (empty($data['slug'])) {
-            $data['slug'] = \Illuminate\Support\Str::slug($request->name);
+        $data['slug'] = $data['slug'] ?? \Illuminate\Support\Str::slug($data['name']);
+
+        if (Category::where('slug', $data['slug'])->exists()) {
+            throw new UserFacingException('Ya hay una categoría con ese nombre.');
         }
 
-        $category = Category::create($data);
-
-        return new CategoryResource($category);
+        return new CategoryResource(Category::create($data));
     }
 
     /**
@@ -70,13 +71,11 @@ class CategoryController extends Controller
     {
         // Validar si tiene productos asociados antes de borrar
         if ($category->products()->count() > 0) {
-            return response()->json([
-                'error' => 'Cannot delete category with associated products'
-            ], 400);
+            throw new UserFacingException('Esta categoría tiene productos. Pásalos a otra antes de borrarla.');
         }
 
         $category->delete();
 
-        return response()->json(['message' => 'Category deleted successfully']);
+        return response()->json(['message' => 'Categoría borrada.']);
     }
 }
