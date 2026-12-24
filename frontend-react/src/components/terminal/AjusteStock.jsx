@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
-import api from '../../lib/api';
+import { usePanel } from '../../hooks/usePanel';
 import { POCO_STOCK } from '../../lib/terminal';
 
 const BOTON = 'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-chapa bg-cemento transition-colors hover:bg-micro disabled:cursor-default disabled:opacity-40 disabled:hover:bg-cemento';
 
 /** Cambia el stock sin abrir la ficha. Se guarda solo, un momento después del último toque. */
 export default function AjusteStock({ producto: { id, name, stock }, alGuardar }) {
+  const { api } = usePanel();
   const [borrador, setBorrador] = useState(null); // Lo escrito que el servidor todavía no confirma.
   const [estado, setEstado] = useState('');
   const pendiente = useRef(null);
@@ -25,7 +26,7 @@ export default function AjusteStock({ producto: { id, name, stock }, alGuardar }
     }
     // Si mientras tanto se tocó otra vez, manda el número más nuevo.
     if (!pendiente.current) setBorrador(null);
-  }, [id, alGuardar]);
+  }, [api, id, alGuardar]);
 
   // Si la fila desaparece antes de guardar, por ejemplo al cambiar de página, el cambio no se pierde.
   useEffect(() => () => { if (pendiente.current) guardar(); }, [guardar]);

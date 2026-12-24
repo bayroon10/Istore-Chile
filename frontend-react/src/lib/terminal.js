@@ -1,7 +1,5 @@
-import api from './api';
-
 /** Todas las páginas de una lista del servidor, que entrega hasta 100 elementos por vez. */
-export async function traerTodo(ruta) {
+export async function traerTodo(api, ruta) {
   const pagina = (numero) => api.get(`${ruta}?per_page=100&page=${numero}`);
   const primera = await pagina(1);
   const faltan = (primera.meta?.last_page ?? 1) - 1;

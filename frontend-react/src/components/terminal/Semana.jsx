@@ -17,14 +17,15 @@ function MicroDeLado() {
 }
 
 /** Lo vendido cada día de la semana. La micro llega más lejos mientras más se vendió. */
-export default function Semana({ dias }) {
+export default function Semana({ dias, nivel = 2 }) {
+  const Titulo = `h${nivel}`;
   const tope = Math.max(1, ...dias.map(({ ingresos }) => ingresos));
   const total = dias.reduce((suma, { ingresos }) => suma + ingresos, 0);
 
   return (
     <section aria-labelledby="semana" className="asfalto sobre-oscuro px-4 py-14 sm:px-6 lg:px-12 lg:py-20">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <h2 id="semana" className="letrero pintura text-[clamp(3.4rem,7vw,6.5rem)]">La semana</h2>
+        <Titulo id="semana" className="letrero pintura text-[clamp(3.4rem,7vw,6.5rem)]">La semana</Titulo>
         <p className="pb-1 text-lg font-medium sm:text-right"><b className="angosta block text-3xl text-micro">{formatearPrecio(total)}</b> vendidos en siete días</p>
       </div>
       <ol className="mt-8">

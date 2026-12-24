@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImageUp, X } from 'lucide-react';
-import api from '../../lib/api';
+import { usePanel } from '../../hooks/usePanel';
 import Campo from '../Campo';
 import TarjetaProducto from '../TarjetaProducto';
 
@@ -19,6 +19,7 @@ const valoresDe = (p) => (p ? {
 
 /** Crea o edita un producto, y muestra al lado cómo se verá en la tienda. */
 export default function FormularioProducto({ producto, categorias, alCerrar, alGuardar, alBorrar }) {
+  const { api } = usePanel();
   const ventana = useRef(null);
   const [valores, setValores] = useState(() => valoresDe(producto));
   const [originales] = useState(valores);

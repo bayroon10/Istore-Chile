@@ -6,9 +6,8 @@ import ProductoImagen from '../components/ProductoImagen';
 import AjusteStock from '../components/terminal/AjusteStock';
 import Espera from '../components/terminal/Espera';
 import FormularioProducto from '../components/terminal/FormularioProducto';
-import useCarga from '../hooks/useCarga';
+import { useCargaDelPanel, usePanel } from '../hooks/usePanel';
 import useTituloPagina from '../hooks/useTituloPagina';
-import api from '../lib/api';
 import { avisar } from '../lib/aviso';
 import { normalizar } from '../lib/catalogo';
 import { colorDeCategoria } from '../lib/categorias';
@@ -25,8 +24,8 @@ const ORDENES = {
   valor: ['Más plata en bodega', (a, b) => b.price * b.anotado - a.price * a.anotado],
 };
 
-const cargar = async () => {
-  const [productos, categorias] = await Promise.all([traerTodo('/products'), api.get('/categories')]);
+const cargar = async (api) => {
+  const [productos, categorias] = await Promise.all([traerTodo(api, '/products'), api.get('/categories')]);
   return { productos: anotar(productos), categorias: categorias.data ?? [] };
 };
 
@@ -36,7 +35,7 @@ function Filtro({ activo, children, ...resto }) {
   );
 }
 
-async function descargarExcel() {
+async function descargarExcel(api) {
   try {
     const url = URL.createObjectURL(await api.archivo('/reports/products'));
     const enlace = document.createElement('a');
@@ -51,7 +50,8 @@ async function descargarExcel() {
 
 export default function Inventario() {
   useTituloPagina('Inventario');
-  const { datos, fallo, cambiar, reintentar } = useCarga(cargar);
+  const { api } = usePanel();
+  const { datos, fallo, cambiar, reintentar } = useCargaDelPanel(cargar);
   const [parametros] = useSearchParams();
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState(parametros.get('quedan') === 'pocos' ? 'pocos' : 'todos');
@@ -92,7 +92,7 @@ export default function Inventario() {
         <p><b className="text-micro">{productos.length} productos</b> y {unidades.toLocaleString('es-CL')} unidades en bodega.</p>
         <div className="mt-4 flex flex-wrap gap-2.5">
           <button onClick={() => setEditando({})} className="boton boton-micro"><Plus aria-hidden="true" className="size-5" strokeWidth={3} /> Producto nuevo</button>
-          <button onClick={descargarExcel} className="boton boton-linea"><FileSpreadsheet aria-hidden="true" className="size-5" strokeWidth={2.25} /> Descargar Excel</button>
+          <button onClick={() => descargarExcel(api)} className="boton boton-linea"><FileSpreadsheet aria-hidden="true" className="size-5" strokeWidth={2.25} /> Descargar Excel</button>
         </div>
       </Encabezado>
 

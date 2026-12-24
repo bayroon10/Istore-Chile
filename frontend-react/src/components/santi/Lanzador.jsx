@@ -16,7 +16,7 @@ export default function Lanzador() {
   const enCelular = useMedia('(max-width: 39.99rem)');
   const boton = useRef(null);
   const enPagina = pathname === '/santi';
-  const enTerminal = pathname.startsWith('/admin');
+  const enTerminal = /^\/(admin|panel)/.test(pathname);
   const viendo = pathname.match(/^\/producto\/([a-z0-9-]+)$/)?.[1];
 
   useEffect(() => alAbrirSanti((pregunta) => {

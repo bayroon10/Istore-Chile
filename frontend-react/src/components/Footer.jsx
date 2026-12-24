@@ -5,7 +5,7 @@ import { tocarTimbre } from '../lib/sonidos';
 const COLUMNAS = [
   ['La cuadra', [['/#catalogo', 'Todos los productos'], ['/favoritos', 'Tus favoritos'], ['/comparar', 'Comparador'], ['/santi', 'Conversar con Santi']]],
   ['Tu cuenta', [['/mi-cuenta', 'Mi cuenta'], ['/privacidad', 'Política de Privacidad']]],
-  ['El proyecto', [['/proyecto', 'Cómo está hecho'], ['/creditos', 'Créditos de imágenes']]],
+  ['El proyecto', [['/proyecto', 'Cómo está hecho'], ['/panel', 'Probar el panel'], ['/creditos', 'Créditos de imágenes']]],
 ];
 
 /** La micro se va: el pie del sitio va en su parte de atrás. */

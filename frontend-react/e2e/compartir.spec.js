@@ -43,12 +43,13 @@ test('al compartir un producto se ven su nombre, su resumen y su propia imagen',
   expect(new Set(vistas.map(({ resumen }) => resumen)).size).toBe(catalogo.length)
 })
 
-test('Santi y «Cómo está hecho» también tienen su propia vista previa', async ({ page }) => {
+test('Santi, «Cómo está hecho» y el panel de prueba también tienen su propia vista previa', async ({ page }) => {
   await page.goto('/privacidad')
-  const [santi, proyecto, portada] = await vistasPrevias(page, ['/santi/', '/proyecto/', '/'])
+  const [santi, proyecto, panel, portada] = await vistasPrevias(page, ['/santi/', '/proyecto/', '/panel/', '/'])
 
   expect(santi).toMatchObject({ titulo: 'Conversar con Santi', imagen: `${SITIO}/compartir/santi.jpg`, medidas: [1200, 630] })
   expect(proyecto).toMatchObject({ titulo: 'Cómo está hecho', imagen: `${SITIO}/compartir/proyecto.jpg`, medidas: [1200, 630] })
+  expect(panel).toMatchObject({ titulo: 'Prueba el panel', imagen: `${SITIO}/compartir/panel.jpg`, medidas: [1200, 630] })
   expect(portada).toMatchObject({ imagen: `${SITIO}/compartir.jpg`, medidas: [1200, 630] })
 })
 

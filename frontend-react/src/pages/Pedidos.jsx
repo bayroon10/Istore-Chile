@@ -4,9 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import Encabezado from '../components/Encabezado';
 import Pedido from '../components/Pedido';
 import Espera from '../components/terminal/Espera';
-import useCarga from '../hooks/useCarga';
+import { useCargaDelPanel, usePanel } from '../hooks/usePanel';
 import useTituloPagina from '../hooks/useTituloPagina';
-import api from '../lib/api';
 import { normalizar } from '../lib/catalogo';
 import { ESTADOS, traerTodo } from '../lib/terminal';
 
@@ -19,7 +18,7 @@ const FILTROS = [
   ['todos', 'Todos', Object.keys(ESTADOS)],
 ];
 
-const cargar = () => traerTodo('/admin/orders');
+const cargar = (api) => traerTodo(api, '/admin/orders');
 
 function Entrega({ pedido: { shipping, customer } }) {
   return (
@@ -32,7 +31,8 @@ function Entrega({ pedido: { shipping, customer } }) {
 
 export default function Pedidos() {
   useTituloPagina('Pedidos');
-  const { datos: pedidos, fallo, cambiar, reintentar } = useCarga(cargar);
+  const { api } = usePanel();
+  const { datos: pedidos, fallo, cambiar, reintentar } = useCargaDelPanel(cargar);
   const [parametros] = useSearchParams();
   const [busqueda, setBusqueda] = useState(parametros.get('pedido') ?? '');
   const [filtro, setFiltro] = useState(busqueda ? 'todos' : 'despachar');

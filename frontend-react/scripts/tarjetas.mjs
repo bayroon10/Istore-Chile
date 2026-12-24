@@ -1,4 +1,4 @@
-// Fotografía la imagen que se ve al compartir cada producto, a Santi y «Cómo está hecho». Usa las páginas de verdad.
+// Fotografía la imagen que se ve al compartir cada producto, a Santi, «Cómo está hecho» y el panel. Usa las páginas de verdad.
 // Uso: npm run tarjetas. Hace falta repetirlo si cambia un producto, su foto o el diseño de esas páginas.
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from '@playwright/test'
@@ -24,9 +24,14 @@ const ESTILO = `
   .pared h1 { font-size: 13.5rem !important; }
   .pared p { font-size: 2rem !important; line-height: 1.2; }
   .radiografia { height: calc(100svh - var(--barra)) !important; }
+  [aria-label='Administración'], [aria-label='Administración'] + p, .salidas time, .salidas thead, .salidas td:first-child, .salidas tr:is(:nth-child(2), :nth-child(3)), .salidas table + p { display: none !important; }
+  [aria-label='Pedidos en espera'] { height: calc(100svh - var(--barra)); padding: 2.5rem 3.5rem 0 !important; }
+  [aria-label='Pedidos en espera']::before { content: 'Administra la tienda sin cuenta'; display: block; margin-bottom: 1.75rem; color: var(--color-micro); font: 900 5.4rem/0.9 var(--font-letrero); text-transform: uppercase; }
+  .salidas { padding: 1.5rem 2.25rem 1rem !important; }
+  .salidas table { margin-top: 0.75rem !important; font-size: 1.85rem !important; }
 `
 
-const tarjetas = [...catalogo.map(({ slug }) => [slug, `/producto/${slug}`]), ['santi', '/santi'], ['proyecto', '/proyecto']]
+const tarjetas = [...catalogo.map(({ slug }) => [slug, `/producto/${slug}`]), ['santi', '/santi'], ['proyecto', '/proyecto'], ['panel', '/panel']]
   .filter(([nombre]) => soloEstas.length === 0 || soloEstas.includes(nombre))
 
 await build({ logLevel: 'warn' })

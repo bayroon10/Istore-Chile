@@ -75,18 +75,19 @@ test('la página del proyecto explica los recorridos, mide el servidor y abre a 
   await expect(page.getByRole('region', { name: 'Chat con Santi' }).getByText(/setup para streaming con 4 productos/)).toBeVisible()
 })
 
-test('la página del proyecto muestra el panel por dentro sin pedir datos ni dejar entrar', async ({ page }) => {
+test('desde la página del proyecto se abre un pedido en el panel de prueba, sin pedir datos al de verdad', async ({ page }) => {
   await simularApi(page)
   const peticiones = []
   page.on('request', (peticion) => /\/api\/(admin|estadisticas)/.test(peticion.url()) && peticiones.push(peticion.url()))
   await page.goto('/proyecto')
 
-  await expect(page.getByRole('heading', { name: 'Puertas adentro' })).toBeVisible()
-  await expect(page.getByText('aquí con pedidos inventados')).toBeVisible()
-  await expect(page.getByText('Punta Arenas')).toBeVisible()
-  // Es una vista: sus enlaces no se alcanzan con el teclado ni con un lector de pantalla.
-  await expect(page.locator('a[href^="/admin/pedidos?pedido="]')).toHaveCount(6)
-  await expect(page.getByRole('link', { name: /pedido demo-/ })).toHaveCount(0)
+  const adentro = page.getByRole('region', { name: 'Puertas adentro' })
+  await expect(adentro.getByText('Los pedidos son inventados')).toBeVisible()
+  await expect(adentro.getByRole('link', { name: 'Entrar al panel' })).toHaveAttribute('href', '/panel')
+  await adentro.getByRole('link', { name: /^Sofía G\./ }).click()
+
+  await expect(page).toHaveURL(/\/panel\/pedidos\?pedido=IST-/)
+  await expect(page.getByRole('list', { name: 'Pedidos' }).getByRole('article')).toContainText('Punta Arenas')
   expect(peticiones).toEqual([])
 })
 

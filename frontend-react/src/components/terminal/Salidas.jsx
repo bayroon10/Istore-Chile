@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { usePanel } from '../../hooks/usePanel';
 import { formatearPrecio } from '../../lib/formato';
 import { ESTADOS, haceCuanto } from '../../lib/terminal';
 
@@ -24,7 +25,9 @@ function Reloj() {
 }
 
 /** El tablero de luces del terminal: los pedidos que todavía no llegan a destino. */
-export default function Salidas({ pedidos }) {
+export default function Salidas({ pedidos, nivel = 1 }) {
+  const Titulo = `h${nivel}`;
+  const { base } = usePanel();
   const activos = pedidos
     .filter(({ status }) => TURNO.includes(status))
     .sort((a, b) => TURNO.indexOf(a.status) - TURNO.indexOf(b.status) || new Date(a.created_at) - new Date(b.created_at));
@@ -33,7 +36,7 @@ export default function Salidas({ pedidos }) {
   return (
     <div className="salidas">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 text-[clamp(2.1rem,5.4vw,4.75rem)] leading-none">
-        <h1>Salidas</h1>
+        <Titulo>Salidas</Titulo>
         <Reloj />
       </div>
       {visibles.length === 0 ? (
@@ -54,7 +57,7 @@ export default function Salidas({ pedidos }) {
               <tr key={pedido.id} data-stagger style={{ '--orden': i * 2 }} className={LUZ[pedido.status]}>
                 <td className="whitespace-nowrap max-md:hidden">{haceCuanto(pedido.created_at)}</td>
                 <td>
-                  <Link to={`/admin/pedidos?pedido=${pedido.order_number}`} className="outline-none after:absolute after:inset-0 hover:text-cal focus-visible:text-cal focus-visible:underline">
+                  <Link to={`${base}/pedidos?pedido=${pedido.order_number}`} className="outline-none after:absolute after:inset-0 hover:text-cal focus-visible:text-cal focus-visible:underline">
                     {pedido.shipping?.name || pedido.customer?.name || 'Sin nombre'}
                     <span className="sr-only">, pedido {pedido.order_number}</span>
                   </Link>
@@ -67,7 +70,7 @@ export default function Salidas({ pedidos }) {
           </tbody>
         </table>
       )}
-      {activos.length > FILAS && <p className="relative z-[1] mt-4 text-base sm:text-xl"><Link to="/admin/pedidos" className="underline underline-offset-4 hover:text-cal">Hay {activos.length - FILAS} más</Link></p>}
+      {activos.length > FILAS && <p className="relative z-[1] mt-4 text-base sm:text-xl"><Link to={`${base}/pedidos`} className="underline underline-offset-4 hover:text-cal">Hay {activos.length - FILAS} más</Link></p>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
-import { Check, Copy, Pencil, RotateCw, Square, Volume2 } from 'lucide-react';
+import { ArrowRight, Check, Copy, Pencil, RotateCw, Square, Volume2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { productosDeCopia } from '../../lib/catalogo';
 import { preguntarDeNuevo } from '../../lib/santi/charla';
 import SetupArmado from '../SetupArmado';
@@ -63,7 +64,7 @@ function Pregunta({ mensaje, ocupado, viendo }) {
 
 function Respuesta({ mensaje, pregunta, lectura, viendo, alAbrirProducto, alAgregar, puedeRepetir }) {
   const [copiada, setCopiada] = useState(false);
-  const { texto, pasos, productos, tabla, setup, fuente, borrador, local, detenida } = mensaje;
+  const { texto, pasos, productos, tabla, setup, enlace, fuente, borrador, local, detenida } = mensaje;
   const stock = Object.fromEntries((pasos ?? []).flatMap((paso) => paso.productos ?? []).map((p) => [p.slug, p.stock]));
   const leyendo = lectura.leyendo === mensaje.id;
 
@@ -81,6 +82,7 @@ function Respuesta({ mensaje, pregunta, lectura, viendo, alAbrirProducto, alAgre
       {tabla?.length > 1 && <TablaComparar slugs={tabla} stock={stock} alAbrir={alAbrirProducto} />}
       {setup && <SetupArmado setup={{ productos: productosDeCopia(setup.productos), total: setup.total }} alAbrirProducto={alAbrirProducto} alAgregar={alAgregar} />}
       {borrador?.items && <Propuesta borrador={borrador} alAgregar={alAgregar} />}
+      {enlace && <Link to={enlace[0]} onClick={alAbrirProducto} className="boton boton-negro">{enlace[1]} <ArrowRight aria-hidden="true" className="size-[1.125rem]" /></Link>}
 
       <div className="flex flex-wrap items-center gap-x-1 text-sm font-medium text-humo">
         {texto && (

@@ -29,6 +29,8 @@ const RESPUESTAS = [
   ['¿las reseñas son reales?', /las compras son de prueba|esas compras son de prueba/, []],
   ['¿qué opinas del Sony?', /cuesta \$299\.990/, ['sony']],
   ['olvidé mi contraseña', /toca «¿Olvidaste tu contraseña\?»/, []],
+  ['¿quién hizo esta página?', /portafolio de \*\*Bayroon10\*\*/, []],
+  ['¿se puede ver el panel de administración?', /sin cuenta y con datos inventados/, []],
   ['¿cómo creo una clave segura?', /larga y distinta/, []],
   ['¿tienen parlantes?', /No encontré «parlantes»/, []],
   ['¿tienen la ps5 de Sony?', /No encontré/, []],

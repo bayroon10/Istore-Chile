@@ -11,11 +11,12 @@ import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import useCarga from '../hooks/useCarga';
 import useTituloPagina from '../hooks/useTituloPagina';
+import api from '../lib/api';
 import { avisar } from '../lib/aviso';
 import { CONTRASENA_NUEVA } from '../lib/contrasena';
 import { traerTodo } from '../lib/terminal';
 
-const cargar = () => traerTodo('/orders');
+const cargar = () => traerTodo(api, '/orders');
 
 function Panel({ user, alSalir }) {
   const [parametros] = useSearchParams();

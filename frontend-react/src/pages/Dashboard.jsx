@@ -5,21 +5,20 @@ import AjusteStock from '../components/terminal/AjusteStock';
 import Espera from '../components/terminal/Espera';
 import Salidas from '../components/terminal/Salidas';
 import Semana from '../components/terminal/Semana';
-import useCarga from '../hooks/useCarga';
+import { useCargaDelPanel, usePanel } from '../hooks/usePanel';
 import useTituloPagina from '../hooks/useTituloPagina';
-import api from '../lib/api';
 import { colorDeCategoria } from '../lib/categorias';
 import { formatearPrecio } from '../lib/formato';
 import { POCO_STOCK, traerTodo } from '../lib/terminal';
 
 const quedaPoco = ({ stock }) => stock <= POCO_STOCK;
 
-const cargar = async () => {
+const cargar = async (api) => {
   const [{ kpis }, semana, pedidos, productos] = await Promise.all([
     api.get('/estadisticas'),
     api.get('/admin/stats/sales-trend'),
     api.get('/admin/orders?per_page=100'),
-    traerTodo('/products'),
+    traerTodo(api, '/products'),
   ]);
   // Qué productos se listan queda fijo al entrar: el que se repone no se va de la vista mientras lo ajustas.
   const porReponer = productos.filter(quedaPoco).sort((a, b) => a.stock - b.stock).map(({ id }) => id);
@@ -44,7 +43,8 @@ function Cifra({ destino, texto, children }) {
 
 export default function Dashboard() {
   useTituloPagina('Terminal');
-  const { datos, fallo, cambiar, reintentar } = useCarga(cargar);
+  const { base } = usePanel();
+  const { datos, fallo, cambiar, reintentar } = useCargaDelPanel(cargar);
   const alReponer = useCallback(({ id, stock }) => cambiar((antes) => ({
     ...antes,
     productos: antes.productos.map((p) => (p.id === id ? { ...p, stock } : p)),
@@ -63,10 +63,10 @@ export default function Dashboard() {
       <section aria-label="Pedidos en espera" className="sobre-oscuro bg-asfalto px-3 pb-8 pt-3 sm:px-6 lg:px-12 lg:pb-12 lg:pt-6"><Salidas pedidos={pedidos} /></section>
 
       <ul aria-label="Resumen" className="solera grid grid-cols-2 lg:pl-6 xl:grid-cols-4">
-        <Cifra destino="/admin/pedidos" texto={`${deLoVendido}vendidos en ${kpis.total_orders} ${kpis.total_orders === 1 ? 'pedido' : 'pedidos'}`}>{vendido}</Cifra>
-        <Cifra destino="/admin/pedidos" texto={porDespachar === 1 ? 'pedido por despachar' : 'pedidos por despachar'}>{porDespachar}</Cifra>
-        <Cifra destino="/admin/inventario" texto={`${deBodega}en bodega, ${unidades.toLocaleString('es-CL')} unidades`}>{enBodega}</Cifra>
-        <Cifra destino="/admin/inventario?quedan=pocos" texto={pocos === 1 ? 'producto por reponer' : 'productos por reponer'}>{pocos}</Cifra>
+        <Cifra destino={`${base}/pedidos`} texto={`${deLoVendido}vendidos en ${kpis.total_orders} ${kpis.total_orders === 1 ? 'pedido' : 'pedidos'}`}>{vendido}</Cifra>
+        <Cifra destino={`${base}/pedidos`} texto={porDespachar === 1 ? 'pedido por despachar' : 'pedidos por despachar'}>{porDespachar}</Cifra>
+        <Cifra destino={`${base}/inventario`} texto={`${deBodega}en bodega, ${unidades.toLocaleString('es-CL')} unidades`}>{enBodega}</Cifra>
+        <Cifra destino={`${base}/inventario?quedan=pocos`} texto={pocos === 1 ? 'producto por reponer' : 'productos por reponer'}>{pocos}</Cifra>
       </ul>
 
       <div className="grid xl:grid-cols-[7fr_5fr]">

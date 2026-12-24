@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Campo from '../components/Campo';
 import { useAuth } from '../contexts/AuthContext';
 import useTituloPagina from '../hooks/useTituloPagina';
@@ -34,6 +34,10 @@ export default function Login() {
             <Campo id="admin-password" texto="Contraseña" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             <button className="boton boton-negro min-h-13! w-full text-lg!">Iniciar sesión</button>
           </form>
+          <div className="mt-8 border-t-2 border-dashed border-asfalto pt-6">
+            <p className="text-lg font-medium leading-snug">¿Vienes a mirar? Hay un panel de prueba, con datos inventados y sin cuenta.</p>
+            <Link to="/panel" className="boton boton-micro mt-4 min-h-13! w-full text-lg!">Probar el panel</Link>
+          </div>
         </div>
       </div>
     </section>

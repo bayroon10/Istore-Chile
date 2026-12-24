@@ -21,6 +21,12 @@ const FIJAS = [
     descripcion: 'Levanta el capó: cómo se conectan React, Laravel, PostgreSQL, Stripe y Gemini en esta tienda de demostración, y qué problemas hubo que resolver.',
     alt: 'Una micro amarilla partida en dos: la foto a un lado y su mapa de profundidad al otro',
   },
+  {
+    ruta: 'panel',
+    titulo: 'Prueba el panel',
+    descripcion: 'Administra la tienda sin crear una cuenta: despacha pedidos inventados, cambia el stock y revisa opiniones. Al recargar, todo vuelve a su lugar.',
+    alt: 'Un tablero de luces con los pedidos que esperan salir de la tienda',
+  },
 ]
 
 /** El mismo HTML de la tienda, con el encabezado que leen los buscadores y quienes muestran una vista previa del enlace. */

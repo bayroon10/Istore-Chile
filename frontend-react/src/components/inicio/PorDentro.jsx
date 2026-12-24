@@ -17,7 +17,10 @@ export default function PorDentro() {
       <div className="mx-auto max-w-[100rem]">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <h2 id="titulo-dentro" className="letrero pintura max-w-4xl text-[clamp(3.6rem,12vw,9rem)]">Así funciona por dentro</h2>
-          <Link to="/proyecto" className="boton boton-micro min-h-14 px-6 text-lg">Ver cómo se hizo <ArrowRight aria-hidden="true" className="size-5" /></Link>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/proyecto" className="boton boton-micro min-h-14 px-6 text-lg">Ver cómo se hizo <ArrowRight aria-hidden="true" className="size-5" /></Link>
+            <Link to="/panel" className="boton boton-linea min-h-14 px-6 text-lg">Probar el panel</Link>
+          </div>
         </div>
 
         <ol className="recorrido-tecnico mt-12 lg:mt-20">

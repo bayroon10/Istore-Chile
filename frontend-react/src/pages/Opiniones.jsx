@@ -4,9 +4,8 @@ import Encabezado from '../components/Encabezado';
 import PapelOpinion from '../components/PapelOpinion';
 import ProductoImagen from '../components/ProductoImagen';
 import Espera from '../components/terminal/Espera';
-import useCarga from '../hooks/useCarga';
+import { useCargaDelPanel, usePanel } from '../hooks/usePanel';
 import useTituloPagina from '../hooks/useTituloPagina';
-import api from '../lib/api';
 import { avisar } from '../lib/aviso';
 import { colorDeCategoria } from '../lib/categorias';
 import { haceCuanto, traerTodo } from '../lib/terminal';
@@ -17,10 +16,11 @@ const FILTROS = [
   ['publicadas', 'Publicadas', (o) => o.is_approved, (a, b) => new Date(b.created_at) - new Date(a.created_at)],
 ];
 
-const cargar = () => traerTodo('/admin/reviews');
+const cargar = (api) => traerTodo(api, '/admin/reviews');
 
 /** Una opinión como se verá en la tienda, con la compra que la respalda y lo que se puede hacer con ella. */
 function Tarjeta({ opinion, ocupada, alDecidir, alBorrar }) {
+  const { base } = usePanel();
   const { product: producto, order_number: pedido, is_approved: publicada } = opinion;
   return (
     <article className="grid h-full bg-papel sm:grid-cols-[minmax(0,1fr)_17rem]">
@@ -35,7 +35,7 @@ function Tarjeta({ opinion, ocupada, alDecidir, alBorrar }) {
           <h3 className="min-w-0 font-bold leading-snug"><Link to={`/producto/${producto.slug}#opiniones`} className="hover:underline hover:decoration-2 hover:underline-offset-4">{producto.name}</Link></h3>
         </div>
         <p className="font-medium leading-snug text-humo">
-          {pedido ? <Link to={`/admin/pedidos?pedido=${pedido}`} className="enlace text-asfalto">Pedido {pedido}</Link> : 'Sin pedido asociado'}
+          {pedido ? <Link to={`${base}/pedidos?pedido=${pedido}`} className="enlace text-asfalto">Pedido {pedido}</Link> : 'Sin pedido asociado'}
           {!publicada && <span className="block">Llegó {haceCuanto(opinion.updated_at)}</span>}
         </p>
         <div className="mt-auto flex flex-wrap gap-2">
@@ -50,7 +50,8 @@ function Tarjeta({ opinion, ocupada, alDecidir, alBorrar }) {
 export default function Opiniones() {
   useTituloPagina('Opiniones');
   const contarPorRevisar = useOutletContext();
-  const { datos: opiniones, fallo, cambiar, reintentar } = useCarga(cargar);
+  const { api } = usePanel();
+  const { datos: opiniones, fallo, cambiar, reintentar } = useCargaDelPanel(cargar);
   const [filtro, setFiltro] = useState('revisar');
   const [ocupada, setOcupada] = useState(null);
   const [aviso, setAviso] = useState(null);
@@ -75,7 +76,7 @@ export default function Opiniones() {
       await accion();
     } catch (error) {
       const cambio = { 404: 'Su autor borró esta opinión.', 409: 'Esta opinión cambió mientras la leías. Ahora la ves como quedó.' }[error.status];
-      if (cambio) await cargar().then((nuevas) => cambiar(() => nuevas)).catch(() => {});
+      if (cambio) await cargar(api).then((nuevas) => cambiar(() => nuevas)).catch(() => {});
       setAviso({ texto: cambio ?? `No se pudo cambiar. ${error.message}` });
     } finally {
       setOcupada(null);

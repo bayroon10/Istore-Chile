@@ -23,10 +23,21 @@ const Santi = lazy(() => import('./pages/Santi'))
 const NoEncontrada = lazy(() => import('./pages/NoEncontrada'))
 const Login = lazy(() => import('./pages/login'))
 const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
+const PanelDePrueba = lazy(() => import('./layouts/PanelDePrueba'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Inventario = lazy(() => import('./pages/Inventario'))
 const Pedidos = lazy(() => import('./pages/Pedidos'))
 const Opiniones = lazy(() => import('./pages/Opiniones'))
+
+// Las mismas páginas para quien administra la tienda y para quien prueba el panel sin cuenta.
+const PAGINAS_DEL_PANEL = (
+  <>
+    <Route index element={<Dashboard />} />
+    <Route path="inventario" element={<Inventario />} />
+    <Route path="pedidos" element={<Pedidos />} />
+    <Route path="opiniones" element={<Opiniones />} />
+  </>
+)
 
 // ==========================================
 // 🛡️ GUARDIA DE SEGURIDAD (SOLO ADMINS)
@@ -47,8 +58,8 @@ function RutaProtegida({ children }) {
     return children;
   }
 
-  // 🚪 "Patitas a la calle" -> Al home si no es admin
-  return <Navigate to="/" />;
+  // 🚪 A la entrada, donde también se ofrece el panel de prueba
+  return <Navigate to="/admin/login" replace />;
 }
 
 export default function App() {
@@ -75,6 +86,7 @@ export default function App() {
               <Route path="/proyecto" element={<Proyecto />} />
               <Route path="/santi" element={<Santi />} />
               <Route path="/recuperar" element={<Recuperar />} />
+              <Route path="/panel" element={<PanelDePrueba />}>{PAGINAS_DEL_PANEL}</Route>
               <Route path="/admin/login" element={<Login />} />
 
               {/* RUTAS PRIVADAS (ADMIN) */}
@@ -82,12 +94,7 @@ export default function App() {
                 <RutaProtegida>
                   <AdminLayout />
                 </RutaProtegida>
-              }>
-                <Route index element={<Dashboard />} />
-                <Route path="inventario" element={<Inventario />} />
-                <Route path="pedidos" element={<Pedidos />} />
-                <Route path="opiniones" element={<Opiniones />} />
-              </Route>
+              }>{PAGINAS_DEL_PANEL}</Route>
 
               <Route path="*" element={<NoEncontrada />} />
             </Route>
