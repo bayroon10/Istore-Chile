@@ -29,6 +29,7 @@
                             <p style="margin:16px 0 0;font-size:18px;line-height:1.5;">{{ $texto }}</p>
                         </td>
                     </tr>
+@yield('detalle')
                     <tr>
                         <td style="padding:26px 28px 0;">
                             <table role="presentation" cellpadding="0" cellspacing="0" border="0">

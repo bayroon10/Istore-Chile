@@ -70,7 +70,7 @@ test('un pedido pendiente se paga sin llenar los datos de nuevo', async ({ page 
   await ventana.getByRole('button', { name: 'Pagar — $104.500' }).click()
 
   await expect(page).toHaveURL('/mi-cuenta?order_id=7')
-  await expect(page.getByText('Este es el pedido que acabas de hacer.')).toBeVisible()
+  await expect(page.getByText('Este es el pedido que pagaste.')).toBeVisible()
   await expect(page.getByRole('list', { name: 'Estado: Pagado' })).toBeVisible()
   expect(pedidas).toEqual(['payment', 'payment'])
 })
@@ -116,6 +116,59 @@ test('un pedido cancelado se puede pedir otra vez con las mismas unidades', asyn
   await expect(page.getByRole('dialog', { name: 'No está todo' })).toContainText('Producto borrado')
   await page.getByRole('button', { name: 'OK', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Tu bolsa (2)' })).toBeVisible()
+})
+
+test('el detalle de un pedido pagado se manda al correo de la cuenta', async ({ page }) => {
+  let fallas = 1
+  const enCamino = []
+  const pedidas = await abrirCuenta(page, pedido('paid', { receipt_email: 'ana@example.com' }), {
+    receipt: () => (fallas-- > 0 ? { status: 409, json: { error: 'No pudimos mandar el correo. Inténtalo de nuevo en un momento.' } } : { json: { message: 'Detalle enviado.' } }),
+  })
+  const boton = page.getByRole('button', { name: /^Enviar a mi correo el pedido IST-20270101-0007$/ })
+
+  await boton.click()
+  await expect(page.getByRole('dialog', { name: 'No salió el correo' })).toContainText('Inténtalo de nuevo en un momento.')
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page.getByText('Te lo mandamos')).toHaveCount(0)
+
+  // Mientras se manda no se pide otra vez, y el teclado sigue en el botón.
+  await page.route('**/api/orders/7/receipt', async (route) => { await new Promise((responder) => { enCamino.push(responder) }); return route.fallback() })
+  await boton.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: /^Enviando… / })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => enCamino.length).toBe(1)
+  enCamino[0]()
+  await expect(page.getByRole('status')).toHaveText('Te lo mandamos a ana@example.com. Si no lo ves, revisa el correo no deseado.')
+  await expect(boton).toBeFocused()
+  expect(pedidas).toEqual(['receipt', 'receipt'])
+})
+
+test('sin un correo al que mandarlo, no se ofrece', async ({ page }) => {
+  await abrirCuenta(page, pedido('paid', { receipt_email: null }))
+  await expect(page.getByRole('list', { name: 'Estado: Pagado' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /mi correo/ })).toHaveCount(0)
+})
+
+test('un pedido cancelado no tiene detalle que mandar', async ({ page }) => {
+  await abrirCuenta(page, pedido('cancelled'))
+  await expect(page.getByRole('button', { name: 'Pedir otra vez' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /mi correo/ })).toHaveCount(0)
+})
+
+test('el botón del correo lleva a su pedido, aunque no sea el último', async ({ page }) => {
+  await abrirCuenta(page, pedido('paid'))
+  const lista = [11, 10, 9, 8, 7].map((id) => pedido('paid', { id, order_number: `IST-20270101-${String(id).padStart(4, '0')}` }))
+  await page.route(/\/api\/orders\?/, (route) => route.fulfill({ json: { data: lista, meta: { current_page: 1, last_page: 1 } } }))
+
+  await page.goto('/mi-cuenta?order_id=8')
+  await expect(page.getByText('Este es el pedido que pagaste.')).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Pedido IST-20270101-0008' })).toBeInViewport()
+
+  // El más nuevo ya está a la vista: la página no se mueve.
+  await page.goto('/mi-cuenta?order_id=11')
+  await expect(page.getByText('Este es el pedido que pagaste.')).toBeVisible()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
 test('un pedido sin plazo no ofrece pagar', async ({ page }) => {

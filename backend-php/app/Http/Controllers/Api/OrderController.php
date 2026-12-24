@@ -189,6 +189,22 @@ class OrderController extends Controller
         }
     }
 
+    /**
+     * POST /api/orders/{id}/receipt
+     *
+     * Manda el detalle de un pedido pagado al correo de la cuenta.
+     */
+    public function receipt(Request $request, int $id): JsonResponse
+    {
+        try {
+            $this->orderService->emailReceipt($request->user(), $id);
+
+            return response()->json(['message' => 'Detalle enviado.']);
+        } catch (Exception $e) {
+            return $this->errorResponse($e, 404);
+        }
+    }
+
     // -------------------------------------------------------
     // ENDPOINTS DE ADMIN
     // -------------------------------------------------------

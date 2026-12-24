@@ -68,6 +68,7 @@ Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStat
         Route::get('/orders/{id}', [OrderController::class, 'show']);
         Route::post('/orders/{id}/payment', [OrderController::class, 'resumePayment'])->middleware('throttle:10,1,checkout');
         Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:10,1,checkout');
+        Route::post('/orders/{id}/receipt', [OrderController::class, 'receipt'])->middleware('throttle:10,1,detalle');
 
         // La opinión propia sobre un producto
         Route::get('/products/{idOrSlug}/review', [ReviewController::class, 'mine']);

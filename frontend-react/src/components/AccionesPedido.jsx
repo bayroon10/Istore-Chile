@@ -13,7 +13,38 @@ function plazo(fecha) {
   return `Te guardamos estos productos hasta las ${limite.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}.`;
 }
 
-/** Lo que se puede hacer con un pedido propio: pagarlo o cancelarlo si está pendiente, y pedir lo mismo si ya terminó. */
+/** El servidor dice a qué correo puede mandar el detalle. Si aprietan de nuevo antes de una hora, no lo repite. */
+function EnviarDetalle({ pedido }) {
+  const [estado, setEstado] = useState(null);
+
+  const enviar = async () => {
+    if (estado === 'enviando') return;
+    setEstado('enviando');
+    try {
+      await api.post(`/orders/${pedido.id}/receipt`, {});
+      setEstado('enviado');
+    } catch (error) {
+      setEstado(null);
+      avisar({ title: 'No salió el correo', text: error.message, icon: 'error' });
+    }
+  };
+
+  return (
+    <>
+      <button onClick={enviar} className="boton boton-linea">
+        {estado === 'enviando' ? 'Enviando…' : 'Enviar a mi correo'}<span className="sr-only"> el pedido {pedido.order_number}</span>
+      </button>
+      <p role="status" className="basis-full break-words font-medium leading-snug">
+        {estado === 'enviado' && `Te lo mandamos a ${pedido.receipt_email}. Si no lo ves, revisa el correo no deseado.`}
+      </p>
+    </>
+  );
+}
+
+/**
+ * Lo que se puede hacer con un pedido propio: pagarlo o cancelarlo si está pendiente, llevarse el detalle si está pagado
+ * y pedir lo mismo si ya terminó.
+ */
 export default function AccionesPedido({ pedido, alCambiar }) {
   const { user } = useAuth();
   const { addItem, abrirCarrito } = useCart();
@@ -72,8 +103,14 @@ export default function AccionesPedido({ pedido, alCambiar }) {
     if (faltan.length) avisar({ title: 'No está todo', text: `No se pudo agregar: ${faltan.join(', ')}. Puede que se haya agotado.`, icon: 'info' });
   };
 
-  if (REPETIBLES.includes(pedido.status)) {
-    return <button onClick={repetir} disabled={ocupado} className="boton boton-linea mt-6">Pedir otra vez</button>;
+  const repetible = REPETIBLES.includes(pedido.status);
+  if (repetible || pedido.receipt_email) {
+    return (
+      <div className="mt-6 flex flex-wrap gap-2">
+        {repetible && <button onClick={repetir} disabled={ocupado} className="boton boton-linea">Pedir otra vez</button>}
+        {pedido.receipt_email && <EnviarDetalle pedido={pedido} />}
+      </div>
+    );
   }
   // Sin plazo no hay nada que pagar desde aquí.
   if (pedido.status !== 'pending' || !pedido.pay_until) return null;

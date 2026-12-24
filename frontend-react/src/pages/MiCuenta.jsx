@@ -17,11 +17,13 @@ import { CONTRASENA_NUEVA } from '../lib/contrasena';
 import { traerTodo } from '../lib/terminal';
 
 const cargar = () => traerTodo(api, '/orders');
+const llevarA = (elemento) => elemento?.scrollIntoView();
 
 function Panel({ user, alSalir }) {
   const [parametros] = useSearchParams();
   const { datos: historial, fallo, cambiar, reintentar } = useCarga(cargar);
-  const reciente = parametros.get('order_id');
+  // El que se acaba de pagar o el que se abre desde el correo.
+  const buscado = parametros.get('order_id');
   const contrasena = useRef(null);
 
   const irALaContrasena = () => {
@@ -62,9 +64,9 @@ function Panel({ user, alSalir }) {
         )}
         {historial?.length > 0 && (
           <ul className="mt-8 space-y-8">
-            {historial.map((pedido) => (
-              <li key={pedido.id} className={String(pedido.id) === reciente ? 'bg-micro p-2 sm:p-3' : ''}>
-                {String(pedido.id) === reciente && <p className="px-3 pb-2 pt-1 text-lg font-bold">{pedido.status === 'pending' ? 'Stripe todavía no confirma este pago.' : 'Este es el pedido que acabas de hacer.'}</p>}
+            {historial.map((pedido, i) => (
+              <li key={pedido.id} ref={i > 0 && String(pedido.id) === buscado ? llevarA : null} className={String(pedido.id) === buscado ? 'bg-micro p-2 sm:p-3' : ''}>
+                {String(pedido.id) === buscado && <p className="px-3 pb-2 pt-1 text-lg font-bold">{pedido.status === 'pending' ? 'Stripe todavía no confirma este pago.' : 'Este es el pedido que pagaste.'}</p>}
                 <Pedido pedido={pedido}>
                   <AccionesPedido pedido={pedido} alCambiar={(nuevo) => cambiar((antes) => antes.map((otro) => (otro.id === nuevo.id ? nuevo : otro)))} />
                 </Pedido>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\UserFacingException;
 use App\Models\User;
 use App\Notifications\ContrasenaCambiada;
+use App\Services\CorreoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -25,8 +26,7 @@ class ContrasenaController extends Controller
     {
         $datos = $request->validate(['email' => ['required', 'email']]);
 
-        // En desarrollo los correos quedan en el registro. Publicada, sin un servicio de correo no le llegarían a nadie.
-        if (app()->isProduction() && in_array(config('mail.default'), ['log', 'array'], true)) {
+        if (! CorreoService::disponible()) {
             throw new UserFacingException('Esta tienda de demostración todavía no envía correos. Puedes crear otra cuenta con datos inventados.');
         }
 

@@ -9,8 +9,10 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\DetallePedido;
 use Exception;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -336,6 +338,37 @@ class OrderService
     public function cancelUserOrder(User $user, int $orderId): Order
     {
         return $this->cancelUnpaid($this->getUserOrder($user, $orderId));
+    }
+
+    /**
+     * Manda el detalle de un pedido pagado al correo de su cuenta, a lo más una vez por hora. Sale solo si lo piden:
+     * en una tienda de prueba muchas cuentas usan un correo inventado, que rebota o es de otra persona.
+     */
+    public function emailReceipt(User $user, int $orderId): void
+    {
+        $order = $this->getUserOrder($user, $orderId);
+
+        if (! $order->isPaid()) {
+            throw new UserFacingException('Este pedido no está pagado.');
+        }
+
+        if ($user->routeNotificationForMail() === null) {
+            throw new UserFacingException('Esta cuenta no recibe correos.');
+        }
+
+        $sent = "order-receipt:{$order->id}";
+        if (! Cache::add($sent, true, now()->addHour())) {
+            return;
+        }
+
+        try {
+            $user->notify(new DetallePedido($order));
+        } catch (Throwable $exception) {
+            Cache::forget($sent);
+            Log::error('Order receipt could not be emailed.', ['order_id' => $order->id, 'exception_class' => $exception::class]);
+
+            throw new UserFacingException('No pudimos mandar el correo. Inténtalo de nuevo en un momento.', 0, $exception);
+        }
     }
 
     /**

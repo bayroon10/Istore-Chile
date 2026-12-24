@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\RecuperarContrasena;
+use App\Services\CorreoService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -57,12 +58,12 @@ class User extends Authenticatable
     }
 
     /**
-     * A dónde le llegan los correos. A las cuentas de administración, a ninguna parte: la de ejemplo usa una dirección
-     * inventada, y quien la tenga de verdad podría quedarse con la tienda.
+     * A dónde le llegan los correos, o null si a ninguna parte. Nunca a las cuentas de administración: la de ejemplo usa
+     * una dirección inventada, y quien la tenga de verdad podría quedarse con la tienda.
      */
     public function routeNotificationForMail(): ?string
     {
-        return $this->role === 'admin' ? null : $this->email;
+        return $this->role === 'admin' || ! CorreoService::disponible() ? null : $this->email;
     }
 
     /** Su primer nombre. Al registrarse se puede escribir cualquier cosa: si no parece un nombre, es null. */

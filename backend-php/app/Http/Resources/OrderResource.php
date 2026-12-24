@@ -47,6 +47,9 @@ class OrderResource extends JsonResource
                 'email' => $this->user?->email,
             ]),
 
+            // Solo en los pedidos propios ya pagados: a qué correo se puede mandar el detalle, o null si a ninguno.
+            'receipt_email' => $this->when($this->isPaid() && $request->user()?->id === $this->user_id, fn () => $request->user()->routeNotificationForMail()),
+
             // Notas
             'notes' => $this->notes,
 

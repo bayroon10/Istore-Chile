@@ -9,9 +9,9 @@ const PARADAS = [['paid', 'Pagado'], ['processing', 'Preparando'], ['shipped', '
 /** Lleva al cartel del producto, donde quien lo compró deja su opinión o cambia la que ya dejó. */
 function EnlaceOpinar({ item }) {
   return (
-    <Link to={`/producto/${item.product_slug}#opinar`} className="enlace gap-2">
+    <Link to={`/producto/${item.product_slug}#opinar`} className="enlace flex-wrap gap-x-2">
       {item.my_rating ? <Huellas nota={item.my_rating} /> : null}
-      <span>{item.my_rating ? 'Tu opinión' : 'Opinar'}<span className="sr-only"> de {item.product_name}</span></span>
+      <span className="whitespace-nowrap">{item.my_rating ? 'Tu opinión' : 'Opinar'}<span className="sr-only"> de {item.product_name}</span></span>
     </Link>
   );
 }

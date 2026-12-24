@@ -2,6 +2,7 @@
 
 {!! $texto !!}
 
+@yield('detalle')
 {!! $boton !!}:
 {!! $enlace !!}
 
