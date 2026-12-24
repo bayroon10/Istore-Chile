@@ -141,7 +141,7 @@ class ReviewController extends Controller
     private function product(string $idOrSlug): Product
     {
         return Product::query()
-            ->where(is_numeric($idOrSlug) ? 'id' : 'slug', $idOrSlug)
+            ->idOrSlug($idOrSlug)
             ->where('is_active', true)
             ->firstOrFail();
     }

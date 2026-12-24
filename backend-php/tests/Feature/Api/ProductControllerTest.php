@@ -50,6 +50,20 @@ class ProductControllerTest extends TestCase
     }
 
     /**
+     * Symbols are searched as they are, and a search that is not text is rejected instead of breaking.
+     */
+    public function test_search_takes_symbols_literally(): void
+    {
+        Product::factory()->create(['name' => 'Bateria al 100% real', 'is_active' => true]);
+        Product::factory()->create(['name' => 'Cargador 1000 W', 'is_active' => true]);
+
+        $this->getJson('/api/products?search='.urlencode('100%'))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Bateria al 100% real');
+        $this->getJson('/api/products?search=_')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/products?search[]=cable')->assertUnprocessable();
+        $this->getJson('/api/products?category[]=audio')->assertUnprocessable();
+    }
+
+    /**
      * Test filtering products by category slug.
      */
     public function test_can_filter_products_by_category_slug(): void

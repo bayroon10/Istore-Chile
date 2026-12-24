@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,25 +29,41 @@ class Product extends Model
     ];
 
     protected $casts = [
-        'is_active'   => 'boolean',
-        'is_featured' => 'boolean',
-        'rating_avg'  => 'float',
+        'price'         => 'integer',
+        'compare_price' => 'integer',
+        'stock'         => 'integer',
+        'is_active'     => 'boolean',
+        'is_featured'   => 'boolean',
+        'rating_avg'    => 'float',
     ];
 
-    // Auto-genera el slug desde el name al crear/actualizar
+    /** El slug se pone al crear y no cambia más, aunque cambie el nombre: es la dirección del producto en la tienda. */
     protected static function booted(): void
     {
         static::creating(function (Product $product) {
-            if (empty($product->slug)) {
-                $product->slug = Str::slug($product->name);
-            }
+            $product->slug = $product->slug ?: self::freeSlug($product->name);
         });
+    }
 
-        static::updating(function (Product $product) {
-            if ($product->isDirty('name') && empty($product->slug)) {
-                $product->slug = Str::slug($product->name);
-            }
-        });
+    /** El slug de ese nombre o, si ya está ocupado, el mismo con un número al final. */
+    private static function freeSlug(string $name): string
+    {
+        $slug = Str::slug($name);
+        // Uno vacío o de puros números se confundiría con un id
+        $slug = ctype_digit($slug) || $slug === '' ? trim("producto-{$slug}", '-') : $slug;
+        $taken = self::query()->where('slug', 'like', "{$slug}%")->pluck('slug');
+
+        for ($free = $slug, $number = 2; $taken->contains($free); $number++) {
+            $free = "{$slug}-{$number}";
+        }
+
+        return $free;
+    }
+
+    /** Busca por id o por slug. Es un id solo si son puros números que caben en la base. */
+    public function scopeIdOrSlug(Builder $query, string $value): void
+    {
+        $query->where(preg_match('/^\d{1,18}$/D', $value) ? 'id' : 'slug', $value);
     }
 
     // Relaciones

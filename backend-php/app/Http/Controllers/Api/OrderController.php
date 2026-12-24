@@ -116,7 +116,7 @@ class OrderController extends Controller
 
         $orders = $this->withOwnReviews($request, $this->orderService->getUserOrders(
             $request->user(),
-            min($perPage, 50),  // Max 50 por página
+            max(1, min($perPage, 50)),
         ));
 
         return response()->json([
@@ -216,7 +216,7 @@ class OrderController extends Controller
         $status  = $request->string('status')->value() ?: null;
 
         $orders = $this->orderService->getAllOrders(
-            min($perPage, 100),
+            max(1, min($perPage, 100)),
             $status,
         );
 

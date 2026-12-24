@@ -17,7 +17,8 @@ use App\Http\Controllers\ClienteAuthController;
 use App\Http\Controllers\ContrasenaController;
 use App\Http\Middleware\ReleaseUnpaidOrders;
 
-
+// Un id son solo números. Con cualquier otra cosa la ruta no existe (404), en vez de llegar a la base y caerse (500).
+Route::patterns(array_fill_keys(['id', 'productId', 'imageId', 'category'], '[0-9]{1,18}'));
 
 // El tercer valor de throttle separa los contadores: sin él, ver el catálogo gastaría los intentos de inicio de sesión.
 
