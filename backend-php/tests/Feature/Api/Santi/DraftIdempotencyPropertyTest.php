@@ -15,20 +15,6 @@ final class DraftIdempotencyPropertyTest extends TestCase
     use RefreshDatabase;
     use WithSantiGenerators;
 
-    /** Keep this property test isolated from any database URL loaded by .env.testing. */
-    public function createApplication()
-    {
-        $app = parent::createApplication();
-
-        $app['config']->set([
-            'database.default' => 'sqlite',
-            'database.connections.sqlite.url' => null,
-            'database.connections.sqlite.database' => ':memory:',
-        ]);
-
-        return $app;
-    }
-
     /**
      * draft_request_id is idempotent and scoped to its owner.
      */

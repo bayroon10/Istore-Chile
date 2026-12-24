@@ -16,22 +16,6 @@ final class DraftOrderStatusPropertyTest extends TestCase
     use WithSantiGenerators;
 
     /**
-     * Keep this property test isolated from any database URL loaded by .env.testing.
-     */
-    public function createApplication()
-    {
-        $app = parent::createApplication();
-
-        $app['config']->set([
-            'database.default' => 'sqlite',
-            'database.connections.sqlite.url' => null,
-            'database.connections.sqlite.database' => ':memory:',
-        ]);
-
-        return $app;
-    }
-
-    /**
      * Only draft orders are persisted through this path.
      */
     public function test_draft_order_service_persists_only_unpaid_drafts_without_changing_existing_order_states(): void
