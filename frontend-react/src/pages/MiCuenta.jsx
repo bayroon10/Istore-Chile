@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import AccionesPedido from '../components/AccionesPedido';
 import CambiarContrasena from '../components/CambiarContrasena';
 import Campo from '../components/Campo';
@@ -82,7 +82,7 @@ function Panel({ user }) {
   );
 }
 
-function Ingreso() {
+function Ingreso({ porPagar }) {
   const { login, register } = useAuth();
   const [modo, setModo] = useState('login');
   const [enviando, setEnviando] = useState(false);
@@ -106,6 +106,7 @@ function Ingreso() {
     <>
       <Paradero>
         <h1 className="letrero text-6xl sm:text-7xl">Tu cuenta</h1>
+        {porPagar && <p className="mt-3 rounded-chapa bg-micro px-4 py-3 font-bold leading-snug">Para pagar necesitas una cuenta. Tu bolsa te espera.</p>}
         <p className="mt-2 text-lg font-medium">{modo === 'login' ? 'Entra para ver tus pedidos.' : 'Crea tu cuenta en un minuto. Es una tienda de prueba: puedes usar datos inventados.'}</p>
 
         <div className="mt-6 grid grid-cols-2 gap-1 rounded-[9px] bg-cemento p-1">
@@ -137,5 +138,10 @@ function Ingreso() {
 export default function MiCuenta() {
   useTituloPagina('Mi cuenta');
   const { user } = useAuth();
-  return user ? <Panel user={user} /> : <Ingreso />;
+  const [parametros] = useSearchParams();
+  // Quien iba a pagar y no tenía cuenta vuelve al pago apenas entra.
+  const porPagar = parametros.get('volver') === 'pago';
+
+  if (!user) return <Ingreso porPagar={porPagar} />;
+  return porPagar ? <Navigate to="/tienda?checkout=true" replace /> : <Panel user={user} />;
 }

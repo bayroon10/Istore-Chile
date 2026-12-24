@@ -30,31 +30,50 @@ test('quien solo mira no abre una sesión, y agregar a la bolsa es una sola peti
   expect(pedidas.filter((una) => /sanctum|perfil|cart/.test(una))).toEqual(['POST /api/cart/items'])
 })
 
-test('al entrar, el servidor recibe la bolsa de la visita y no queda ninguna clave guardada', async ({ page }) => {
+test('para pagar sin cuenta se entra una vez y se vuelve al pago', async ({ page }) => {
   await simularApi(page, conProducto)
   // Lo que dejaba guardado la versión anterior de la tienda.
   await page.addInitScript(() => localStorage.setItem('token_istore', '1|clave-vieja'))
   let visita
-  await page.route('**/api/cliente/login', (route) => {
+  await page.route('**/api/cliente/registro', (route) => {
     visita = route.request().headers()['x-session-id']
-    return route.fulfill({ json: { user: ANA } })
+    return route.fulfill({ status: 201, json: { user: ANA } })
   })
-  await page.route('**/api/orders**', (route) => route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1 } } }))
   await page.goto('/producto/producto-1')
   await agregar(page)
-  await expect(bolsa(page).getByText('Producto 1')).toBeVisible()
   const codigo = await page.evaluate(() => localStorage.getItem('istore_session_id'))
+  await bolsa(page).getByRole('button', { name: 'Pagar ahora' }).click()
 
-  await page.goto('/mi-cuenta')
+  await expect(page).toHaveURL('/mi-cuenta?volver=pago')
+  await expect(page.getByText('Para pagar necesitas una cuenta. Tu bolsa te espera.')).toBeVisible()
+  await page.getByRole('button', { name: 'Registrar' }).click()
+  await page.getByLabel('Nombre').fill('Ana Prueba')
   await page.getByLabel('Correo').fill('ana@example.com')
   await page.getByLabel('Contraseña').fill('prueba-123')
-  await page.getByRole('button', { name: 'Entrar' }).click()
+  await page.getByRole('button', { name: 'Crear cuenta' }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Hola, Ana' })).toBeVisible()
+  await expect(page).toHaveURL('/tienda?checkout=true')
+  await expect(page.getByLabel('Nombre completo')).toHaveValue('Ana Prueba')
+  await expect(page.getByRole('dialog', { name: 'Checkout Seguro' }).getByLabel('Correo')).toHaveValue('ana@example.com')
+  // El servidor junta la bolsa con ese código. En el navegador no queda ninguna clave de la cuenta.
   expect(visita).toBe(codigo)
-  const guardado = await page.evaluate(() => [localStorage.getItem('istore_session_id'), localStorage.getItem('token_istore')])
-  expect(guardado[0]).not.toBe(codigo)
-  expect(guardado[1]).toBeNull()
+  expect(await page.evaluate(() => [localStorage.getItem('token_istore'), localStorage.getItem('istore_session_id')])).not.toContain(codigo)
+  expect(await page.evaluate(() => localStorage.getItem('token_istore'))).toBeNull()
+})
+
+test('si la sesión se cerró mientras compraba, lo dice y pide entrar de nuevo', async ({ page }) => {
+  await simularApi(page)
+  await entrar(page)
+  await page.route('**/api/cart', (route) => route.fulfill(lleva(1)))
+  await page.route('**/api/orders/checkout', (route) => route.fulfill({ status: 401, json: { message: 'No estás autenticado.' } }))
+  await page.route('https://js.stripe.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: 'window.Stripe = () => ({ elements: () => ({ create: () => ({ mount() {}, destroy() {}, update() {}, on() {}, off() {} }), getElement: () => ({}), update() {} }), createToken() {}, createPaymentMethod() {}, confirmCardPayment() {} })' }))
+  await page.goto('/tienda?checkout=true')
+  for (const [campo, valor] of Object.entries({ telefono: '912345678', direccion: 'Calle 1', ciudad: 'Santiago' })) await page.locator(`[name="${campo}"]`).fill(valor)
+  await page.getByRole('button', { name: /confirmar/i }).click()
+
+  await expect(aviso(page, 'No se pudo hacer el pedido')).toContainText('Tu sesión se cerró. Entra de nuevo a tu cuenta para continuar.')
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page).toHaveURL('/mi-cuenta?volver=pago')
 })
 
 test('si el servidor olvidó la sesión, la tienda pide otra y el cambio se hace igual', async ({ page }) => {

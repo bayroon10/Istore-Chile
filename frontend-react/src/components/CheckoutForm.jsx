@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import Campo from './Campo';
+import { useAuth } from '../hooks/useAuth';
 import api from '../lib/api';
 import { avisar } from '../lib/aviso';
 import { ENVIOS } from '../lib/envios';
@@ -26,13 +27,14 @@ const CAMPOS = [
 export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess }) {
   const stripe = useStripe();
   const elements = useElements();
+  const { user } = useAuth();
   const [cargando, setCargando] = useState(false);
   const [fallo, setFallo] = useState(false);
 
   // Datos del cliente
   const [datos, setDatos] = useState({
-    nombre: pendiente?.nombre ?? '',
-    email: pendiente?.email ?? '',
+    nombre: pendiente?.nombre ?? user?.name ?? '',
+    email: pendiente?.email ?? user?.email ?? '',
     direccion: '',
     ciudad: '',
     telefono: '',

@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import Footer from '../components/Footer';
+import PagarLaBolsa from '../components/PagarLaBolsa';
 import Portada from '../components/Portada';
-import VentanaPago from '../components/VentanaPago';
 import ArmaTuSetup from '../components/inicio/ArmaTuSetup';
 import Catalogo from '../components/inicio/Catalogo';
 import Fachadas from '../components/inicio/Fachadas';
@@ -14,7 +14,7 @@ export default function Tienda() {
 
   return (
     <>
-      {parametros.get('checkout') === 'true' && <VentanaPago alCerrar={() => setParametros({}, { replace: true })} />}
+      {parametros.get('checkout') === 'true' && <PagarLaBolsa alCerrar={() => setParametros({}, { replace: true })} />}
       <Portada />
       <Fachadas />
       <Catalogo />

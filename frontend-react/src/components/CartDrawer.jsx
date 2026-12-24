@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Minus, Plus, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import { avisar } from '../lib/aviso';
 import { formatearPrecio } from '../lib/formato';
@@ -34,7 +33,6 @@ function Linea({ item, ocupado, alCambiar, alQuitar }) {
 /** La bolsa de compras. Se abre por la derecha y parece un boleto de micro. */
 export default function CartDrawer() {
   const { verCarrito, cerrarCarrito, items, fallo, totalItems, totalPrice, updateQuantity, removeItem, refreshCart } = useCart();
-  const { isAuthenticated } = useAuth();
   const navegar = useNavigate();
   // Mientras se guarda un cambio, esa línea queda bloqueada.
   const [ocupados, setOcupados] = useState({});
@@ -59,14 +57,9 @@ export default function CartDrawer() {
     navegar('/#catalogo');
   };
 
-  const pagar = async () => {
-    if (!isAuthenticated) {
-      await avisar({ title: 'Inicia Sesión', text: 'Debes estar autenticado para comprar.', icon: 'info' });
-      window.location.href = '/mi-cuenta';
-      return;
-    }
+  const pagar = () => {
     cerrarCarrito();
-    window.location.href = '/tienda?checkout=true';
+    navegar('/tienda?checkout=true');
   };
 
   return (
