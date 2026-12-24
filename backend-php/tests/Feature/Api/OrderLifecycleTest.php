@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\StripeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -129,11 +130,15 @@ class OrderLifecycleTest extends TestCase
             $mock->shouldReceive('cancelPaymentIntent')->once()->andReturnFalse();
             $mock->shouldReceive('retrievePaymentIntent')->once()->andReturnUsing(fn () => $this->paymentIntent(Order::first()));
         });
+        config(['services.n8n.webhook_url' => 'https://n8n.test/webhook/istore', 'services.n8n.webhook_secret' => 'clave-de-prueba']);
+        Http::fake();
         [$user, $order, $product] = $this->pendingOrder(quantity: 2, stock: 3);
         Sanctum::actingAs($user);
 
         $this->postJson("/api/orders/{$order->id}/cancel")->assertConflict()->assertJsonPath('error', 'Stripe ya recibió el pago de este pedido, así que no se puede cancelar.');
 
+        // Aunque a quien cancela se le responda que no, el pedido quedó pagado y n8n tiene que saberlo.
+        Http::assertSentCount(1);
         $this->assertSame('paid', $order->refresh()->status);
         $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3]);
     }

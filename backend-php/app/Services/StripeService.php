@@ -139,8 +139,9 @@ class StripeService
             'paid_at' => $order->paid_at ?? now(),
         ])->save();
 
-        // Después de confirmar la transacción y de responder, para no hacer esperar a nadie.
-        DB::afterCommit(fn () => defer(fn () => app(AutomatizacionService::class)->pedidoPagado($order)));
+        // Después de confirmar la transacción y de responder, para no hacer esperar a nadie. También si la respuesta es un
+        // error, como la que recibe quien intenta cancelar un pedido que Stripe ya cobró.
+        DB::afterCommit(fn () => defer(fn () => app(AutomatizacionService::class)->pedidoPagado($order), always: true));
     }
 
     /**
