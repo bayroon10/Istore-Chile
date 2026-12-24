@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { useCart } from '../contexts/CartContext';
+import { useAuth } from '../hooks/useAuth';
+import { useCart } from '../hooks/useCart';
 import api from '../lib/api';
 import { avisar } from '../lib/aviso';
 import VentanaPago from './VentanaPago';

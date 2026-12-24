@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Campo from '../components/Campo';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import useTituloPagina from '../hooks/useTituloPagina';
 import { avisar } from '../lib/aviso';
 

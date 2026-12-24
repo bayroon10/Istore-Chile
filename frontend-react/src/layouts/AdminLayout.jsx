@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { usePanel } from '../hooks/usePanel';
 
 const SECCIONES = [['', 'Terminal'], ['/inventario', 'Inventario'], ['/pedidos', 'Pedidos'], ['/opiniones', 'Opiniones']];

@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Heart, LayoutGrid, Search, ShieldCheck, ShoppingBag, User } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { useCart } from '../contexts/CartContext';
+import { useAuth } from '../hooks/useAuth';
+import { useCart } from '../hooks/useCart';
 import { useFavoritos } from '../hooks/useLista';
 import Buscador from './Buscador';
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
-import { useCart } from '../contexts/CartContext';
+import { useCart } from '../hooks/useCart';
 import { avisar } from '../lib/aviso';
 
 const ESTILOS = {

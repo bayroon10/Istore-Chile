@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useCart } from '../contexts/CartContext';
+import { useCart } from './useCart';
 
 /**
  * Agrega un conjunto completo a la bolsa, de a uno. Si algo falla a mitad de camino,

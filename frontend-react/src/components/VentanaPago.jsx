@@ -1,6 +1,6 @@
 import { lazy, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useCart } from '../contexts/CartContext';
+import { useCart } from '../hooks/useCart';
 import CargaDiferida from './CargaDiferida';
 
 // Stripe pesa y solo hace falta al pagar, así que se descarga al abrir esta ventana.
