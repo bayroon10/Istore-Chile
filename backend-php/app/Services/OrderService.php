@@ -62,6 +62,7 @@ class OrderService
 
                 $cartItems = CartItem::query()
                     ->where('cart_id', $cart->id)
+                    ->where('quantity', '>', 0)
                     ->lockForUpdate()
                     ->get();
 

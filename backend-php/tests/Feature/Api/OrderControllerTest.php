@@ -222,6 +222,33 @@ class OrderControllerTest extends TestCase
             ->assertJsonPath('data.0.shipping.name', 'Bairon Castro');
     }
 
+    public function test_order_numbers_never_repeat_even_if_an_order_is_gone(): void
+    {
+        $user = User::factory()->create();
+        $create = fn (): Order => Order::create(['user_id' => $user->id, 'status' => 'pending', 'subtotal' => 1000, 'total' => 1000]);
+
+        [$first, $second] = [$create(), $create()];
+        $first->delete();
+        $third = $create();
+
+        $this->assertNotSame($second->order_number, $third->order_number);
+        $this->assertSame(sprintf('IST-%s-%04d', $third->created_at->format('Ymd'), $third->id), $third->fresh()->order_number);
+        $this->assertSame('LST-20260415-0001', Order::create(['order_number' => 'LST-20260415-0001', 'status' => 'paid', 'subtotal' => 1, 'total' => 1])->fresh()->order_number);
+    }
+
+    public function test_a_line_without_units_is_never_bought(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['price' => 1000, 'stock' => 0, 'is_active' => true]);
+        $this->addCartItem($user, $product, 0);
+
+        $this->checkoutAs($user, '3d9e4c1a-52b7-4c0e-9a41-1f3a6c2b7d80')
+            ->assertConflict()
+            ->assertJsonPath('error', 'Tu bolsa está vacía. Agrega productos antes de pagar.');
+
+        $this->assertDatabaseCount('orders', 0);
+    }
+
     private function checkoutAs(User $user, string $idempotencyKey): \Illuminate\Testing\TestResponse
     {
         Sanctum::actingAs($user);

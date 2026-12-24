@@ -59,15 +59,22 @@ class Order extends Model
         'draft_expires_at'  => 'datetime',
     ];
 
-    // Auto-genera el order_number al crear
-    // Formato: IST-20260330-0001
+    /**
+     * El número que ve el cliente, como IST-20260330-0001: el día y el id del pedido, que la base de datos nunca repite.
+     * Contar los pedidos del día no sirve, porque dos compras al mismo tiempo sacan el mismo número y una falla.
+     *
+     * El id se sabe recién después de guardar, así que mientras tanto lleva uno provisional.
+     */
     protected static function booted(): void
     {
         static::creating(function (Order $order) {
-            if (empty($order->order_number)) {
-                $date  = now()->format('Ymd');
-                $count = static::whereDate('created_at', today())->count() + 1;
-                $order->order_number = 'IST-' . $date . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+            $order->order_number = $order->order_number ?: 'IST-' . Str::uuid();
+        });
+
+        static::created(function (Order $order) {
+            if (Str::isUuid(Str::after($order->order_number, 'IST-'))) {
+                $order->order_number = sprintf('IST-%s-%04d', $order->created_at->format('Ymd'), $order->id);
+                $order->saveQuietly();
             }
         });
     }
