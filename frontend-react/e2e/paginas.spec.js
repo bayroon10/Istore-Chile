@@ -111,7 +111,8 @@ test('la página del proyecto explica los recorridos, mide el servidor y abre a 
 
 test('la página del proyecto muestra la prueba de Santi corregida y deja intentar engañarlo', async ({ page }) => {
   await simularApi(page)
-  await page.goto('/proyecto')
+  await page.goto('/proyecto#prueba')
+  await expect(page.getByRole('heading', { name: 'La prueba de Santi' })).toBeInViewport()
 
   // La nota sale del examen guardado: 1 a 7, con el 60 % para el 4.
   const respuestas = Object.values(examen).flatMap(Object.values)

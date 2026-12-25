@@ -9,10 +9,11 @@ Tienda online de prueba que hice como proyecto personal. Vende tecnología, pero
 ## Qué puedes hacer
 
 - Buscar, filtrar y comparar 48 productos.
-- Hablar con Santi, el asistente. Recomienda productos, los compara y arma un setup según tu presupuesto.
-- Pagar con la tarjeta de prueba `4242 4242 4242 4242` y ver el pedido en tu cuenta.
+- Hablar con Santi, el asistente. Recomienda productos, los compara, arma un setup según tu presupuesto y te dice en qué va tu pedido.
+- Pagar con la tarjeta de prueba `4242 4242 4242 4242` y seguir el pedido, con el día en que pasó por cada etapa.
 - Opinar de lo que compraste.
-- Entrar al [panel de prueba](https://istore-chile.vercel.app/panel) sin cuenta. Puedes despachar pedidos, cambiar el stock y aprobar opiniones. Los datos son inventados y vuelven a empezar al recargar la página.
+- Abrir la tienda sin internet después de la primera visita, o instalarla en el celular.
+- Entrar al [panel de prueba](https://istore-chile.vercel.app/panel) sin cuenta. Puedes despachar pedidos, cambiar el stock, aprobar opiniones y ver qué le preguntan a Santi. Los datos son inventados y vuelven a empezar al recargar la página.
 
 ## Con qué está hecha
 
@@ -31,10 +32,12 @@ Tienda online de prueba que hice como proyecto personal. Vende tecnología, pero
 
 - **El servidor gratis se duerme.** Si nadie entra, Render lo apaga y puede tardar cerca de un minuto en volver. Mientras tanto, la tienda muestra una copia del catálogo.
 - **Dos personas y una sola unidad.** Al crear el pedido, la base de datos bloquea el producto mientras descuenta el stock. Así solo una se lo lleva.
-- **Pedidos que nadie paga.** El stock se guarda una hora. Después el pedido se cancela y las unidades vuelven a la tienda.
 - **Pagar dos veces.** Cada compra lleva una clave única (`Idempotency-Key`). Si se corta internet y se intenta de nuevo, se usa el mismo pedido y el mismo cobro.
-- **A la bolsa llegaba otro producto.** El mismo número era un producto en la copia del catálogo y otro en la base de datos. Ahora se buscan por el nombre que va en la URL.
+- **Dos compras a la vez, y una fallaba.** Las dos sacaban el mismo número de pedido. De doce al mismo tiempo pasaban una o dos; ahora pasan las doce.
+- **A una IA la pueden convencer.** Por eso Santi no decide nada: los permisos están en el servidor, y hay pruebas donde la IA le obedece a quien ataca.
 - **Valores verdadero/falso que se guardaban mal.** Fue una opción de PHP con PostgreSQL. [Aquí está lo que pasó](docs/incidents/2026-08-10-pdo-emulate-prepares-pgbouncer.md).
+
+En el [caso de estudio](docs/caso-de-estudio.md) está cada decisión, por qué la tomé y qué tiene de malo.
 
 ## Cómo correrla en tu computador
 
@@ -72,6 +75,8 @@ Sin las claves de Stripe y Gemini también abre, pero no se puede pagar y Santi 
 ## Pruebas
 
 Son 218 del servidor y 179 de la tienda. GitHub Actions las corre en cada pull request.
+
+Santi tiene la suya: `npm run santi` le hace 234 preguntas y revisa que acierte y que no invente precios. En un examen aparte, con 66 que no usé para corregirlo, responde bien 52 sin la IA. Las [14 malas](https://istore-chile.vercel.app/proyecto#prueba) también se pueden ver.
 
 ```bash
 cd backend-php

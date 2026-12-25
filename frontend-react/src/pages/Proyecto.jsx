@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import Footer from '../components/Footer';
 import PruebaDeSanti from '../components/proyecto/PruebaDeSanti';
 import Pruebalo from '../components/proyecto/Pruebalo';
@@ -27,6 +28,9 @@ const PIEZAS = [
 /** Cómo está hecha la tienda, para quien la visita como proyecto. */
 export default function Proyecto() {
   useTituloPagina('Cómo está hecho');
+
+  // Con un enlace como /proyecto#prueba, la página se dibuja después de que el navegador buscó esa parte.
+  useEffect(() => { document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, []);
 
   return (
     <>
