@@ -80,11 +80,12 @@ test('un producto de la copia se ve aunque el servidor no responda, sin afirmar 
 test('muestra la carga y permite reintentar si la conexión falla', async ({ page }) => {
   await simularApi(page)
   let responder
+  const espera = new Promise((listo) => { responder = listo })
   let intentos = 0
   await page.route('**/api/products/producto-1', async (route) => {
     intentos += 1
     if (intentos > 1) return route.fallback()
-    await new Promise((r) => { responder = r })
+    await espera
     return route.fulfill({ status: 500, json: { message: 'Server Error' } })
   })
 

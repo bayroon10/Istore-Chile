@@ -34,8 +34,9 @@ test('mientras busca tu cuenta no muestra el formulario para entrar', async ({ p
   await simularApi(page)
   await entrar(page)
   let responder
+  const espera = new Promise((listo) => { responder = listo })
   await page.route('**/api/cliente/perfil', async (route) => {
-    await new Promise((listo) => { responder = listo })
+    await espera
     return route.fulfill({ json: { user: ANA } })
   })
   await page.route('**/api/orders**', (route) => route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1 } } }))
