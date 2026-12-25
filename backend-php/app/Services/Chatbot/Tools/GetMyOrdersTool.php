@@ -7,6 +7,7 @@ use App\Models\OrderItem;
 use App\Services\Chatbot\ToolContext;
 use App\Services\Chatbot\ToolContract;
 use App\Services\Chatbot\ToolResult;
+use App\Services\SimulatedDelivery;
 use Carbon\CarbonInterface;
 
 /**
@@ -74,6 +75,7 @@ final class GetMyOrdersTool implements ToolContract
     /** @param array<string, mixed> $args */
     public function handle(array $args, ToolContext $ctx): ToolResult
     {
+        SimulatedDelivery::catchUp($ctx->user);
         $orders = $ctx->user->orders()->notDraft()->with('items')->latest('id')->limit(self::LATEST)->get();
 
         return ToolResult::ok([

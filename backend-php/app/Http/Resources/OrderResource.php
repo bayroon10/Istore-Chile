@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\SimulatedDelivery;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -50,6 +51,9 @@ class OrderResource extends JsonResource
 
             // Solo en los pedidos propios ya pagados: a qué correo se puede mandar el detalle, o null si a ninguno.
             'receipt_email' => $this->when($this->isPaid() && $request->user()?->id === $this->user_id, fn () => $request->user()->routeNotificationForMail()),
+
+            // Solo en los pedidos propios: cuándo pasa solo a la etapa que sigue, o null si no avanza más.
+            'next_stage_at' => $this->when($request->user()?->id === $this->user_id, fn () => SimulatedDelivery::nextStageAt($this->resource)?->toISOString()),
 
             // Notas
             'notes' => $this->notes,

@@ -250,6 +250,8 @@ class OrderService
      */
     public function getUserOrders(User $user, int $perPage = 10)
     {
+        SimulatedDelivery::catchUp($user);
+
         return Order::where('user_id', $user->id)
             ->notDraft()
             ->with(['items'])
@@ -263,6 +265,8 @@ class OrderService
      */
     public function getUserOrder(User $user, int $orderId): Order
     {
+        SimulatedDelivery::catchUp($user);
+
         $order = Order::where('user_id', $user->id)
             ->notDraft()
             ->with(['items'])
