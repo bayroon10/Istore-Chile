@@ -10,6 +10,8 @@ async function antesYDespues(page, ruta, piezas) {
   const lugares = async () => {
     await expect(page.locator('main img:visible').first()).toHaveJSProperty('complete', true)
     await page.evaluate(() => document.fonts.ready)
+    // Si los estilos llegan tarde, los botones entran con su transición: se mide cuando ya terminó.
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)))
     return Promise.all(piezas.map((pieza) => page.locator(`${pieza}:visible`).first().boundingBox()))
   }
   await page.route('**/assets/index-*.js', (peticion) => peticion.abort())
@@ -43,6 +45,32 @@ test('el HTML del producto ya trae su nombre, su foto y su precio', async ({ req
   expect(cuerpo).toContain(`$${producto.price.toLocaleString('es-CL')}`)
   expect(cuerpo).toContain('Confirmando el stock')
   expect(cuerpo).toMatch(/<img [^>]*src="\/fotos\//)
+})
+
+/** Toca un botón de la primera pantalla cuando React todavía no llega, y después lo deja llegar. */
+async function tocarAntesDeReact(page, ruta, boton) {
+  let soltar
+  const espera = new Promise((listo) => { soltar = listo })
+  await page.route('**/assets/index-*.js', async (peticion) => { await espera; return peticion.continue() })
+  await page.goto(ruta, { waitUntil: 'commit' })
+  // El script que anota el toque corre cuando ya llegaron los estilos: desde ahí todo está en su lugar.
+  await page.waitForFunction(() => document.getElementById('root')?.onclick)
+  const { x, y, width, height } = await page.locator(`#root > [inert] ${boton}:visible`).first().boundingBox()
+  await page.mouse.click(x + width / 2, y + height / 2)
+  soltar()
+}
+
+test('un toque que llega antes que React se cumple cuando la tienda parte', async ({ page }) => {
+  await tocarAntesDeReact(page, '/', 'a[href="#catalogo"]')
+  await expect(page.locator('#catalogo')).toBeInViewport()
+
+  // El servidor demora en guardar. La tienda, que recién parte y pregunta por la bolsa, no la puede dejar vacía de nuevo.
+  await page.route('**/api/cart/items', async (peticion) => {
+    await new Promise((listo) => { setTimeout(listo, 300) })
+    return peticion.fallback()
+  })
+  await tocarAntesDeReact(page, `/producto/${producto.slug}/`, 'button:text("Añadir a la bolsa")')
+  await expect(page.locator('header button', { hasText: 'Abrir Bolsa (1)' })).toHaveCount(1)
 })
 
 test('una página que no es la portada no muestra la portada mientras carga', async ({ page }) => {

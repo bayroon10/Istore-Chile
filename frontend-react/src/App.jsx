@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { lazy, useEffect } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
 import { useCart } from './hooks/useCart'
@@ -12,6 +12,7 @@ import Cargando from './components/Cargando'
 import DesplazarAlNavegar from './components/DesplazarAlNavegar'
 import Navbar from './components/Navbar'
 import Lanzador from './components/santi/Lanzador'
+import { repetirToque } from './lib/toque'
 
 // Estas páginas se descargan solo cuando alguien entra a ellas.
 const MiCuenta = lazy(() => import('./pages/MiCuenta'))
@@ -54,6 +55,7 @@ function RutaProtegida({ children }) {
 
 export default function App() {
   const { verCarrito } = useCart();
+  useEffect(repetirToque, []);
 
   return (
     <Router>

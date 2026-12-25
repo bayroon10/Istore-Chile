@@ -81,6 +81,8 @@ No hay un servidor armando cada página. Al compilar, Vite deja escrita en el HT
 
 **Por qué:** en un celular lento se ve algo mucho antes, y sigue funcionando con un alojamiento gratis.
 
+**Lo malo:** los botones se ven antes de que puedan responder, y en un celular lento eso dura un par de segundos. Por eso la página anota el toque que llega antes, y la tienda lo cumple apenas parte.
+
 ### Sin internet se puede mirar, pero no comprar
 
 El navegador guarda el código de la tienda y las fotos que ya viste. La bolsa, la cuenta y los pagos no se guardan nunca.

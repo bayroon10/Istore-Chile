@@ -37,6 +37,10 @@ const FIJAS = [
 // index.html también se entrega en las direcciones que no tienen su propia página: ahí se deja solo la barra de arriba.
 const SOLO_EN_LA_PORTADA = "<script>if (location.pathname !== '/' || location.hash) document.querySelector('main').remove()</script>"
 
+// Anota el último toque que llega antes que la tienda. Lo cumple src/lib/toque.js.
+// Lo dibujado es `inert`, así que ese toque le llega a #root. Si le llega a un botón, la tienda ya partió y lo atiende ella.
+const ANOTAR_TOQUE = '<script>document.getElementById("root").onclick = (e) => { if (e.target === e.currentTarget) window.toque = { x: e.pageX, y: e.pageY } }</script>'
+
 /** Compila `src/primera-pantalla.jsx` aparte, para poder dibujar aquí con los componentes de la tienda. */
 async function traerDibujante(raiz) {
   const outDir = join(raiz, 'node_modules/.primera-pantalla')
@@ -44,7 +48,7 @@ async function traerDibujante(raiz) {
   return import(pathToFileURL(join(outDir, 'primera-pantalla.js')))
 }
 
-const conPrimeraPantalla = (html, dibujo) => html.replace('<div id="root"></div>', () => `<div id="root">${dibujo}</div>`)
+const conPrimeraPantalla = (html, dibujo) => html.replace('<div id="root"></div>', () => `<div id="root">${dibujo}</div>${ANOTAR_TOQUE}`)
 
 /** Los archivos que una página pide recién cuando la tienda ya partió. Se anuncian en su HTML para bajarlos a la vez. */
 function adelantar(archivos, pagina) {
