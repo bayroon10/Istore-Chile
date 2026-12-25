@@ -84,6 +84,8 @@ const TIPO_DEL_MODELO = [[/^(rtx|gtx|rx|\d)/, 'gpu'], [/^(ryzen|i\d)/, 'cpu'], [
 export function modeloQueFalta(frase, catalogo) {
   const texto = limpiar(frase);
   const [modelo] = texto.match(MODELOS) ?? [];
+  // «Tengo un i7, ¿me sirve la 4090?»: ese ya es suyo.
+  if (new RegExp(`\\b(?:(?:tengo|uso|ocupo) (?:un|una|el|la)|mi) (?:[a-z]+ ){0,2}${modelo}`).test(texto)) return null;
   // Un mismo notebook se vende con varios procesadores: ahí la ficha dice «según versión».
   if (!modelo || (/^(ryzen|i\d)/.test(modelo) && /notebook|laptop|portatil|computador/.test(texto))) return null;
   if (catalogo.some((p) => normalizar(p.name).replace(/-/g, ' ').includes(modelo))) return null;

@@ -133,7 +133,7 @@ export function consultarFecha(pregunta, ahora = new Date()) {
     return `Hoy es **${ahora.toLocaleDateString('es-CL', { timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}**.`;
   }
 
-  if (!/(cuanto|cuantos dias) (falta|faltan|queda|quedan)/.test(texto)) return null;
+  if (!/(cuanto|cuantos dias) (falta|faltan|queda|quedan)|\bcuando (es|son|cae)\b/.test(texto)) return null;
   const escrita = texto.match(new RegExp(`(\\d{1,2}) de (${MESES.join('|')})`));
   const [, dia, mes, nombre] = escrita
     ? [null, Number(escrita[1]), MESES.indexOf(escrita[2]) + 1, `el ${escrita[0]}`]

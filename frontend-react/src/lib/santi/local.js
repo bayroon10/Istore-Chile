@@ -123,11 +123,13 @@ function sobreUno(p, pregunta, texto, seNombro) {
   if (PIDE_ACCION.test(texto)) return { texto: `Eso lo haces tú: abre **${p.name}** y toca **Añadir a la bolsa**. Yo no puedo mover tu bolsa, pagar ni cambiar precios. Cuesta ${formatearPrecio(p.price)}.`, productos: [p.slug] };
   const dato = datoNombrado(p, texto);
   if (dato) return dato;
+  // «Con 10% menos, ¿cuánto queda?» habla del precio.
+  if (/\d ?(%|por ciento)/.test(texto)) return ofertaDe(p, texto);
   if (/stock|\bquedan?\b|disponible|unidades|agotad/.test(texto)) return consultarStock(p);
   if (pideOpiniones(texto)) return consultarOpiniones(p);
   const cuotas = texto.match(/(\d{1,2}) cuotas/)?.[1];
   if (cuotas) return { texto: `**${p.name}** en ${cuotas} cuotas sin interés sale **${formatearPrecio(Math.ceil(p.price / cuotas))} al mes**. Es solo la cuenta: aquí los pagos son de prueba.`, productos: [p.slug] };
-  if (/oferta|descuento|rebaj|ahorr|promocion|cuanto bajo\b|bajo de precio/.test(texto)) return ofertaDe(p);
+  if (/oferta|descuento|rebaj|ahorr|promocion|cuanto bajo\b|bajo de precio/.test(texto)) return ofertaDe(p, texto);
   if (/\biva\b/.test(texto)) return { texto: `${precioDe(p).texto} Es lo que se paga: solo se le suma el envío.`, productos: [p.slug] };
   if (/cuanto (cuesta|vale|sale|esta)|\bprecio\b|que valor|\bcuesta \d/.test(texto)) return precioDe(p);
   if (/malo\b|desventaja|contras?\b|problema|defecto|peor/.test(texto)) return loMalo(p);

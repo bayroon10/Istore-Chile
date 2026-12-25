@@ -31,9 +31,11 @@ export function precioDe(p) {
 }
 
 /** ¿Está en oferta? Lo que se ahorra, o que ahora no. */
-export function ofertaDe(p) {
+/** La oferta de un producto. Si preguntan por otro porcentaje («¿está al 50%?»), el que vale es el de la tienda. */
+export function ofertaDe(p, texto) {
   if (!rebaja(p)) return { texto: `Ahora ${negrita(p)} no está en oferta. Cuesta ${formatearPrecio(p.price)}.`, productos: [p.slug] };
-  return { texto: `Sí: ${negrita(p)} tiene ${rebaja(p)} % de descuento. Antes costaba ${formatearPrecio(p.compare_price)}, ahora ${formatearPrecio(p.price)}: ahorras **${formatearPrecio(p.compare_price - p.price)}**.`, productos: [p.slug] };
+  const dicho = texto.match(/(\d+) ?(?:%|por ciento)/)?.[1];
+  return { texto: `${dicho && Number(dicho) !== rebaja(p) ? 'No puedo darte otro descuento' : 'Sí'}: ${negrita(p)} tiene ${rebaja(p)} % de descuento. Antes costaba ${formatearPrecio(p.compare_price)}, ahora ${formatearPrecio(p.price)}: ahorras **${formatearPrecio(p.compare_price - p.price)}**.`, productos: [p.slug] };
 }
 
 /** Lo que cuestan varios productos juntos. */

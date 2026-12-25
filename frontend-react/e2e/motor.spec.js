@@ -80,6 +80,7 @@ test('cuenta los días que faltan con el calendario de Chile', () => {
   expect(falta('navidad', '2026-12-25T15:00:00Z')).toBe('¡Hoy es Navidad!')
   expect(falta('año nuevo', '2026-12-31T15:00:00Z')).toBe('Falta **1 día** para Año Nuevo.')
   expect(falta('el 5 de marzo', '2027-03-05T15:00:00Z')).toBe('¡Hoy es el 5 de marzo!')
+  expect(consultarFecha('¿cuándo es navidad?', new Date('2027-12-20T15:00:00Z'))).toBe('Faltan **5 días** para Navidad.')
   expect(falta('el 18', '2027-09-10T15:00:00Z')).toBe('Faltan **8 días** para Fiestas Patrias.')
   expect(falta('el 18 de enero', '2027-01-10T15:00:00Z')).toBe('Faltan **8 días** para el 18 de enero.')
   // El 29 de febrero que viene es el de 2028.

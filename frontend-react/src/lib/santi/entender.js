@@ -23,7 +23,7 @@ const APODOS = [
   ['nvidia-geforce-rtx-4090-nvidia1', /\b4090\b/],
   ['nvidia-geforce-rtx-4070-ti-nvidia2', /\b4070\b/],
   ['amd-radeon-rx-7900-xtx-amd2', /\b7900\b|\bradeon\b/],
-  ['amd-ryzen-9-7950x-amd1', /\b7950x?\b|\bryzen\b/],
+  ['amd-ryzen-9-7950x-amd1', /\b7950x?\b|\bryzen\b(?! [357]\b)/],
   ['intel-core-i9-14900k-intel1', /\b14900k?\b|\bi9\b/],
   ['samsung-990-pro-2tb-nvme-samsung2', /\b990\b/],
   ['wd-black-sn850x-4tb-wd1', /\bsn850x?\b|\bwd black\b|western digital/],
