@@ -83,7 +83,9 @@ Que la página diga «pagado» no sirve, porque cualquiera puede cambiar lo que 
 
 **Por qué:** si alguien lograra meter un script en la página, no podría llevarse la sesión. Antes la tienda guardaba una clave de acceso en el navegador, y la saqué.
 
-**Lo malo:** con cookies, otro sitio podría mandar formularios en tu nombre. Para eso está el token XSRF.
+La página también trae escrito de qué sitios puede sacar cosas. Un script metido no corre, y no puede mandar nada a otro lado.
+
+**Lo malo:** con cookies, otro sitio podría mandar formularios en tu nombre. Para eso está el token XSRF. Y si un día uso otro servicio, tengo que agregarlo a esa lista o no carga.
 
 ### Una copia del catálogo viaja con la tienda
 

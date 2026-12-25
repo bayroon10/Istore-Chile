@@ -10,7 +10,7 @@ Tienda online de prueba que hice como proyecto personal. Vende tecnología, pero
 
 - Buscar, filtrar y comparar 48 productos.
 - Hablar con Santi, el asistente. Recomienda productos, los compara, arma un setup según tu presupuesto y te dice en qué va tu pedido.
-- Comprar con la tarjeta de prueba `4242 4242 4242 4242`, sin crear una cuenta, y seguir el pedido con el día en que pasó por cada etapa. Si te arrepientes antes de que lo preparen, lo cancelas y el pago vuelve a la tarjeta.
+- Comprar con la tarjeta de prueba `4242 4242 4242 4242`, sin crear una cuenta, y mirar cómo el pedido avanza solo hasta que llega, en cinco minutos. Si te arrepientes antes de que lo preparen, lo cancelas y el pago vuelve a la tarjeta.
 - Opinar de lo que compraste.
 - Abrir la tienda sin internet después de la primera visita, o instalarla en el celular.
 - Entrar al [panel de prueba](https://istore-chile.vercel.app/panel) sin cuenta. Puedes despachar pedidos, cambiar el stock, aprobar opiniones y ver qué le preguntan a Santi. Los datos son inventados y vuelven a empezar al recargar la página.
@@ -74,7 +74,7 @@ Sin las claves de Stripe y Gemini también abre, pero no se puede pagar y Santi 
 
 ## Pruebas
 
-Son 370 del servidor y 225 de la tienda. GitHub Actions las corre en cada pull request.
+Son 398 del servidor y 260 de la tienda. También revisan que cada pantalla sirva con lector de pantalla y en un celular chico. GitHub Actions las corre en cada pull request.
 
 Santi tiene la suya: `npm run santi` le hace 267 preguntas y revisa que acierte y que no invente precios. En un examen aparte, con 66 que no usé para corregirlo, responde bien 53 sin la IA. Las [13 malas](https://istore-chile.vercel.app/proyecto#prueba) también se pueden ver.
 
