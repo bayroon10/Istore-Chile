@@ -152,8 +152,8 @@ export default function Catalogo() {
       <div className="asfalto flex flex-wrap items-end justify-between gap-x-8 gap-y-2 overflow-hidden px-4 pb-6 pt-14 sm:px-6 sm:pt-20">
         <h2 id="titulo-catalogo" className="letrero pintura text-[clamp(4.2rem,15vw,13rem)] leading-[0.78]!">La cuadra</h2>
         <p className="max-w-sm pb-1 text-base font-medium leading-snug sm:text-lg">
-          {cuantos > 0 && <b className="letrero mr-2 align-[-0.08em] text-3xl text-micro">{cuantos}</b>}
-          {cuantos === 1 ? 'producto.' : 'productos.'} El color del muro te dice la categoría.
+          {cuantos > 0 && <><b className="letrero mr-2 align-[-0.08em] text-3xl text-micro">{cuantos}</b>{cuantos === 1 ? 'producto.' : 'productos.'} </>}
+          El color del muro te dice la categoría.
         </p>
       </div>
 
@@ -213,7 +213,7 @@ export default function Catalogo() {
 
       {visibles.length === 0 ? (
         <div className="px-6 py-24 text-center">
-          <p className="letrero text-4xl sm:text-5xl">{productos ? 'Aquí no hay nada con ese nombre' : 'Buscando en el catálogo…'}</p>
+          <p className="letrero text-4xl sm:text-5xl">{productos ? 'Aquí no hay nada de eso' : 'Buscando en el catálogo…'}</p>
           {productos && busqueda && (
             <button onClick={() => abrirSanti(busqueda)} className="boton boton-micro mt-6">Que Santi busque algo parecido</button>
           )}

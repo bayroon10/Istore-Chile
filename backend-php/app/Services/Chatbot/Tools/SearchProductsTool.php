@@ -3,10 +3,10 @@
 namespace App\Services\Chatbot\Tools;
 
 use App\Models\Product;
-use App\Services\Chatbot\Fichas;
 use App\Services\Chatbot\ToolContext;
 use App\Services\Chatbot\ToolContract;
 use App\Services\Chatbot\ToolResult;
+use App\Services\Fichas;
 use Illuminate\Support\Str;
 
 final class SearchProductsTool implements ToolContract

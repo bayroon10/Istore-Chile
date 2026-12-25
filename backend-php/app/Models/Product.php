@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\SearchesByName;
+use App\Services\Fichas;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,9 @@ class Product extends Model
 {
     use HasFactory;
     use SearchesByName;
+
+    /** No dicen qué se busca: «monitor para diseño», «audífonos de Sony». */
+    private const FILLER = ['de', 'del', 'la', 'el', 'los', 'las', 'un', 'una', 'para', 'con', 'y', 'en'];
 
     protected $fillable = [
         'category_id',
@@ -67,6 +71,26 @@ class Product extends Model
     public function scopeIdOrSlug(Builder $query, string $value): void
     {
         $query->where(preg_match('/^\d{1,18}$/D', $value) ? 'id' : 'slug', $value);
+    }
+
+    /**
+     * Lo que alguien escribe en el buscador. Cada palabra tiene que estar en el nombre, en la categoría o entre las que usa la
+     * gente para pedirlo, porque casi todos los nombres vienen en inglés. La tienda busca igual en src/lib/catalogo.js.
+     */
+    public function scopeMatching(Builder $query, string $search): void
+    {
+        $words = preg_split('/\s+/', self::plain($search), flags: PREG_SPLIT_NO_EMPTY);
+
+        foreach (array_diff($words, self::FILLER) as $word) {
+            // En singular, y si es corta tiene que calzar desde el principio: «ram» no es «Gram».
+            $word = preg_replace('/^(.{4,}?)e?s$/u', '$1', $word);
+            $text = mb_strlen($word) > 3 ? $word : " {$word}";
+
+            $query->where(fn (Builder $either) => $either
+                ->nameContains($text)
+                ->orWhereHas('category', fn (Builder $category) => $category->nameContains($text))
+                ->orWhereIn('slug', Fichas::slugsConPalabra($word)));
+        }
     }
 
     // Relaciones

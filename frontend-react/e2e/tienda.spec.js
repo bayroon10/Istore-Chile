@@ -51,6 +51,25 @@ test('el catálogo se ve al instante y se actualiza solo cuando el servidor desp
   await expect(page.getByText('El servidor está despertando')).toHaveCount(0)
 })
 
+test('el buscador entiende cómo pide las cosas la gente, aunque los nombres estén en inglés', async ({ page }) => {
+  await page.route('**/api/products?*', (route) => route.fulfill({ status: 503, json: {} }))
+  await page.goto('/')
+  const buscador = page.getByLabel('Buscar productos')
+  // El servidor busca igual: ProductControllerTest tiene estas mismas búsquedas.
+  for (const [busqueda, cuantos, uno] of [
+    ['teclado', 2, 'Keychron Q3 Pro QMK'],
+    ['audifono', 8, 'Sony WH-1000XM5'],
+    ['mouse logitech', 2, 'Logitech MX Master 3S'],
+    ['notebooks gamer', 4, 'Razer Blade 15 Advanced'],
+    ['monitores para diseño', 2, 'BenQ PD3220U'],
+    ['ram', 2, 'Corsair Vengeance'],
+  ]) {
+    await buscador.fill(busqueda)
+    await expect(tarjetas(page), busqueda).toHaveCount(cuantos)
+    await expect(tarjetas(page).filter({ hasText: uno }), busqueda).toHaveCount(1)
+  }
+})
+
 test('una respuesta atrasada no reemplaza los resultados del filtro nuevo', async ({ page }) => {
   let soltar
   const espera = new Promise((r) => { soltar = r })

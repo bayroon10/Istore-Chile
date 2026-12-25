@@ -42,7 +42,7 @@ class ProductController extends Controller
             ->where('is_active', true);
 
         if (isset($filters['search'])) {
-            $query->nameContains($filters['search']);
+            $query->matching($filters['search']);
         }
 
         if (isset($filters['category'])) {

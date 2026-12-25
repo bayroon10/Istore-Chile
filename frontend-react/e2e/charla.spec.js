@@ -252,9 +252,13 @@ test('en el celular, las conversaciones y los productos se abren como paneles', 
   await expect(page.getByRole('button', { name: 'Audífonos para viajar' })).toBeVisible()
 })
 
-test('el servidor y la tienda usan las mismas fichas', async () => {
-  const [tienda, servidor] = await Promise.all(['src/data/fichas.json', '../backend-php/resources/santi/fichas.json'].map((ruta) => readFile(ruta, 'utf8')))
-  expect(JSON.parse(servidor)).toEqual(JSON.parse(tienda))
+test('el servidor, la tienda y la copia del catálogo usan las mismas fichas', async () => {
+  const leer = async (ruta) => JSON.parse(await readFile(ruta, 'utf8'))
+  const fichas = await leer('src/data/fichas.json')
+  expect(await leer('../backend-php/resources/santi/fichas.json')).toEqual(fichas)
+  for (const { slug, palabras, usos } of await leer('src/data/catalogo.json')) {
+    expect({ palabras, usos }, slug).toEqual({ palabras: fichas[slug].palabras, usos: fichas[slug].usos })
+  }
 })
 
 test('lo que escribe Santi nunca se vuelve un enlace, una imagen ni código de la página', async ({ page }) => {

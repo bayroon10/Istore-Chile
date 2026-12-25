@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Services\Chatbot;
+namespace App\Services;
+
+use Illuminate\Support\Str;
 
 /**
  * Fichas técnicas escritas a mano. Es una copia de frontend-react/src/data/fichas.json:
@@ -60,11 +62,26 @@ final class Fichas
         ));
     }
 
+    /**
+     * Una palabra corta tiene que calzar desde el principio: «ram» no es «programables».
+     *
+     * @return list<string> Slugs de los productos que la gente pide con esa palabra, que llega en minúsculas y sin tildes.
+     */
+    public static function slugsConPalabra(string $palabra): array
+    {
+        $buscada = mb_strlen($palabra) > 3 ? $palabra : " {$palabra}";
+
+        return array_keys(array_filter(
+            self::todas(),
+            fn (array $ficha): bool => in_array($palabra, $ficha['usos'], true) || str_contains(Str::ascii(" {$ficha['palabras']}"), $buscada),
+        ));
+    }
+
     /** @return array<string, array<string, mixed>> */
     private static function todas(): array
     {
         return self::$fichas ??= json_decode(
-            (string) file_get_contents(dirname(__DIR__, 3).'/resources/santi/fichas.json'),
+            (string) file_get_contents(dirname(__DIR__, 2).'/resources/santi/fichas.json'),
             true,
         ) ?? [];
     }

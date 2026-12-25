@@ -4,7 +4,9 @@ namespace Tests\Feature\Api;
 
 use App\Models\Category;
 use App\Models\Product;
+use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ProductControllerTest extends TestCase
@@ -61,6 +63,45 @@ class ProductControllerTest extends TestCase
         $this->getJson('/api/products?search=_')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/products?search[]=cable')->assertUnprocessable();
         $this->getJson('/api/products?category[]=audio')->assertUnprocessable();
+    }
+
+    /**
+     * People search in Spanish, in plural, without accents and mixing brand, kind and use, while names are in English.
+     */
+    #[DataProvider('everydaySearches')]
+    public function test_everyday_words_find_products_named_in_english(string $search, array $expected): void
+    {
+        $this->seed(CatalogSeeder::class);
+
+        $names = $this->getJson('/api/products?per_page=48&search='.urlencode($search))->assertOk()->json('data.*.name');
+
+        sort($names);
+        $this->assertSame($expected, $names);
+    }
+
+    public static function everydaySearches(): array
+    {
+        $headphones = ['Apple AirPods Pro 2', 'Audio-Technica ATH-M50xBT2', 'Beyerdynamic DT 900 Pro X', 'Bose QuietComfort Ultra', 'Logitech G Pro X 2 Headset', 'Samsung Galaxy Buds3 Pro', 'Sennheiser Momentum 4', 'Sony WH-1000XM5'];
+
+        return [
+            ['teclado', ['Das Keyboard 6 Pro', 'Keychron Q3 Pro QMK']],
+            ['Audífonos', $headphones],
+            ['audifono', $headphones],
+            ['mouse logitech', ['Logitech G Pro X Superlight 2', 'Logitech MX Master 3S']],
+            ['notebooks gamer', ['ASUS ROG Zephyrus G16', 'Acer Swift X 16 OLED', 'Framework Laptop 16 AMD', 'Razer Blade 15 Advanced']],
+            ['monitores para diseño', ['BenQ PD3220U 32" 4K', 'LG UltraGear 27" 4K 144Hz']],
+            ['ram', ['Corsair Vengeance DDR5 64GB', 'G.Skill Trident Z5 RGB 32GB']],
+            ['silla gamer', []],
+        ];
+    }
+
+    public function test_accents_in_a_name_do_not_matter(): void
+    {
+        Product::factory()->create(['name' => 'Silla Ergonómica de Otoño', 'is_active' => true]);
+
+        foreach (['silla ergonomica', 'SILLAS ERGONÓMICAS', 'otono'] as $search) {
+            $this->getJson('/api/products?search='.urlencode($search))->assertOk()->assertJsonCount(1, 'data');
+        }
     }
 
     /**

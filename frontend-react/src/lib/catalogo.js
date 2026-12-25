@@ -22,13 +22,31 @@ export const alternarMuros = (lista) => lista.map((_, i) => {
   return lista[fila + ((i - fila + fila / 4) % largo)];
 });
 
+// No dicen qué se busca: «monitor para diseño», «audífonos de Sony».
+const SOBRAN = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'un', 'una', 'para', 'con', 'y', 'en']);
+
+/**
+ * Reconoce los productos de una búsqueda. Cada palabra tiene que estar en el nombre, en la categoría o entre las que usa la
+ * gente para pedirlo, porque casi todos los nombres vienen en inglés. Da igual el plural, y una palabra corta tiene que
+ * calzar desde el principio: «ram» no es «Gram». El servidor busca igual, en Product::scopeMatching.
+ */
+function queBusca(busqueda) {
+  const buscadas = normalizar(busqueda).split(/\s+/)
+    .filter((palabra) => palabra && !SOBRAN.has(palabra))
+    .map((palabra) => palabra.replace(/^(.{4,}?)e?s$/, '$1'));
+  return ({ name, category, palabras, usos }) => {
+    const texto = normalizar(` ${name} ${category?.name ?? ''} ${palabras}`);
+    return buscadas.every((palabra) => usos.includes(palabra) || texto.includes(palabra.length > 3 ? palabra : ` ${palabra}`));
+  };
+}
+
 /** Productos de la copia que calzan con los filtros de la tienda. */
 export function filtrarCopia({ busqueda = '', categoria = 'Todas', orden = '', ofertas = false } = {}) {
-  const texto = normalizar(busqueda.trim());
+  const loBusca = queBusca(busqueda);
   const lista = copia.filter((p) => (
     (categoria === 'Todas' || p.category?.slug === categoria)
     && (!ofertas || p.compare_price > p.price)
-    && normalizar(p.name).includes(texto)
+    && loBusca(p)
   ));
   if (orden === 'price_asc') lista.sort((a, b) => a.price - b.price);
   if (orden === 'price_desc') lista.sort((a, b) => b.price - a.price);
