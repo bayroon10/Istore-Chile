@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
@@ -28,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Al programar y en las pruebas, buscar un dato fila por fila es un error. En producción solo sería lento.
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         Password::defaults(fn () => Password::min(8)->numbers());
 
         // Se cuenta por visitante y también por cuenta: así, cambiar de dirección no da más intentos contra la misma cuenta.

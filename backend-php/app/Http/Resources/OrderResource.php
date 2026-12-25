@@ -41,7 +41,7 @@ class OrderResource extends JsonResource
             'items_count' => $this->whenLoaded('items', fn () => $this->items->count()),
 
             // Cliente (solo visible para admin)
-            'customer' => $this->when($request->user()?->isAdmin() && $this->relationLoaded('user'), [
+            'customer' => $this->when($request->user()?->isAdmin() && $this->relationLoaded('user'), fn () => [
                 'id'    => $this->user?->id,
                 'name'  => $this->user?->name,
                 'email' => $this->user?->email,
