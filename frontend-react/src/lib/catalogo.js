@@ -1,5 +1,5 @@
 import copia from '../data/catalogo.json' with { type: 'json' };
-import { precioMaximo } from './montos.js';
+import { precioMaximo, taparMontos } from './montos.js';
 import { limpiar, normalizar } from './texto.js';
 import { tipoDeProducto } from './tiposProducto.js';
 
@@ -129,7 +129,7 @@ const PALABRAS_COMUNES = new Set(['para', 'tienen', 'tienes', 'stock', 'quiero',
 /** Busca en la copia lo que pide una frase. Es el respaldo de Santi cuando la IA no responde. */
 export function buscarEnFrase(frase, { maximo = 3, tipos = tiposEnFrase(frase) } = {}) {
   const texto = normalizar(frase);
-  const palabras = texto.split(/[^a-z0-9-]+/).filter((palabra) => palabra.length > 2 && !PALABRAS_COMUNES.has(palabra));
+  const palabras = taparMontos(texto).split(/[^a-z0-9-]+/).filter((palabra) => palabra.length > 2 && !PALABRAS_COMUNES.has(palabra));
   const tope = precioMaximo(texto);
   const sentido = /mas car[oa]|mejor|tope de linea|premium/.test(texto) ? -1 : 1;
 

@@ -25,6 +25,9 @@ export function enCifras(frase) {
     .replace(MILES, (_, cifras, conK) => String(Math.round((conK ? Number(conK) : numero(cifras)) * 1000)));
 }
 
+/** Tapa los precios con puntos: el «990» de «tengo 299.990» no es el disco Samsung 990 Pro. */
+export const taparMontos = (texto) => texto.replace(/\b\d{1,3}(?:\.\d{3})+\b/g, (monto) => '#'.repeat(monto.length));
+
 /** El primer monto en pesos de una frase, o null. */
 export function montoEnFrase(frase) {
   const monto = enCifras(frase).match(/\b(?:\d{1,3}(?:\.\d{3})+|\d{5,})\b/)?.[0];

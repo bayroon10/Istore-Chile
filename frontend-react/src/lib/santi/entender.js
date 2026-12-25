@@ -1,5 +1,6 @@
 import copia from '../../data/catalogo.json' with { type: 'json' };
 import { productosNombrados, tiposEnFrase } from '../catalogo.js';
+import { taparMontos } from '../montos.js';
 import { limpiar, normalizar } from '../texto.js';
 import { tipoDeProducto } from '../tiposProducto.js';
 
@@ -71,7 +72,7 @@ function porTipoYMarca(texto) {
 
 /** Productos que nombra una pregunta, por su nombre, su apodo o su tipo y marca, en el orden en que aparecen. */
 export function nombrados(pregunta, maximo = 3) {
-  const texto = limpiar(pregunta);
+  const texto = taparMontos(limpiar(pregunta));
   const lugares = new Map();
   productosNombrados(pregunta, maximo).forEach((p) => lugares.set(p.slug, normalizar(pregunta).indexOf(normalizar(p.name))));
   const porApodo = APODOS.map(([slug, apodo]) => [slug, texto.search(apodo)]).filter(([, lugar]) => lugar >= 0);
