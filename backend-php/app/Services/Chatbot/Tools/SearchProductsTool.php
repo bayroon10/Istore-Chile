@@ -7,6 +7,7 @@ use App\Services\Chatbot\Fichas;
 use App\Services\Chatbot\ToolContext;
 use App\Services\Chatbot\ToolContract;
 use App\Services\Chatbot\ToolResult;
+use Illuminate\Support\Str;
 
 final class SearchProductsTool implements ToolContract
 {
@@ -125,7 +126,6 @@ final class SearchProductsTool implements ToolContract
             return ToolResult::error('INVALID_PRICE_RANGE', 'El precio mínimo no puede superar el precio máximo.');
         }
 
-        $pattern = '%'.mb_strtolower($query).'%';
         $synonyms = array_keys(array_filter(
             self::CATEGORY_SYNONYMS,
             fn (string $words): bool => preg_match("/\\b(?:{$words})/iu", $query) === 1,
@@ -137,13 +137,11 @@ final class SearchProductsTool implements ToolContract
             ->select(['id', 'category_id', 'slug', 'name', 'price', 'compare_price', 'stock', 'is_active', 'rating_avg', 'reviews_count'])
             ->with('category:id,name')
             ->where('is_active', true)
-            ->where(function ($productQuery) use ($pattern, $synonyms, $slugsForUse, $wantsOffers): void {
-                $productQuery
-                    ->whereRaw('LOWER(name) LIKE ?', [$pattern])
-                    ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->whereRaw('LOWER(name) LIKE ?', [$pattern]));
+            ->where(function ($productQuery) use ($query, $synonyms, $slugsForUse, $wantsOffers): void {
+                $productQuery->nameContains($query);
 
-                foreach ($synonyms as $category) {
-                    $productQuery->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->whereRaw('LOWER(name) LIKE ?', ["%{$category}%"]));
+                foreach ([$query, ...$synonyms] as $category) {
+                    $productQuery->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->nameContains($category));
                 }
                 if ($slugsForUse !== []) {
                     $productQuery->orWhereIn('slug', $slugsForUse);
@@ -156,7 +154,8 @@ final class SearchProductsTool implements ToolContract
                 $args['category'] ?? null,
                 fn ($productQuery, string $category) => $productQuery->whereHas(
                     'category',
-                    fn ($categoryQuery) => $categoryQuery->where('name', $category),
+                    // El modelo a veces la escribe en minúsculas o sin tilde.
+                    fn ($categoryQuery) => $categoryQuery->where('name', $category)->orWhere('slug', Str::slug($category)),
                 ),
             )
             ->when($minPrice !== null, fn ($productQuery) => $productQuery->where('price', '>=', $minPrice))

@@ -34,13 +34,8 @@ final class CheckStockPropertyTest extends TestCase
                     'is_active' => true,
                     'stock' => 0,
                 ]),
-                Product::factory()->create([
-                    'name' => "Santi inactive stock {$iteration}",
-                    'slug' => "santi-inactive-stock-{$iteration}",
-                    'is_active' => false,
-                    'stock' => mt_rand(1, 100),
-                ]),
             ];
+            $hidden = Product::factory()->inactive()->create();
 
             $context = new ToolContext(
                 user: null,
@@ -66,13 +61,13 @@ final class CheckStockPropertyTest extends TestCase
                 }
             }
 
-            $missingResult = $tool->handle([
-                'product_identifier' => "santi-missing-stock-{$seed}-{$iteration}",
-            ], $context)->toFunctionResponse($tool->responseSchema());
+            foreach (["santi-missing-stock-{$seed}-{$iteration}", $hidden->slug, (string) $hidden->id] as $identifier) {
+                $missingResult = $tool->handle(['product_identifier' => $identifier], $context)->toFunctionResponse($tool->responseSchema());
 
-            $this->assertSame(false, $missingResult['ok']);
-            $this->assertSame('PRODUCT_NOT_FOUND', $missingResult['error_code']);
-            $this->assertArrayNotHasKey('data', $missingResult);
+                $this->assertSame(false, $missingResult['ok']);
+                $this->assertSame('PRODUCT_NOT_FOUND', $missingResult['error_code']);
+                $this->assertArrayNotHasKey('data', $missingResult);
+            }
         });
     }
 }

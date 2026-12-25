@@ -64,15 +64,11 @@ final class CheckStockTool implements ToolContract
     /** @param array{product_identifier: string} $args */
     public function handle(array $args, ToolContext $ctx): ToolResult
     {
-        $identifier = $args['product_identifier'];
-
+        // Uno oculto es como si no existiera: puede ser un producto que todavía no se anuncia.
         $product = Product::query()
             ->select(['id', 'slug', 'name', 'is_active', 'stock'])
-            ->when(
-                is_numeric($identifier),
-                fn ($query) => $query->where('id', $identifier),
-                fn ($query) => $query->where('slug', $identifier),
-            )
+            ->where('is_active', true)
+            ->idOrSlug($args['product_identifier'])
             ->first();
 
         if ($product === null) {

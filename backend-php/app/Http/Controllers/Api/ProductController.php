@@ -41,10 +41,8 @@ class ProductController extends Controller
             ->with(['category', 'images', 'primaryImage'])
             ->where('is_active', true);
 
-        // Busca en el nombre, sin distinguir mayúsculas. % y _ se buscan como letras y no como comodines.
         if (isset($filters['search'])) {
-            $search = addcslashes(mb_strtolower($filters['search']), '\\%_');
-            $query->whereRaw("LOWER(name) LIKE ? ESCAPE '\\'", ["%{$search}%"]);
+            $query->nameContains($filters['search']);
         }
 
         if (isset($filters['category'])) {
