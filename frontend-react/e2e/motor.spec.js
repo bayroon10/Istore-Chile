@@ -135,6 +135,30 @@ test('un setup se ajusta conversando y se suelta al hablar de otra cosa', () => 
   for (const pregunta of ['¿el setup de la foto es real?', '¿cómo subo una foto de mi setup?', 'un pack de limpieza']) expect(setup(pregunta), pregunta).toBeFalsy()
 })
 
+test('un setup lleva los productos que se nombran', async () => {
+  const setup = (...frases) => responderConSetup(frases.at(-1), frases.slice(0, -1))
+  const lleva = (...frases) => setup(...frases).setup.productos.join(' ')
+
+  expect(lleva('ármame un PC con la 4090')).toContain('rtx-4090')
+  expect(setup('ármame un PC con la 4090 y 3 millones').texto).toMatch(/no alcanza .* con \*\*NVIDIA GeForce RTX 4090\*\*/)
+  expect(lleva('setup gamer con el Odyssey y 2 millones')).toContain('odyssey')
+  // La tarjeta de video va en un computador, no entre el mouse y el teclado.
+  expect(lleva('setup gamer con 5 millones', '¿y con la 4090?')).toMatch(/rtx-4090.*intel-core/)
+  // Lo último que se dice manda.
+  expect(lleva('ármame un PC con la 4090 y 5 millones', 'cambia la 4090 por la 4070')).toMatch(/^(?!.*4090).*4070/)
+  expect(lleva('setup gamer con el Odyssey y 3 millones', 'saca el Odyssey')).not.toContain('odyssey')
+
+  // Si algo no puede ir, dice por qué.
+  expect(setup('ármame un PC con Ryzen').texto).toContain('No puse **AMD Ryzen 9 7950X** con **ASUS ROG Maximus Z790**: la placa es LGA1700')
+  expect(lleva('ármame un PC con Ryzen')).toContain('intel-core')
+  expect(lleva('setup para trabajar con el BenQ y 3 millones')).toMatch(/^(?!.*ergotron).*benq/)
+
+  // Preguntar no es pedir.
+  for (const pregunta of ['¿ustedes arman computadores?', '¿es difícil armar un PC?', 'voy a armar un PC, ¿sirve la 4070 con el i9?']) expect(setup(pregunta), pregunta).toBeFalsy()
+  for (const pregunta of ['¿con la 4090 puedo jugar en 4K?', 'agrega la 4090 a la bolsa']) expect(setup('ármame un PC con 4 millones', pregunta), pregunta).toBeFalsy()
+  expect((await responderLocal('¿ustedes arman computadores?')).texto).toContain('No hay servicio de armado')
+})
+
 test('si se agota una pieza que no puede faltar, no arma un PC cojo', () => {
   const agotar = (cuales) => catalogo.filter(({ slug }) => cuales.test(slug)).forEach((p) => { p.guardado ??= p.stock; p.stock = 0 })
   try {

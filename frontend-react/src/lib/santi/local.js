@@ -4,8 +4,8 @@ import { buscarEnFrase, tiposEnFrase } from '../catalogo.js';
 import { ENVIOS } from '../envios.js';
 import { formatearPrecio, unidades } from '../formato.js';
 import { montoEnFrase, precioMaximo, precioMinimo } from '../montos.js';
-import { hablaDelSetup, responderSetup } from '../setups.js';
 import { limpiar, normalizar } from '../texto.js';
+import { familiaDe } from '../tiposProducto.js';
 import { calcular, consultarFecha, convertir } from './calculos.js';
 import { buscarEnWikipedia } from './enciclopedia.js';
 import { nombrados, sinSuNombre, usosEnFrase } from './entender.js';
@@ -17,6 +17,7 @@ import {
 } from './productos.js';
 import { contarPedidos, preguntaPorSuPedido } from './pedidos.js';
 import { marcaEnFrase, modeloQueFalta, rasgosEnFrase } from './rasgos.js';
+import { hablaDelSetup, preguntaPorArmado, responderSetup } from './setup.js';
 
 // Lo que Santi sabe responder sin la IA. Solo afirma datos de las fichas, de cómo funciona la
 // tienda o de una fuente citada; cuando no sabe, lo dice.
@@ -47,6 +48,10 @@ const TEMAS = [
   [/\bmis? (pedido|compra|orden)|seguimiento|(cancel|anul)\w* .{0,14}(pedido|compr|orden)|(pedido|compra|orden) .{0,24}(cancel|anul)|pedido pendiente|pagar (mas tarde|despues)|\blo que compre\b/, () => ({ texto: 'Tus pedidos están en **Cuenta**, después de iniciar sesión. Ahí ves cada uno como un boleto con su recorrido. Si uno está pendiente, puedes pagarlo o cancelarlo ahí mismo. Si pasa una hora sin pago, se anula solo y los productos vuelven a la tienda.', enlace: ['/mi-cuenta', 'Ir a tu cuenta'] })],
   [/(olvid|perdi|recuper|restablec|cambi)\w* (.{0,20} )?(contrasena|clave|password)|no (puedo|me deja|logro) (entrar|ingresar|iniciar sesion)/, () => ({ texto: 'En **Cuenta**, toca «¿Olvidaste tu contraseña?», escribe tu correo y te llega un enlace para elegir otra. Dura una hora. Si ya iniciaste sesión, ahí mismo la puedes cambiar.', enlace: ['/mi-cuenta', 'Ir a tu cuenta'] })],
   [/\biva\b/, () => ({ texto: 'El precio que ves es el que se paga, y solo se le suma el envío. Igual, esta es una tienda de prueba: no se cobra dinero de verdad.' })],
+  [{ test: preguntaPorArmado }, () => ({
+    texto: 'No hay servicio de armado: aquí están solo las piezas. Armar un PC se puede hacer en la casa, con un destornillador y paciencia. Yo te ayudo a elegir piezas que vayan juntas: dime cuánto quieres gastar.',
+    opciones: ['Armar un PC con 3 millones', 'Armar un PC gamer con 4 millones'],
+  })],
   [/servicio tecnico|\b(arregl|repar|formate)\w*\b/, () => ({ texto: 'No hay servicio técnico: esta es una tienda de demostración. Si me cuentas qué le pasa a tu equipo, veo si se arregla cambiando una pieza.' })],
   [/garantia|devol[uv]|reembolso|boleta|factura/, () => ({ texto: 'No hay garantías, boletas ni devoluciones que ofrecerte: esta es una tienda de demostración y no realiza ventas reales.' })],
   [/\bhorarios?\b|(a|hasta|desde) que hora (abr|cierr|atiend)|\b(estan|esta) abierto|\batienden\b|(donde|que direccion).*(tienda|estan|quedan|ubica)|\blocal(es)?\b|sucursal|tienda fisica|whatsapp|(telefono|numero|correo) (para|de) (contact|llam|atencion)|(los|te|les) (contacto|llamo)|hablar con (alguien|una persona)/, () => ({ texto: 'No hay local ni atención de verdad: iStore Chile es un proyecto de portafolio que vive solo en internet.' })],
@@ -105,8 +110,6 @@ const COMPARA = /cambia|diferencia|compar|mejor|conviene|\bvs\b|\bcual\b/;
 const SIGUE = /^(y|o|pero|mejor|ahora|entonces|para|hasta|con|sin|por|de|tengo|maximo|menos de|ojala|solo)\b|^que (no|sea|tenga|traiga|pese|cueste|sirva|dure)\b|^(uno|una|algo) mas|^(mas|menos) /;
 // Lo que hace la persona con los botones de la tienda. Santi solo conversa.
 const PIDE_ACCION = /^(agreg|anad|echa|mete|compra(me|lo)?\b|paga|reserv|baja(le)? (el|al)|cambia(le)? el precio)/;
-const FAMILIAS = [['audifonos', 'buds'], ['monitor', 'curvo'], ['microfono', 'inalambrico']];
-const familiaDe = (p) => FAMILIAS.find((tipos) => tipos.includes(tipoDe(p)))?.[0] ?? tipoDe(p);
 
 /** Dos o tres productos nombrados: lo que cuestan juntos, si sirven juntos o en qué se diferencian. */
 function sobreVarios(productos, pregunta, texto) {

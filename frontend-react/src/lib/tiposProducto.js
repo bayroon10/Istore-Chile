@@ -31,3 +31,12 @@ export function tipoDeProducto(nombre = '', categoria = '') {
   const buscar = (lista, texto, tipo, patron) => lista.find((fila) => fila[patron].test(texto ?? ''))?.[tipo] ?? null;
   return buscar(TIPOS_POR_NOMBRE, nombre, 0, 1) ?? buscar(TIPO_POR_CATEGORIA, categoria, 1, 0);
 }
+
+// Un monitor curvo va en el lugar del monitor, y unos audífonos chicos, en el de los audífonos.
+const FAMILIAS = { curvo: 'monitor', buds: 'audifonos', inalambrico: 'microfono' };
+
+/** Como `tipoDeProducto`, pero juntando los que cumplen la misma función. */
+export function familiaDe({ name, category }) {
+  const tipo = tipoDeProducto(name, category?.name);
+  return FAMILIAS[tipo] ?? tipo;
+}
