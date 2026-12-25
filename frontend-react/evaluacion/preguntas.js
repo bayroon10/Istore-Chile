@@ -227,6 +227,12 @@ export const PREGUNTAS = {
     [['quiero un notebook hasta 1 millón 500', 'que tenga pantalla oled'], { muestra: ['acer-swift'], tope: 1_500_000 }],
     [['compara los sony con los bose', 'cuál me recomiendas?'], { alguno: ['sony', 'bose'], dice: /me quedo|recomiendo|yo /i }],
     [['arma un setup para streaming con 600 mil', 'muy caro, y con 400 mil?'], { dice: /\$(3\d\d|400)\.\d{3}/ }],
+    [['ármame un setup', 'gamer'], { dice: /setup gamer con \d productos/ }],
+    [['ármame un setup', 'para trabajar con 1 millón'], { dice: /setup para trabajar con \d productos.*te sobran/i }],
+    [['hazme un setup gamer', '800 mil'], { dice: /setup gamer con \d productos.*te sobran/i }],
+    [['ármame un setup gamer con 1 millón', 'busco un notebook para la u', 'tengo 1.400.000'], { tipos: ['laptop'], tope: 1_400_000 }],
+    [['ármame un setup gamer con 2 millones', 'cuántas pulgadas tiene el monitor?'], { muestra: ['lg-ultragear'], dice: /27"/ }],
+    [['ármame un pc con 3 millones', 'de cuántos watts es la fuente?', 'la tarjeta de video cuánta memoria tiene?'], { muestra: ['amd-radeon'], dice: /24 GB/ }],
   ],
 
   'Como habla la gente': [

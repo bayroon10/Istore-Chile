@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { consultarFecha } from '../src/lib/santi/calculos.js'
-import { responderAlInstante, responderLocal } from '../src/lib/santi/local.js'
+import { responderAlInstante, responderConSetup, responderLocal } from '../src/lib/santi/local.js'
 
 // Lo que Santi responde por su cuenta, sin navegador ni red. Cada fila: pregunta, lo que debe decir y los productos que muestra.
 const RESPUESTAS = [
@@ -80,6 +80,28 @@ test('cuenta los días que faltan con el calendario de Chile', () => {
   // El 29 de febrero que viene es el de 2028.
   expect(falta('el 29 de febrero', '2027-02-28T15:00:00Z')).toBe('Faltan **366 días** para el 29 de febrero.')
   expect(falta('el 30 de febrero', '2027-02-28T15:00:00Z')).toBe('Esa fecha no existe: febrero no tiene 30 días.')
+})
+
+test('un setup se ajusta conversando y se suelta al hablar de otra cosa', () => {
+  const setup = (...frases) => responderConSetup(frases.at(-1), frases.slice(0, -1))
+  const lleva = (...frases) => setup(...frases).setup.productos.join(' ')
+
+  // El uso, el monto y lo que sobra pueden venir en frases distintas.
+  expect(setup('ármame un setup', '900 lucas').texto).toContain('¿Para qué lo usarías?')
+  expect(setup('ármame un setup', '900 lucas', 'gamer').texto).toMatch(/setup gamer con 3 productos .*Te sobran/)
+  expect(setup('setup gamer con 1 millón', '¿y para trabajar?').texto).toMatch(/setup para trabajar .*Te sobran/)
+  expect(setup('setup gamer con 1 millón', 'gracias', '¿y con 2 millones?').texto).toContain('setup gamer con 4 productos')
+
+  expect(lleva('setup gamer con 2 millones')).toContain('ultragear')
+  expect(lleva('setup gamer con 2 millones, ya tengo monitor')).not.toMatch(/ultragear|odyssey/)
+  expect(lleva('setup gamer con 2 millones', '¿cuántas pulgadas tiene el monitor?', '¿y sin el monitor?')).not.toMatch(/ultragear|odyssey/)
+  expect(lleva('setup gamer con 2 millones', '¿y sin el monitor?', 'ya tengo teclado')).not.toMatch(/ultragear|odyssey|keychron|das-keyboard/)
+  // Si no alcanza, muestra con qué partiría.
+  expect(setup('setup para streaming con 400 mil')).toMatchObject({ texto: expect.stringContaining('no alcanza'), setup: { total: 409_980 } })
+
+  expect(setup('setup gamer con 1 millón', 'busco un notebook para la u', 'tengo 1.400.000')).toBeFalsy()
+  expect(setup('setup gamer con 1 millón', 'tengo 200 mil para unos audífonos')).toBeFalsy()
+  expect(setup('setup gamer con 1 millón', '¿me sirve para jugar?')).toBeFalsy()
 })
 
 test('entiende a qué se refiere una pregunta que sigue a otra', async () => {

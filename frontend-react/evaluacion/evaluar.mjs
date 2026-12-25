@@ -154,7 +154,7 @@ for (const [grupo, preguntas] of grupos) {
     for (const pregunta of conversacion) {
       const { texto, productos = [], tabla = [], setup } = await preguntar(pregunta, mensajes);
       respuesta = { texto, productos: [...tabla, ...productos], setup };
-      mensajes.push({ de: 'persona', texto: pregunta }, { de: 'santi', texto, productos, tabla });
+      mensajes.push({ de: 'persona', texto: pregunta }, { de: 'santi', texto, productos, tabla, setup });
     }
     const titulo = conversacion.join(' → ');
     const mal = fallas(respuesta, espera);

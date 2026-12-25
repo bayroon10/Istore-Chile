@@ -2,7 +2,7 @@ import copia from '../data/catalogo.json' with { type: 'json' };
 import fichas from '../data/fichas.json' with { type: 'json' };
 import { tiposEnFrase } from './catalogo.js';
 import { formatearPrecio } from './formato.js';
-import { montoEnFrase } from './montos.js';
+import { enCifras, montoEnFrase } from './montos.js';
 import { limpiar } from './texto.js';
 import { tipoDeProducto } from './tiposProducto.js';
 
@@ -21,7 +21,32 @@ const USOS = [
 const PIDE_SETUP = /set ?up|\barm(a|ame|ar|arme|emos)\b|\bkit\b|\bpack\b|\bcombo\b|equipar|todo lo necesario/;
 // «Quiero armar un PC, ¿qué procesador me conviene?» pide una sola pieza.
 const PIDE_UNA_PIEZA = /\b(que|cual)\b.*\b(conviene|recomiendas?|sirve|compro|elijo|pongo|uso)\b/;
-const SEGUIMIENTO = /^(y )?(con|por|si tengo|tengo|hasta|mejor con|y si)\b/;
+/** ¿La frase pide armar un conjunto de cosas? */
+const pideSetup = (frase) => PIDE_SETUP.test(limpiar(frase)) && !(PIDE_UNA_PIEZA.test(limpiar(frase)) && tiposEnFrase(frase).length > 0);
+const usoDe = (frase) => USOS.find(({ patron }) => patron.test(limpiar(frase)));
+
+// «Ármame un setup gamer, ya tengo monitor»: esa pieza no va.
+const LO_QUE_SOBRA = /\b(?:sin|ya tengo|tengo (?:el|la|mi|un|una|unos)|no (?:quiero|necesito)|menos (?:el|la|los)|saca(?:le|r)?|quita(?:le|r)?)\b(.*?)(?= pero\b| con\b|$)/;
+const loQueSobra = (frase) => tiposEnFrase(limpiar(frase).match(LO_QUE_SOBRA)?.[1] ?? '');
+const SOLO_QUITA = /^(?:(?:y|pero|mejor|ya|ok) )*(?:sin|tengo|no (?:quiero|necesito)|saca(?:le|r)?|quita(?:le|r)?)\b(?!.*\b(?:que|cual|cuanto|busco)\b)/;
+
+/** ¿La frase pide un setup o le quita algo al que se venía armando? */
+export const hablaDelSetup = (frase) => pideSetup(frase) || (SOLO_QUITA.test(limpiar(frase)) && loQueSobra(frase).length > 0);
+
+const CON_MONTO = /^(y )?(con|por|si tengo|tengo|hasta|mejor con|y si)\b/;
+const SOLO_MONTO = /^(?:(?:y|con|por|unos|como|maximo|mi|presupuesto|es|de|son|seria|serian|muy|caro|mas|menos|no|nomas|pesos) ?)*$/;
+const PARA = /^(?:(?:y|no|mejor|uno|una|un|algo|es|seria|para|de|hacer|la|el|mi) )+/;
+
+/** Lo que una frase corta le cambia a un setup: para qué es («gamer», «¿y para trabajar?»), cuánto gastar o qué sobra. */
+function cambio(frase) {
+  const texto = limpiar(enCifras(frase));
+  const sinMonto = texto.replace(/\$? ?(?:\d{1,3}(?:\.\d{3})+|\d{5,})/, '').replace(/\s+/g, ' ').trim();
+  const para = sinMonto.replace(PARA, '').replace(/ (con|por|hasta|de)$/, '');
+  const uso = para.split(' ').length <= 3 ? USOS.find(({ patron }) => para.search(patron) === 0) : undefined;
+  const sin = hablaDelSetup(frase) ? loQueSobra(frase) : [];
+  const hablaDeMonto = uso || sin.length > 0 || CON_MONTO.test(texto) || SOLO_MONTO.test(sinMonto);
+  return { uso, sin, tope: hablaDeMonto ? montoEnFrase(frase) : null };
+}
 
 const total = (productos) => productos.reduce((suma, p) => suma + p.price, 0);
 const evita = (uno, otro) => fichas[uno.slug]?.evita?.some(([slug]) => slug === otro.slug) ?? false;
@@ -51,9 +76,13 @@ function opcionesDe(pieza, { uso, excluir }) {
   return { todos, propios: propios.length > 0 ? propios : todos };
 }
 
-function armar(pedido, tope) {
-  const { nombre, piezas, siAlcanza, minimo = 2, nota } = pedido;
-  const opciones = [...piezas, ...(tope && siAlcanza ? [siAlcanza] : [])].map((pieza) => opcionesDe(pieza, pedido)).filter(({ todos }) => todos.length > 0);
+function armar(pedido, tope, sin = []) {
+  const { nombre, siAlcanza, nota } = pedido;
+  const piezas = pedido.piezas.filter((pieza) => !sin.includes(pieza));
+  const minimo = Math.max(2, (pedido.minimo ?? 2) - (pedido.piezas.length - piezas.length));
+  if (piezas.length < minimo) return null;
+  const conTodo = tope && siAlcanza && !sin.includes(siAlcanza) ? [...piezas, siAlcanza] : piezas;
+  const opciones = conTodo.map((pieza) => opcionesDe(pieza, pedido)).filter(({ todos }) => todos.length > 0);
   const probar = (cuantas, cuales, limite) => mejorCombinacion(opciones.slice(0, cuantas).map((opcion) => opcion[cuales]), limite);
 
   for (let cuantas = opciones.length; cuantas >= minimo; cuantas -= 1) {
@@ -68,24 +97,33 @@ function armar(pedido, tope) {
       return { text: partes.join(' '), setup: { productos, total: suma } };
     }
   }
-  const basico = total(probar(minimo, 'todos', null));
-  return { text: `Con ${formatearPrecio(tope)} no alcanza para un setup ${nombre}. Lo mínimo del catálogo parte en ${formatearPrecio(basico)}.` };
+  const basico = probar(minimo, 'todos', null);
+  return {
+    text: `Con ${formatearPrecio(tope)} no alcanza para un setup ${nombre}. Lo mínimo del catálogo parte en ${formatearPrecio(total(basico))}.`,
+    minimo: { productos: basico, total: total(basico) },
+  };
 }
 
-/** Setup para un uso ('gamer', 'pc'…) y un presupuesto. Trae `setup` solo si el dinero alcanza. */
+/** Setup para un uso ('gamer', 'pc'…) y un presupuesto. Trae `setup` solo si el dinero alcanza; si no, `minimo`. */
 export const armarSetup = (id, tope) => armar(USOS.find((uso) => uso.id === id), tope);
 
-/** Respuesta con un setup armado, o null si la frase no pide uno. `anteriores` permite seguir con «¿y con 2 millones?». */
+/**
+ * Respuesta con un setup armado, o null si la frase no habla de uno. `anteriores` permite seguir con «¿y con 2 millones?»,
+ * «sin el monitor» o «gamer», cuando Santi pregunta para qué es.
+ */
 export function responderSetup(pregunta, anteriores = []) {
-  const texto = limpiar(pregunta);
-  const usoDe = (frase) => USOS.find(({ patron }) => patron.test(limpiar(frase)));
-  const pide = (frase) => PIDE_SETUP.test(limpiar(frase)) && !(PIDE_UNA_PIEZA.test(limpiar(frase)) && tiposEnFrase(frase).length > 0);
-  const tope = montoEnFrase(pregunta);
+  const desde = pideSetup(pregunta) ? anteriores.length : anteriores.findLastIndex(pideSetup);
+  if (desde < 0) return null;
+  const [pedido, ...despues] = [...anteriores.slice(desde), pregunta];
+  const dichos = [{ uso: usoDe(pedido), tope: montoEnFrase(pedido), sin: loQueSobra(pedido) }, ...despues.map(cambio)];
+  const ultimo = (que, lista = dichos) => lista.findLast((dicho) => dicho[que])?.[que];
 
-  if (pide(pregunta)) {
-    const uso = usoDe(pregunta);
-    return uso ? armar(uso, tope) : { text: '¡Te lo armo! ¿Para qué lo usarías?', opciones: ['Setup gamer con 1 millón', 'Setup para streaming con 800 mil', 'Setup para trabajar con 1 millón', 'Armar un PC con 3 millones'] };
+  if (despues.length > 0) {
+    const nuevo = dichos.at(-1);
+    const otroUso = nuevo.uso && nuevo.uso !== ultimo('uso', dichos.slice(0, -1));
+    if (!otroUso && !nuevo.tope && nuevo.sin.length === 0) return null;
   }
-  const previo = anteriores.findLast((frase) => pide(frase) && usoDe(frase));
-  return previo && tope && SEGUIMIENTO.test(texto) ? armar(usoDe(previo), tope) : null;
+  const uso = ultimo('uso');
+  if (uso) return armar(uso, ultimo('tope'), dichos.flatMap(({ sin }) => sin));
+  return { text: '¡Te lo armo! ¿Para qué lo usarías?', opciones: ['Setup gamer con 1 millón', 'Setup para streaming con 800 mil', 'Setup para trabajar con 1 millón', 'Armar un PC con 3 millones'] };
 }

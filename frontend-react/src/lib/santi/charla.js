@@ -1,4 +1,4 @@
-import { productosNombrados } from '../catalogo.js';
+import { productosDeCopia, productosNombrados } from '../catalogo.js';
 import { menosMovimiento } from '../movimiento.js';
 import { conversar } from './conexion.js';
 import { nombrados } from './entender.js';
@@ -78,6 +78,12 @@ function productosDe(texto, pasos) {
   return [...new Set(slugs)].slice(0, 4);
 }
 
+/** Lo que la IA lee de un mensaje anterior. Los productos de un setup se ven en la ficha, no en el texto. */
+function contado({ texto, foto, setup }) {
+  if (foto) return `${texto} (adjuntó una foto)`;
+  return setup ? `${texto} Lleva: ${productosDeCopia(setup.productos).map(({ name }) => name).join(', ')}.` : texto;
+}
+
 async function consultarIA({ pregunta, foto, viendo, previos }, maquina, senal) {
   const pasos = [];
   const alPaso = (datos) => {
@@ -87,7 +93,7 @@ async function consultarIA({ pregunta, foto, viendo, previos }, maquina, senal) 
   const historial = previos
     .filter(({ texto }) => texto)
     .slice(-MENSAJES_DE_CONTEXTO)
-    .map(({ de, texto, foto: conFoto }) => ({ role: de === 'persona' ? 'user' : 'bot', text: conFoto ? `${texto} (adjuntó una foto)` : texto }));
+    .map((mensaje) => ({ role: mensaje.de === 'persona' ? 'user' : 'bot', text: contado(mensaje) }));
 
   const { reply, result_type: tipo, draft } = await conversar({ mensaje: pregunta || '¿Qué ves en esta foto?', historial, foto, viendo }, { senal, alTexto: maquina.escribir, alPaso });
   if (!reply || tipo === 'SAFE_RETRY') throw new Error('La IA no pudo responder.');

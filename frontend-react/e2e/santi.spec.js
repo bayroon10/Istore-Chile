@@ -164,6 +164,11 @@ test('Santi arma un setup con el presupuesto y lo lleva completo a la bolsa', as
   await expect(chat(page).getByText(/setup para streaming con 3 productos/)).toBeVisible()
   expect(recibidos).toEqual([])
 
+  // Si la conversación sigue con la IA, ella sabe qué llevaba el setup.
+  await preguntar(page, '¿se ve ordenado en un escritorio chico?')
+  await expect.poll(() => recibidos.length).toBeGreaterThan(0)
+  expect(recibidos[0].history.at(-1).text).toMatch(/3 productos .* Lleva: .*Elgato Facecam Pro 4K/)
+
   const llevar = chat(page).getByRole('button', { name: 'Agregar todo a la bolsa' })
   await expect(llevar).toHaveCount(2)
   // A la bolsa llega justo lo que Santi propuso.

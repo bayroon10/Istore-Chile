@@ -4,7 +4,7 @@ import { buscarEnFrase, tiposEnFrase } from '../catalogo.js';
 import { ENVIOS } from '../envios.js';
 import { formatearPrecio, unidades } from '../formato.js';
 import { montoEnFrase, precioMaximo, precioMinimo } from '../montos.js';
-import { responderSetup } from '../setups.js';
+import { hablaDelSetup, responderSetup } from '../setups.js';
 import { limpiar, normalizar } from '../texto.js';
 import { calcular, consultarFecha, convertir } from './calculos.js';
 import { buscarEnWikipedia } from './enciclopedia.js';
@@ -77,11 +77,14 @@ export function responderAlInstante(pregunta) {
 
 /** Setup con presupuesto. Las piezas y las sumas salen del catálogo. */
 export function responderConSetup(pregunta, anteriores) {
-  const respuesta = responderSetup(pregunta, anteriores);
+  // «¿Y con 2 millones?» sigue con el setup, salvo que entremedio se haya pasado a hablar de otro producto.
+  const otroTema = (frase) => !hablaDelSetup(frase) && ((tiposEnFrase(frase).length > 0 && tiposDeLaPieza(limpiar(frase)).length === 0) || nombrados(frase).length > 0);
+  const respuesta = responderSetup(pregunta, otroTema(pregunta) ? [] : anteriores.slice(anteriores.findLastIndex(otroTema) + 1));
+  const armado = respuesta?.setup ?? respuesta?.minimo;
   return respuesta && {
     texto: respuesta.text,
     opciones: respuesta.opciones,
-    setup: respuesta.setup && { productos: respuesta.setup.productos.map(({ slug }) => slug), total: respuesta.setup.total },
+    setup: armado && { productos: armado.productos.map(({ slug }) => slug), total: armado.total },
   };
 }
 
@@ -154,8 +157,14 @@ function sobreLaLista(lista, texto, usos) {
   return compararDato(lista, texto);
 }
 
-/** Preguntas sobre uno o más productos. `producto` es del que se venía hablando y `lista`, los últimos que se mostraron. */
-function sobreProductos(pregunta, texto, { producto, lista, anteriores }) {
+// «¿Cuánto pesa el mouse?», «ese teclado» o «la tarjeta de video».
+const tiposDeLaPieza = (texto) => tiposEnFrase(texto.match(/\b(?:el|la|los|ese|esa|esos) ([a-z]+(?: de [a-z]+)?)/)?.[1] ?? '');
+
+/**
+ * Preguntas sobre uno o más productos. `producto` es del que se venía hablando; `lista`, los últimos que se mostraron, y
+ * `piezas`, lo que lleva el setup.
+ */
+function sobreProductos(pregunta, texto, { producto, lista, piezas, anteriores }) {
   if (preguntaComoFuncionan(texto)) return null;
   const productos = nombrados(pregunta);
   if (productos.length > 1) return sobreVarios(productos, pregunta, texto);
@@ -171,6 +180,10 @@ function sobreProductos(pregunta, texto, { producto, lista, anteriores }) {
     return sobreUno(primero, repetida ?? pregunta, limpiar(repetida ?? pregunta), true);
   }
   if (pideLoMejorEvaluado(texto)) return mejorEvaluados(tiposEnFrase(pregunta));
+
+  // «¿Cuánto pesa el mouse?» después de un setup habla del que va en él.
+  const deEseTipo = piezas.filter((p) => tiposDeLaPieza(texto).includes(tipoDe(p)));
+  if (piezas.length > 1 && deEseTipo.length === 1 && !/\bmas (car|barat|economic)|\bmejor\b|\botr[oa]s?\b/.test(texto)) return sobreUno(deEseTipo[0], pregunta, texto, true);
 
   // Sin nombre, solo se asume lo que se venía hablando si la pregunta no pide otra cosa.
   if (!producto || modeloQueFalta(pregunta, copia)) return null;
@@ -311,9 +324,11 @@ function deCompraAbierta(texto) {
 
 /** De qué se venía hablando: los últimos productos que mostró Santi y, entre ellos o en la página abierta, el principal. */
 export function enTema(mensajes, viendo) {
-  const { productos = [], tabla = [] } = mensajes.findLast((m) => m.productos?.length > 0 || m.tabla?.length > 0) ?? {};
+  const { productos = [], tabla = [] } = mensajes.findLast((m) => m.setup || m.productos?.length > 0 || m.tabla?.length > 0) ?? {};
   const lista = [...new Set([...tabla, ...productos])];
-  return { lista, slug: lista.length === 1 ? lista[0] : viendo ?? lista[0] };
+  const armado = mensajes.findLast((m) => m.setup)?.setup.productos ?? [];
+  // Preguntar por una pieza del setup no es cambiar de tema: después se puede preguntar por otra.
+  return { lista, slug: lista.length === 1 ? lista[0] : viendo ?? lista[0], piezas: lista.every((slug) => armado.includes(slug)) ? armado : lista };
 }
 
 /** Con la sesión iniciada dice en qué van sus pedidos. Sin ella el servidor no los entrega, y sigue la explicación de siempre. */
@@ -324,13 +339,13 @@ async function deSusPedidos(texto) {
 }
 
 /**
- * Responde sin la IA. `anteriores` son las preguntas previas, de la más antigua a la más nueva; `slug` y `lista`, lo que
- * entrega enTema().
+ * Responde sin la IA. `anteriores` son las preguntas previas, de la más antigua a la más nueva; `slug`, `lista` y `piezas`, lo
+ * que entrega enTema().
  */
-export async function responderLocal(pregunta, { anteriores = [], slug, lista = [], senal } = {}) {
+export async function responderLocal(pregunta, { anteriores = [], slug, lista = [], piezas = [], senal } = {}) {
   const texto = limpiar(pregunta);
   const buscarProducto = (cual) => copia.find((p) => p.slug === cual);
-  const contexto = { producto: buscarProducto(slug), lista: lista.map(buscarProducto).filter(Boolean), anteriores };
+  const contexto = { producto: buscarProducto(slug), lista: lista.map(buscarProducto).filter(Boolean), piezas: piezas.map(buscarProducto).filter(Boolean), anteriores };
   const respuesta = responderAlInstante(pregunta)
     ?? responderConSetup(pregunta, anteriores)
     ?? await deSusPedidos(texto)
