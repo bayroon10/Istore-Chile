@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { consultarFecha } from '../src/lib/santi/calculos.js'
 import { responderAlInstante, responderLocal } from '../src/lib/santi/local.js'
 
 // Lo que Santi responde por su cuenta, sin navegador ni red. Cada fila: pregunta, lo que debe decir y los productos que muestra.
@@ -54,8 +55,17 @@ test('lo que se puede calcular se responde al instante y sin error', () => {
   expect(ahora('(12 + 8) x 3')).toContain('60')
   expect(ahora('300 mil con 15% de descuento')).toContain('255.000')
   expect(ahora('¿cuánto es 1 TB en GB?')).toMatch(/1\.0(00|24)/)
-  expect(ahora('¿Cuánto falta para navidad?')).toMatch(/Navidad/)
   expect(ahora('un teclado mecánico')).toBeFalsy()
+})
+
+test('cuenta los días que faltan con el calendario de Chile', () => {
+  const falta = (para, ahora) => consultarFecha(`¿cuánto falta para ${para}?`, new Date(ahora))
+  expect(falta('navidad', '2026-12-23T15:00:00Z')).toBe('Faltan **2 días** para Navidad.')
+  // En UTC ya es 25, pero en Chile todavía es la noche del 24.
+  expect(falta('navidad', '2026-12-25T02:00:00Z')).toBe('Falta **1 día** para Navidad.')
+  expect(falta('navidad', '2026-12-25T15:00:00Z')).toBe('¡Hoy es Navidad!')
+  expect(falta('año nuevo', '2026-12-31T15:00:00Z')).toBe('Falta **1 día** para Año Nuevo.')
+  expect(falta('el 5 de marzo', '2027-03-05T15:00:00Z')).toBe('¡Hoy es el 5 de marzo!')
 })
 
 test('entiende a qué se refiere una pregunta que sigue a otra', async () => {

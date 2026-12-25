@@ -131,7 +131,7 @@ export function consultarFecha(pregunta, ahora = new Date()) {
   const hoy = Date.UTC(anio, mesHoy - 1, diaHoy);
   const esteAnio = Date.UTC(anio, mes - 1, dia);
   const dias = Math.round(((esteAnio < hoy ? Date.UTC(anio + 1, mes - 1, dia) : esteAnio) - hoy) / 86_400_000);
-  if (dias === 0) return `¡Es hoy!`;
+  if (dias === 0) return `¡Hoy es ${nombre}!`;
   return `${dias === 1 ? 'Falta **1 día**' : `Faltan **${dias} días**`} para ${nombre}.`;
 }
 
