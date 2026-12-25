@@ -4,6 +4,7 @@ namespace App\Services\Chatbot;
 
 use App\Services\Chatbot\Tools\CheckStockTool;
 use App\Services\Chatbot\Tools\CreateDraftOrderTool;
+use App\Services\Chatbot\Tools\GetMyOrdersTool;
 use App\Services\Chatbot\Tools\SearchProductsTool;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -20,6 +21,7 @@ final class ToolExecutor
         'check_stock',
         'search_products',
         'create_draft_order',
+        'get_my_orders',
     ];
 
     private const UNKNOWN_TOOL_MESSAGE = 'La acción solicitada no está disponible.';
@@ -28,7 +30,7 @@ final class ToolExecutor
 
     private const FORBIDDEN_OPERATION_MESSAGE = 'La operación solicitada no está permitida.';
 
-    private const AUTH_REQUIRED_MESSAGE = 'Debes iniciar sesión para crear una propuesta.';
+    private const AUTH_REQUIRED_MESSAGE = 'La persona tiene que iniciar sesión en «Cuenta» para esto.';
 
     private const DEPENDENCY_ERROR_MESSAGE = 'No fue posible completar la solicitud. Inténtalo nuevamente.';
 
@@ -44,6 +46,7 @@ final class ToolExecutor
             new CheckStockTool(),
             new SearchProductsTool(),
             new CreateDraftOrderTool(),
+            new GetMyOrdersTool(),
         ];
 
         foreach ($tools as $tool) {
@@ -93,7 +96,8 @@ final class ToolExecutor
             return $this->complete($ctx, 'unapproved', ToolResult::error($code, $message), $startedAt, $code);
         }
 
-        $schema = $tool->declaration()['parameters'] ?? [];
+        // Una herramienta que no declara parámetros no acepta ninguno.
+        $schema = $tool->declaration()['parameters'] ?? ['type' => 'object', 'properties' => []];
         if (! is_array($schema) || $this->hasUndeclaredArguments($args, $schema)) {
             return $this->complete(
                 $ctx,

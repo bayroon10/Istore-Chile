@@ -9,6 +9,7 @@ use App\Services\Chatbot\ToolContext;
 use App\Services\Chatbot\ToolContract;
 use App\Services\Chatbot\ToolExecutor;
 use App\Services\Chatbot\ToolResult;
+use App\Services\Chatbot\Tools\GetMyOrdersTool;
 use App\Services\GeminiService;
 use Illuminate\Support\Str;
 use Mockery;
@@ -40,7 +41,7 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertSame('Claro, puedo ayudarte con eso.', $result->reply);
         $this->assertNotNull($result->draftRequestId);
         $this->assertTrue(Str::isUuid($result->draftRequestId));
-        $this->assertSame(['check_stock', 'search_products', 'create_draft_order'], array_column(
+        $this->assertSame(['check_stock', 'search_products', 'create_draft_order', 'get_my_orders'], array_column(
             $requests[0]['tools'][0]['function_declarations'],
             'name',
         ));
@@ -430,7 +431,7 @@ final class SantiAgentServiceTest extends TestCase
             requiresAuth: true,
         );
 
-        return [new ToolExecutor([$stock, $search, $draft]), $stock, $search, $draft];
+        return [new ToolExecutor([$stock, $search, $draft, new GetMyOrdersTool()]), $stock, $search, $draft];
     }
 }
 

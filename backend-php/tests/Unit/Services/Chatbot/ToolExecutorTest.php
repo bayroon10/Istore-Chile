@@ -6,21 +6,22 @@ use App\Services\Chatbot\ToolContext;
 use App\Services\Chatbot\ToolContract;
 use App\Services\Chatbot\ToolExecutor;
 use App\Services\Chatbot\ToolResult;
+use App\Services\Chatbot\Tools\GetMyOrdersTool;
 use Closure;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 final class ToolExecutorTest extends TestCase
 {
-    public function test_it_declares_exactly_the_three_approved_tools(): void
+    public function test_it_declares_exactly_the_approved_tools(): void
     {
         $declarations = (new ToolExecutor())->declarations();
 
-        $this->assertSame(['check_stock', 'search_products', 'create_draft_order'], array_column(
+        $this->assertSame(['check_stock', 'search_products', 'create_draft_order', 'get_my_orders'], array_column(
             $declarations[0]['function_declarations'],
             'name',
         ));
-        $this->assertSame([0, 1, 2], array_keys($declarations[0]['function_declarations']));
+        $this->assertSame([0, 1, 2, 3], array_keys($declarations[0]['function_declarations']));
     }
 
     public function test_it_rejects_an_unknown_tool_without_invoking_a_handler(): void
@@ -161,7 +162,7 @@ final class ToolExecutorTest extends TestCase
             ],
         );
 
-        return [new ToolExecutor([$stock, $search, $draft]), $stock, $search, $draft];
+        return [new ToolExecutor([$stock, $search, $draft, new GetMyOrdersTool()]), $stock, $search, $draft];
     }
 
     private function context(?\App\Models\User $user = null): ToolContext

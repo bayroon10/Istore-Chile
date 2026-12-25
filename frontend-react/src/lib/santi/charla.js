@@ -71,6 +71,8 @@ const fotos = new Map();
 
 /** Productos que nombra la IA. Los apodos solo cuentan si ella misma los consultó en la tienda. */
 function productosDe(texto, pasos) {
+  // Los que nombra al hablar de un pedido ya los compró: no hay que ofrecerlos de nuevo.
+  if (pasos.some(({ accion }) => accion === 'get_my_orders') && pasos.every(({ productos }) => !productos?.length)) return [];
   const consultados = new Set(pasos.flatMap((paso) => paso.productos ?? []).map(({ slug }) => slug));
   const slugs = [...productosNombrados(texto, 4), ...nombrados(texto, 6).filter((p) => consultados.has(p.slug))].map(({ slug }) => slug);
   return [...new Set(slugs)].slice(0, 4);
@@ -91,7 +93,14 @@ async function consultarIA({ pregunta, foto, viendo, previos }, maquina, senal) 
   if (!reply || tipo === 'SAFE_RETRY') throw new Error('La IA no pudo responder.');
   // El servidor antiguo entrega todo al final: aquí se escribe lo que falte.
   if (!maquina.escrito()) maquina.escribir(reply);
-  return { texto: reply, productos: productosDe(reply, pasos), pasos: pasos.filter(Boolean), borrador: draft ?? undefined };
+  const hechos = pasos.filter(Boolean);
+  return {
+    texto: reply,
+    productos: productosDe(reply, hechos),
+    pasos: hechos,
+    borrador: draft ?? undefined,
+    enlace: hechos.some(({ accion }) => accion === 'get_my_orders') ? ['/mi-cuenta', 'Ver mis pedidos'] : undefined,
+  };
 }
 
 async function responder(id, { pregunta, foto, viendo }) {

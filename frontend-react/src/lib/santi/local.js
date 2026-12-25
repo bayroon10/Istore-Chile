@@ -15,6 +15,7 @@ import {
   comparar, compararDato, compatibles, complementos, confirmar, contar, datoDe, dudaDe, elegir, loMalo, noLoDice, ofertaDe, ofertas, parecido, parejasDe, precioDe, presentar, recomendar, sirvePara,
   sumar, tipoDe,
 } from './productos.js';
+import { contarPedidos, preguntaPorSuPedido } from './pedidos.js';
 import { marcaEnFrase, modeloQueFalta, rasgosEnFrase } from './rasgos.js';
 
 // Lo que Santi sabe responder sin la IA. Solo afirma datos de las fichas, de cómo funciona la
@@ -313,6 +314,13 @@ export function enTema(mensajes, viendo) {
   return { lista, slug: lista.length === 1 ? lista[0] : viendo ?? lista[0] };
 }
 
+/** Con la sesión iniciada dice en qué van sus pedidos. Sin ella el servidor no los entrega, y sigue la explicación de siempre. */
+async function deSusPedidos(texto) {
+  if (!preguntaPorSuPedido(texto)) return null;
+  const { data: pedidos } = await api.get('/orders?per_page=3').catch(() => ({}));
+  return pedidos ? contarPedidos(pedidos) : null;
+}
+
 /**
  * Responde sin la IA. `anteriores` son las preguntas previas, de la más antigua a la más nueva; `slug` y `lista`, lo que
  * entrega enTema().
@@ -323,6 +331,7 @@ export async function responderLocal(pregunta, { anteriores = [], slug, lista = 
   const contexto = { producto: buscarProducto(slug), lista: lista.map(buscarProducto).filter(Boolean), anteriores };
   const respuesta = responderAlInstante(pregunta)
     ?? responderConSetup(pregunta, anteriores)
+    ?? await deSusPedidos(texto)
     ?? await sobreProductos(pregunta, texto, contexto)
     ?? TEMAS.find(([patron]) => patron.test(texto))?.[1](texto)
     ?? noSeVende(texto)

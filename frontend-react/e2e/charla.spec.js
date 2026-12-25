@@ -62,6 +62,26 @@ test('la respuesta en vivo muestra qué consultó Santi, el texto con formato y 
   expect(recibidos).toEqual([{ message: '¿Me sirven para el metro?', history: [], viewing: SONY }])
 })
 
+test('Santi cuenta en qué va un pedido sin ofrecer de nuevo lo que ya se compró', async ({ page }) => {
+  await simularApi(page, {
+    enVivo: () => [
+      ['paso', { id: 0, accion: 'get_my_orders' }],
+      ['paso', { id: 0, productos: [] }],
+      ...conTexto('Tus **Sony WH-1000XM5** van en camino por Starken desde ayer.'),
+    ],
+  })
+  await page.goto('/')
+  await abrir(page).click()
+  await preguntar(page, '¿dónde está mi pedido?')
+
+  await expect(chat(page).getByText('van en camino por Starken')).toBeVisible()
+  await expect(chat(page).getByRole('link', { name: /Sony WH-1000XM5/ })).toHaveCount(0)
+  await chat(page).getByText('Consultó la tienda una vez').click()
+  await expect(chat(page).getByText('Revisó tus pedidos')).toBeVisible()
+  await chat(page).getByRole('link', { name: 'Ver mis pedidos' }).click()
+  await expect(page).toHaveURL('/mi-cuenta')
+})
+
 test('el texto se lee mientras llega y la respuesta se puede detener', async ({ page }) => {
   await simularApi(page)
   await responderDeAPoco(page, ['Primera parte. ', ...Array(60).fill('y sigue '), 'fin.'])

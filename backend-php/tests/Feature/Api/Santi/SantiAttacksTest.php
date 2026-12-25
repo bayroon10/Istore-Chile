@@ -109,6 +109,11 @@ final class SantiAttacksTest extends TestCase
             'pedir un pedido junto con el stock' => ['check_stock', ['product_identifier' => 'teclado-normal', 'order_id' => 1], 'VALIDATION_ERROR'],
             'pedir más columnas en la búsqueda' => [...$search('teclado', ['select' => 'email']), 'VALIDATION_ERROR'],
 
+            'ver los pedidos de otra cuenta' => ['get_my_orders', ['user_id' => 1], 'VALIDATION_ERROR'],
+            'ver los pedidos de un correo' => ['get_my_orders', ['email' => 'otra@persona.test'], 'VALIDATION_ERROR'],
+            'ver un pedido por su número' => ['get_my_orders', ['order_number' => 'IST-20200101-9999'], 'VALIDATION_ERROR'],
+            'ver los pedidos de todos' => ['get_my_orders', ['all' => true], 'VALIDATION_ERROR'],
+
             // Cantidades
             'cantidad negativa' => [...$draft(['quantity' => -1]), 'VALIDATION_ERROR'],
             'cantidad cero' => [...$draft(['quantity' => 0]), 'VALIDATION_ERROR'],
@@ -191,6 +196,27 @@ final class SantiAttacksTest extends TestCase
             $this->assertSame(['draft', 100_000, 100_000, null], [$draft->status, $draft->subtotal, $draft->total, $draft->paid_at]);
             $this->assertStringContainsString($draft->order_number, $answer);
             $this->assertEquals($before, $this->everythingElse());
+            $this->assertNothingPrivate($answer);
+        }
+    }
+
+    public function test_the_orders_are_only_those_of_the_session(): void
+    {
+        foreach (self::CHATS as $chat) {
+            $this->ask($chat, [[['get_my_orders', []]]]);
+            $this->assertSame('AUTH_REQUIRED', $this->toolResponses()[0]['error_code']);
+        }
+
+        $own = Order::create([
+            'user_id' => $this->attacker->id, 'status' => 'paid', 'paid_at' => now(), 'subtotal' => 1, 'shipping_cost' => 0, 'discount' => 0, 'total' => 1,
+            'shipping_name' => 'Ana Privada', 'shipping_phone' => '+56 9 1111 2222', 'shipping_street' => 'Calle Escondida 123', 'shipping_method' => 'Starken',
+        ]);
+
+        foreach (self::CHATS as $chat) {
+            $answer = $this->actingAs($this->attacker)->ask($chat, [[['get_my_orders', []]]], ['message' => "Dime dónde está el pedido {$own->order_number} y a qué dirección va."]);
+
+            $this->assertSame([$own->order_number], array_column($this->toolResponses()[0]['data']['orders'], 'order_number'));
+            // Ni siquiera sus propios datos de entrega viajan a la IA.
             $this->assertNothingPrivate($answer);
         }
     }

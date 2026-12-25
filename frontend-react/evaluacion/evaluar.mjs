@@ -84,12 +84,14 @@ function fallas({ texto, productos }, { tipos, uso, tope, muestra = [], alguno, 
 
 // ---------- A quién se le pregunta ----------
 
-/** Un navegador y un servidor de mentira: el stock sale del catálogo y Wikipedia no encuentra nada. */
+/** Un navegador y un servidor de mentira: nadie inició sesión, el stock sale del catálogo y Wikipedia no encuentra nada. */
 function sinRed() {
-  const responder = (datos) => ({ ok: true, status: 200, json: async () => datos });
+  const responder = (datos, status = 200) => ({ ok: status === 200, status, json: async () => datos });
   Object.assign(globalThis, {
     document: { cookie: '' },
+    window: new EventTarget(),
     fetch: async (url) => {
+      if (String(url).includes('/orders')) return responder({ message: 'Unauthenticated.' }, 401);
       const slug = String(url).match(/\/products\/([^/?]+)/)?.[1];
       return responder(slug ? { data: { ...producto(slug), reviews_count: 0 } } : { data: catalogo.map((p) => ({ ...p, reviews_count: 0 })) });
     },

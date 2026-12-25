@@ -20,7 +20,7 @@ const NAVEGADOR = [
 
 const SERVICIOS = [
   ['Stripe', 'Procesa los pagos de prueba. Se carga solo al abrir el pago y puede usar sus propias cookies. Recibe los datos de la tarjeta directamente, además de tu nombre, tu correo, el monto y el número de pedido. La tienda no ve ni guarda el número de la tarjeta.'],
-  ['Google Gemini', 'Genera las respuestas del chat. Recibe el mensaje que escribes, la foto que adjuntas, los mensajes anteriores de la misma conversación, el producto que estás viendo y los datos del catálogo que necesita para responder. La tienda no le agrega tu nombre ni tu correo, así que evita escribirlos o mostrarlos en una foto.'],
+  ['Google Gemini', 'Genera las respuestas del chat. Recibe el mensaje que escribes, la foto que adjuntas, los mensajes anteriores de la misma conversación, el producto que estás viendo y los datos del catálogo que necesita para responder. Si iniciaste sesión y preguntas por tus pedidos, recibe también el número, los productos, el total y la etapa de los tres últimos. La tienda no le agrega tu nombre, tu correo ni tu dirección, así que evita escribirlos o mostrarlos en una foto.'],
   ['Wikipedia', 'Cuando la IA no está disponible, Santi puede buscar ahí una pregunta de cultura general. Tu navegador le envía las palabras de la búsqueda y, por eso, también tu dirección IP.'],
   ['Conversación por voz', 'Si usas el micrófono del chat, tu navegador convierte tu voz en texto y puede leer en voz alta las respuestas. Según el navegador, el audio y los textos leídos pueden enviarse a su proveedor, como Google en Chrome. La tienda no recibe el audio: solo el texto, al enviarlo o, si estás conversando con «Hablar», apenas terminas la frase.'],
   ['Brevo', 'Cuando la tienda tiene activado el envío de correos, manda los que tú pides, para recuperar tu contraseña o llevarte el detalle de un pedido, y el que avisa que tu contraseña cambió. Recibe tu correo y el mensaje, que incluye tu nombre y, según el caso, el enlace o lo que compraste. Por defecto, también registra si abres el correo o tocas sus enlaces.'],
@@ -55,7 +55,7 @@ export default function Privacidad() {
   return (
     <>
       <article>
-        <Encabezado titulo="Política de Privacidad">Última actualización: 23 de diciembre de 2026</Encabezado>
+        <Encabezado titulo="Política de Privacidad">Última actualización: 24 de diciembre de 2026</Encabezado>
 
         <div className="solera">
           <div className="mx-auto grid max-w-[110rem] gap-x-16 gap-y-3 px-4 py-10 sm:px-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:px-12">

@@ -19,6 +19,7 @@ final class ToolAllowlistPropertyTest extends TestCase
         'check_stock',
         'search_products',
         'create_draft_order',
+        'get_my_orders',
     ];
 
     private const PROPERTY_SEED = 7_203_2026;

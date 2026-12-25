@@ -97,6 +97,27 @@ test('sin IA, Santi da la nota de quienes compraron y no inventa si no hay', asy
   await expect(chat(page).getByText(/Todavía nadie ha opinado de Logitech MX Master 3S/)).toBeVisible()
 })
 
+test('sin IA, Santi cuenta en qué van los pedidos de quien inició sesión', async ({ page }) => {
+  await simularApi(page)
+  let conSesion = true
+  const pedido = { order_number: 'IST-20261224-0009', status: 'shipped', shipping: { method: 'Starken' }, shipped_at: '2026-12-23T18:05:00Z' }
+  await page.route('**/api/orders?*', (route) => route.fulfill(conSesion
+    ? { json: { data: [pedido, { ...pedido, order_number: 'IST-20261201-0002', status: 'delivered', shipping: { method: 'Retiro' }, delivered_at: '2026-12-03T15:00:00Z' }] } }
+    : { status: 401, json: { message: 'Unauthenticated.' } }))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Abrir asistente de compras Santi' }).click()
+
+  await preguntar(page, '¿en qué va mi pedido?')
+  await expect(chat(page).getByText(/Tu último pedido, IST-20261224-0009, va en camino por Starken desde el 23 dic a las/)).toBeVisible()
+  await expect(chat(page).getByRole('listitem').filter({ hasText: /IST-20261201-0002 ya lo retiraste el 3 dic a las/ })).toBeVisible()
+  await expect(chat(page).getByRole('link', { name: 'Ver mis pedidos' })).toBeVisible()
+
+  // Sin sesión no hay cómo saberlo: explica dónde verlo.
+  conSesion = false
+  await preguntar(page, '¿y dónde está mi pedido?')
+  await expect(chat(page).getByRole('link', { name: 'Ir a tu cuenta' })).toBeVisible()
+})
+
 test('se puede dictar un mensaje', async ({ page }) => {
   await page.addInitScript(() => {
     window.SpeechRecognition = class {
