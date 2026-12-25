@@ -11,9 +11,13 @@ const MILES = new RegExp(String.raw`(${CIFRA}) ?(?:mil|lucas?)\b|\b(\d{1,3}) ?k\
 /** «1.299.990» → 1299990 y «2,5» → 2.5. */
 export const numero = (cifras) => Number(cifras.replace(/\.(?=\d{3}(?!\d))/g, '').replace(',', '.'));
 
+// «300,000» y «1 000 000» también son plata. Un decimal, como «1,512», no termina en cero.
+const CON_COMAS = /(?<![\d.,])(?:\d{1,3}(?:,\d{3}){2,}|\d{2,3},\d{2}0|\d{1,3}(?: \d{3})* 000)(?![\d.,]*\d)/g;
+const conPuntos = (texto) => texto.replace(CON_COMAS, (monto) => monto.replace(/[, ]/g, '.'));
+
 /** Escribe con cifras cada monto dicho con palabras: «tengo 2 palos y medio» → «tengo 2500000». Quita las tildes. */
 export function enCifras(frase) {
-  return normalizar(frase)
+  return conPuntos(normalizar(frase))
     // «4K» y «8K» son resoluciones, no miles de pesos.
     .replace(/\b[248] ?k\b/g, ' ')
     .replace(/\bmedio (?=millon|palo)/g, '0,5 ')
@@ -26,7 +30,7 @@ export function enCifras(frase) {
 }
 
 /** Tapa los precios con puntos: el «990» de «tengo 299.990» no es el disco Samsung 990 Pro. */
-export const taparMontos = (texto) => texto.replace(/\b\d{1,3}(?:\.\d{3})+\b/g, (monto) => '#'.repeat(monto.length));
+export const taparMontos = (texto) => conPuntos(texto).replace(/\b\d{1,3}(?:\.\d{3})+\b/g, (monto) => '#'.repeat(monto.length));
 
 /** El primer monto en pesos de una frase, o null. */
 export function montoEnFrase(frase) {

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { consultarFecha } from '../src/lib/santi/calculos.js'
 import { responderAlInstante, responderConSetup, responderLocal } from '../src/lib/santi/local.js'
+import { montoEnFrase } from '../src/lib/montos.js'
 import { armarSetup } from '../src/lib/setups.js'
 import catalogo from '../src/data/catalogo.json' with { type: 'json' }
 import fichas from '../src/data/fichas.json' with { type: 'json' }
@@ -96,6 +97,15 @@ test('dice cada dato de cada ficha cuando se lo preguntan', async () => {
       expect((await responderLocal(pregunta)).texto, pregunta).toContain(valor)
     }
   }
+})
+
+test('entiende la plata como la escribe cada uno', () => {
+  const casos = {
+    1_500_000: ['1,5 millones', 'un palo y medio', '1 millón 500', '$1.500.000', '1500000', '1,500,000', '1 500 000'],
+    300_000: ['300 lucas', '300 mil', '300k', '300.000.-', '300,000', '300 000'],
+  }
+  for (const [monto, formas] of Object.entries(casos)) for (const forma of formas) expect(montoEnFrase(`tengo ${forma} para un monitor`), forma).toBe(Number(monto))
+  for (const frase of ['pesa 1,512 kg', 'la 4070,4090', 'un monitor 4K']) expect(montoEnFrase(frase), frase).toBeNull()
 })
 
 test('un setup se ajusta conversando y se suelta al hablar de otra cosa', () => {
