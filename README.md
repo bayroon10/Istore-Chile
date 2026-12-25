@@ -65,7 +65,9 @@ cp .env.example .env
 npm run dev
 ```
 
-Queda en http://localhost:5173. Sin las claves de Stripe y Gemini también abre, pero no se puede pagar y Santi responde solo lo básico. Las claves van en los archivos `.env`.
+Queda en http://localhost:5173, con pedidos y opiniones de ejemplo. Puedes entrar como cliente con `cliente@istore.test` o al panel (`/admin/login`) con `admin@istore.test`. La clave de las dos es `password123`, y solo se crean en tu computador.
+
+Sin las claves de Stripe y Gemini también abre, pero no se puede pagar y Santi responde solo lo básico. Las claves van en los archivos `.env`.
 
 ## Pruebas
 
