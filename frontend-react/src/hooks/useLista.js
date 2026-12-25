@@ -27,7 +27,7 @@ function crearLista(clave, maximo) {
   };
 
   return function useLista() {
-    const actuales = useSyncExternalStore(suscribir, () => slugs);
+    const actuales = useSyncExternalStore(suscribir, () => slugs, () => slugs);
     return {
       slugs: actuales,
       llena: actuales.length >= maximo,

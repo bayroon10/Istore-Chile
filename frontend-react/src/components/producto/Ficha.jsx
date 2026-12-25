@@ -122,13 +122,40 @@ function Afiche({ producto, ficha, porConfirmar, conFotoReferencial, botonCompra
   );
 }
 
+const referencialDe = (producto) => (tieneFotoPropia(producto.primary_image_url) ? null : fotoReferencial(producto.name));
+
+/** El color del muro, el de la vereda y dónde se juntan, según la foto. */
+const muroDe = (producto) => muros[referencialDe(producto)?.archivo] ?? [colorDeCategoria(producto.category?.slug), '#a3978a', 0.752];
+
+/** La foto en su muro y el afiche con el precio. */
+export function PrimeraVista({ producto, porConfirmar, botonComprar }) {
+  const [muro, vereda, corte] = muroDe(producto);
+  return (
+    <section aria-label={producto.name} className="muro" style={{ '--muro': muro, '--vereda': vereda, '--corte': corte }}>
+      <div className="muro-foto foto-viajera">
+        <ProductoImagen
+          src={producto.primary_image_url}
+          nombre={producto.name}
+          categoria={producto.category?.name}
+          mural={producto.slug}
+          tamano="(min-width: 1024px) 46vw, (min-width: 768px) 56vw, 100vw"
+          prioridad
+          className="max-h-[72%] max-w-[82%] object-contain"
+        />
+      </div>
+      <div className="relative flex flex-col justify-center px-3 pb-8 max-md:-mt-14 md:px-6 md:py-10 lg:px-12 xl:px-20">
+        <Afiche producto={producto} ficha={fichas[producto.slug]} porConfirmar={porConfirmar} conFotoReferencial={Boolean(referencialDe(producto))} botonComprar={botonComprar} />
+      </div>
+    </section>
+  );
+}
+
 /** Página completa de un producto. Lo que no está en su ficha simplemente no se muestra. */
 export default function Ficha({ producto, porConfirmar = false }) {
   useTituloPagina(producto.name);
   const botonComprar = useRef(null);
   const ficha = fichas[producto.slug];
-  const foto = tieneFotoPropia(producto.primary_image_url) ? null : fotoReferencial(producto.name);
-  const [muro, vereda, corte] = muros[foto?.archivo] ?? [colorDeCategoria(producto.category?.slug), '#a3978a', 0.752];
+  const [muro] = muroDe(producto);
   const parecidos = productosParecidos(producto);
 
   const propia = producto.description?.trim();
@@ -136,22 +163,7 @@ export default function Ficha({ producto, porConfirmar = false }) {
 
   return (
     <>
-      <section aria-label={producto.name} className="muro" style={{ '--muro': muro, '--vereda': vereda, '--corte': corte }}>
-        <div className="muro-foto foto-viajera">
-          <ProductoImagen
-            src={producto.primary_image_url}
-            nombre={producto.name}
-            categoria={producto.category?.name}
-            mural={producto.slug}
-            tamano="(min-width: 1024px) 46vw, (min-width: 768px) 56vw, 100vw"
-            prioridad
-            className="max-h-[72%] max-w-[82%] object-contain"
-          />
-        </div>
-        <div className="relative flex flex-col justify-center px-3 pb-8 max-md:-mt-14 md:px-6 md:py-10 lg:px-12 xl:px-20">
-          <Afiche producto={producto} ficha={ficha} porConfirmar={porConfirmar} conFotoReferencial={Boolean(foto)} botonComprar={botonComprar} />
-        </div>
-      </section>
+      <PrimeraVista producto={producto} porConfirmar={porConfirmar} botonComprar={botonComprar} />
       <BarraCompra producto={producto} original={botonComprar} />
 
       <section aria-labelledby="titulo-firme" className="mx-auto grid max-w-[110rem] items-start gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.5fr_1fr] lg:gap-20 lg:px-12 lg:py-24">

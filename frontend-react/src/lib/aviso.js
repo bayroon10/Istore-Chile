@@ -9,8 +9,10 @@ function traerVentana() {
   return descarga;
 }
 
-// Queda lista cuando la página ya cargó: así también se puede avisar que se cortó internet.
-window.addEventListener('load', () => setTimeout(() => traerVentana().catch(() => {}), 1500), { once: true });
+/** Deja la ventana lista cuando la página ya cargó: así también se puede avisar que se cortó internet. */
+export function prepararAvisos() {
+  window.addEventListener('load', () => setTimeout(() => traerVentana().catch(() => {}), 1500), { once: true });
+}
 
 /** Ventana de aviso con el estilo del sitio. Si no se pudo bajar, usa la del navegador. */
 export async function avisar(opciones) {

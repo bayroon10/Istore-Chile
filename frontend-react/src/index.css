@@ -391,6 +391,20 @@
   background: #4a78ad;
 }
 
+/* La portada que viene en el HTML trae una para cada forma de pantalla. Son las mismas medidas de tomas.js. */
+[data-forma='cielo'],
+[data-forma='frente'] { display: none; }
+
+@media (max-aspect-ratio: 5/4) {
+  [data-forma='acostada'] { display: none; }
+  [data-forma='frente'] { display: block; }
+}
+
+@media (max-aspect-ratio: 7/10) {
+  [data-forma='frente'] { display: none; }
+  [data-forma='cielo'] { display: block; }
+}
+
 /* Tiene la misma proporción que la foto, para que los textos calcen con la micro. */
 .lamina {
   --razon: calc(16 / 9);

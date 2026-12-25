@@ -21,23 +21,24 @@ const puedeMoverse = () => 'WebGL2RenderingContext' in window
   && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   && !navigator.connection?.saveData;
 
-function Foto({ nombre, vertical, prioridad = false }) {
+/** Las dos medidas de una foto de la portada y el ancho con que se ve, para que el navegador baje solo la que necesita. */
+function medidasDe(nombre, vertical) {
   const [chica, grande] = vertical ? [720, 1080] : [1280, 1920];
   const base = `/calle/${nombre}-${vertical ? 'v' : 'h'}`;
-  return (
-    <img
-      src={`${base}-${grande}.webp`}
-      srcSet={`${base}-${chica}.webp ${chica}w, ${base}-${grande}.webp ${grande}w`}
-      sizes={vertical ? 'max(100vw, 57vh)' : 'max(100vw, 178vh)'}
-      alt=""
-      {...(prioridad ? { fetchPriority: 'high' } : { loading: 'lazy' })}
-    />
-  );
+  return {
+    src: `${base}-${grande}.webp`,
+    srcSet: `${base}-${chica}.webp ${chica}w, ${base}-${grande}.webp ${grande}w`,
+    sizes: vertical ? 'max(100vw, 57vh)' : 'max(100vw, 178vh)',
+  };
+}
+
+function Foto({ nombre, vertical, prioridad = false }) {
+  // Con `sync` la foto aparece junto con lo demás, sin dejar ver el fondo cuando React reemplaza la primera pantalla.
+  return <img {...medidasDe(nombre, vertical)} alt="" {...(prioridad ? { fetchPriority: 'high', decoding: 'sync' } : { loading: 'lazy' })} />;
 }
 
 /** Lo que va sobre la foto de la micro por fuera: el título, las categorías y el botón de Santi. */
-function Frente({ vertical, alSubir }) {
-  const conCielo = useMedia(CON_CIELO);
+function Frente({ vertical, conCielo, alSubir }) {
   return (
     <>
       {conCielo && <h1 className="titulo-cielo letrero text-cal">{TITULO}</h1>}
@@ -60,7 +61,7 @@ function Frente({ vertical, alSubir }) {
           className={`absolute rotate-2 cursor-pointer bg-cal p-[0.7cqw] text-center leading-tight text-asfalto shadow-lg transition-transform hover:rotate-0 hover:scale-105 ${vertical ? 'right-[max(8%,calc(var(--sobra)+0.6rem))] top-[41.4%] w-[33%]' : 'left-[64%] top-[30.5%] w-[14.6%]'}`}
         >
           <span aria-hidden="true" className={`letrero block ${vertical ? 'text-[6.4cqw]' : 'text-[2.9cqw]'}`}>Se ofrece</span>
-          <img src="/calle/santi-atento-800.webp" alt="" className={`mt-[0.4cqw] w-full object-cover object-top ${vertical ? 'aspect-[3/2]' : 'aspect-[5/4]'}`} />
+          <img src={`/calle/santi-atento-${vertical ? 400 : 800}.webp`} alt="" loading="lazy" className={`mt-[0.4cqw] w-full object-cover object-top ${vertical ? 'aspect-[3/2]' : 'aspect-[5/4]'}`} />
           <span className={`mt-[0.6cqw] block font-semibold ${vertical ? 'sr-only' : 'bajita:sr-only text-[max(0.7rem,1cqw)]'}`}>Quiltro experto en tecnología. Responde al nombre de Santi.</span>
           <span className={`angosta mt-[0.6cqw] block bg-asfalto py-[0.45em] text-cal ${vertical ? 'text-[max(0.72rem,3cqw)]' : 'text-[max(0.75rem,1.05cqw)]'}`}>Preguntarle a Santi</span>
         </button>
@@ -136,7 +137,7 @@ function Adentro({ toma, fijo }) {
   );
 }
 
-function Escenas({ vertical }) {
+function Escenas({ vertical, conCielo }) {
   const raiz = useRef(null);
   const viaje = useRef(null);
   const [viva, setViva] = useState(puedeMoverse);
@@ -178,7 +179,7 @@ function Escenas({ vertical }) {
           <Foto nombre="micro" vertical={vertical} prioridad />
         </div>
         {viva && <canvas aria-hidden="true" className="opacity-0 transition-opacity duration-300" />}
-        <div data-capa="frente" className="capa absolute inset-0"><Frente vertical={vertical} alSubir={subir} /></div>
+        <div data-capa="frente" className="capa absolute inset-0"><Frente vertical={vertical} conCielo={conCielo} alSubir={subir} /></div>
         {viva && (
           <div inert={!adentro} data-adentro={adentro} className="adentro absolute inset-0 text-cal"><Adentro toma={toma} /></div>
         )}
@@ -198,5 +199,26 @@ function Escenas({ vertical }) {
 /** Portada: al bajar por la página, la cámara entra a la micro y aparecen los productos. */
 export default function Portada() {
   const vertical = useMedia(VERTICAL);
-  return <Escenas key={vertical ? 'vertical' : 'horizontal'} vertical={vertical} />;
+  const conCielo = useMedia(CON_CIELO);
+  return <Escenas key={vertical ? 'vertical' : 'horizontal'} vertical={vertical} conCielo={conCielo} />;
+}
+
+/**
+ * La primera foto de la portada, sin movimiento. Va en el HTML, donde todavía no se sabe la forma de la pantalla:
+ * por eso trae las tres y el CSS muestra la que calza. Solo se baja la foto de esa.
+ */
+export function PortadaQuieta() {
+  return [['cielo', true, true], ['frente', true, false], ['acostada', false, false]].map(([forma, vertical, conCielo]) => {
+    const toma = TOMAS[vertical ? 'vertical' : 'horizontal'];
+    const { srcSet, sizes } = medidasDe('micro', vertical);
+    return (
+      <section key={forma} data-forma={forma} aria-label="Bienvenida" className="sobre-oscuro relative">
+        {forma !== 'frente' && <link rel="preload" as="image" imageSrcSet={srcSet} imageSizes={sizes} media={vertical ? VERTICAL : `not all and ${VERTICAL}`} fetchPriority="high" />}
+        <div className="escena">
+          <div className="lamina" style={{ '--razon': toma.razon, '--corte': toma.corte }}><Foto nombre="micro" vertical={vertical} /></div>
+          <div className="absolute inset-0"><Frente vertical={vertical} conCielo={conCielo} /></div>
+        </div>
+      </section>
+    );
+  });
 }
