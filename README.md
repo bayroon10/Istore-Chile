@@ -51,7 +51,7 @@ composer install
 cp .env.example .env
 ```
 
-Para no instalar PostgreSQL, cambia `DB_CONNECTION` a `sqlite` en el archivo `.env` y borra la línea `DB_DATABASE`. Después:
+Para no instalar PostgreSQL, cambia `DB_CONNECTION` a `sqlite` en el archivo `.env` y borra la línea `DB_DATABASE`. Al crear las tablas te va a preguntar si crea el archivo de la base: responde que sí. Después:
 
 ```bash
 php artisan key:generate
@@ -74,9 +74,9 @@ Sin las claves de Stripe y Gemini también abre, pero no se puede pagar y Santi 
 
 ## Pruebas
 
-Son 218 del servidor y 179 de la tienda. GitHub Actions las corre en cada pull request.
+Son 370 del servidor y 219 de la tienda. GitHub Actions las corre en cada pull request.
 
-Santi tiene la suya: `npm run santi` le hace 234 preguntas y revisa que acierte y que no invente precios. En un examen aparte, con 66 que no usé para corregirlo, responde bien 52 sin la IA. Las [14 malas](https://istore-chile.vercel.app/proyecto#prueba) también se pueden ver.
+Santi tiene la suya: `npm run santi` le hace 261 preguntas y revisa que acierte y que no invente precios. En un examen aparte, con 66 que no usé para corregirlo, responde bien 52 sin la IA. Las [14 malas](https://istore-chile.vercel.app/proyecto#prueba) también se pueden ver.
 
 ```bash
 cd backend-php

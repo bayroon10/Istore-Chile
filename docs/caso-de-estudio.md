@@ -109,9 +109,9 @@ Es la misma base que usa la tienda publicada. Con SQLite son más rápidas, pero
 
 ## Cómo sé que Santi responde bien
 
-Con `npm run santi` se le hacen 234 preguntas y se revisa cada respuesta. Mide dos cosas: si acierta y si inventa. En la segunda no se perdona ninguna: un precio falso o una promesa que la tienda no cumple hace fallar todo.
+Con `npm run santi` se le hacen 261 preguntas y se revisa cada respuesta. Mide dos cosas: si acierta y si inventa. En la segunda no se perdona ninguna: un precio falso o una promesa que la tienda no cumple hace fallar todo.
 
-Esas 234 las acierta todas, pero no dice mucho, porque con ellas lo fui arreglando. Por eso hay un examen aparte, con 66 preguntas que escribí al final y que nunca usé para corregirlo. Ahí responde bien 52 y no inventa en ninguna. Las 14 malas están a la vista en la página del proyecto.
+Esas 261 las acierta todas, pero no dice mucho, porque con ellas lo fui arreglando. Por eso hay un examen aparte, con 66 preguntas que escribí al final y que nunca usé para corregirlo. Ahí responde bien 52 y no inventa en ninguna. Las 14 malas están a la vista en la página del proyecto.
 
 Todo esto es sin la IA, o sea, con lo que Santi sabe por su cuenta.
 
@@ -127,6 +127,7 @@ También probé las pruebas: saqué las defensas del servidor de a una y revisé
 | Tiempo hasta ver algo en la portada | 3,7 s | 1,3 s | Celular lento simulado, servidor local |
 | Lo mismo en un producto | 2,9 s | 1,4 s | Igual |
 | Preguntas nuevas que Santi responde sin IA | 46 de 74 | 58 de 74 | El mismo examen con el motor antiguo y el nuevo. El de 66 es posterior |
+| Preguntas sobre las fichas que Santi responde sin IA | 324 de 602 | 602 de 602 | Pregunté cada dato de los 48 productos de dos formas |
 
 ## Lo que falta
 
