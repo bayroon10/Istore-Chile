@@ -17,6 +17,7 @@ export function CartProvider({ children }) {
   const seAbrioDesde = useRef(null);
   const pedidas = useRef(0);
   const mostrada = useRef(0);
+  const cambios = useRef(null);
 
   const abrirCarrito = useCallback(() => {
     seAbrioDesde.current = document.activeElement;
@@ -35,12 +36,17 @@ export function CartProvider({ children }) {
     };
   }, []);
 
-  const refreshCart = useCallback(() => traerBolsa().then(alLlegar()).then(() => setFallo(false), () => setFallo(true)), [alLlegar]);
+  const refreshCart = useCallback(async () => {
+    // Si algo va en camino a la bolsa, preguntar ahora podría traer la de antes y taparlo.
+    await cambios.current;
+    return traerBolsa().then(alLlegar()).then(() => setFallo(false), () => setFallo(true));
+  }, [alLlegar]);
 
   // Al abrir la tienda y cada vez que alguien entra a su cuenta o sale de ella.
   useEffect(() => { refreshCart(); }, [refreshCart, turno]);
 
   const cambiar = useCallback(async (peticion) => {
+    cambios.current = Promise.allSettled([cambios.current, peticion]);
     try {
       await peticion.then(alLlegar());
       return { success: true };
