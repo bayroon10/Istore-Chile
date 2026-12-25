@@ -46,7 +46,7 @@ export function CartProvider({ children }) {
   useEffect(() => { refreshCart(); }, [refreshCart, turno]);
 
   const cambiar = useCallback(async (peticion) => {
-    cambios.current = Promise.allSettled([cambios.current, peticion]);
+    cambios.current = Promise.allSettled([cambios.current, peticion]).then(() => null);
     try {
       await peticion.then(alLlegar());
       return { success: true };
