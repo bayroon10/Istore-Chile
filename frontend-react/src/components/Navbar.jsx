@@ -45,7 +45,7 @@ export default function Navbar() {
     <header className="fixed inset-x-0 top-0 z-50 h-(--barra) border-b-4 border-asfalto bg-micro text-asfalto [view-transition-name:barra]">
       <button onClick={() => document.querySelector('main').focus()} className="boton boton-negro sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-2 focus:z-10 focus:min-h-11 focus:px-4">Saltar al contenido</button>
       <nav aria-label="Principal" className="mx-auto flex h-full max-w-[110rem] items-center gap-0.5 px-3 sm:gap-1 sm:px-6">
-        <Link to="/" className="letrero mr-auto whitespace-nowrap pt-1 text-[1.7rem] normal-case! sm:text-[2.1rem] lg:mr-6">iStore Chile</Link>
+        <Link to="/" className="letrero mr-auto whitespace-nowrap pt-1 text-[clamp(1.35rem,7.55vw,1.7rem)] normal-case! sm:text-[2.1rem] lg:mr-6">iStore Chile</Link>
 
         <Enlace to="/#catalogo" texto="Catálogo" icono={<LayoutGrid {...ICONO} />} className="hidden sm:flex" />
         <Enlace to="/favoritos" texto="Favoritos" icono={<Heart {...ICONO} />} contador={favoritos.slugs.length} />
