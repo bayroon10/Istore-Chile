@@ -16,6 +16,9 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    /** El correo de quien compra sin registrarse. «.invalid» está reservado: nunca será la dirección de alguien. */
+    private const GUEST_EMAIL = '@visita.invalid';
+
     protected $fillable = [
         'name',
         'email',
@@ -30,6 +33,10 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    protected $appends = [
+        'is_guest',
+    ];
+
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password'          => 'hashed',
@@ -39,6 +46,21 @@ class User extends Authenticatable
     protected function email(): Attribute
     {
         return Attribute::set(fn (string $email) => Str::lower($email));
+    }
+
+    /** Una cuenta al paso, para comprar sin registrarse. Nadie sabe su contraseña: sirve mientras no se cierre la sesión. */
+    public static function createGuest(): self
+    {
+        return self::create([
+            'name' => 'Visita',
+            'email' => Str::uuid().self::GUEST_EMAIL,
+            'password' => Str::random(40),
+        ])->fresh();
+    }
+
+    protected function isGuest(): Attribute
+    {
+        return Attribute::get(fn (): bool => str_ends_with((string) $this->email, self::GUEST_EMAIL));
     }
 
     /**
@@ -78,7 +100,7 @@ class User extends Authenticatable
      */
     public function routeNotificationForMail(): ?string
     {
-        return $this->role === 'admin' || ! CorreoService::disponible() ? null : $this->email;
+        return $this->role === 'admin' || $this->is_guest || ! CorreoService::disponible() ? null : $this->email;
     }
 
     /** Su primer nombre. Al registrarse se puede escribir cualquier cosa: si no parece un nombre, es null. */

@@ -50,6 +50,7 @@ Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStat
 
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:acceso');
     Route::post('/cliente/registro', [ClienteAuthController::class, 'registro'])->middleware('throttle:5,1,registro');
+    Route::post('/cliente/visita', [ClienteAuthController::class, 'visita'])->middleware('throttle:5,1,registro');
     Route::post('/cliente/login', [ClienteAuthController::class, 'login'])->middleware('throttle:acceso');
 
     Route::post('/cliente/recuperar', [ContrasenaController::class, 'pedirEnlace'])->middleware('throttle:5,1,recuperar');
@@ -58,6 +59,7 @@ Route::middleware(\Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStat
     // RUTAS AUTENTICADAS (Cualquier usuario con token/cookie)
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/cliente/perfil', [ClienteAuthController::class, 'perfil']);
+        Route::put('/cliente/visita', [ClienteAuthController::class, 'guardarVisita'])->middleware('throttle:5,1,registro');
         Route::put('/cliente/contrasena', [ContrasenaController::class, 'cambiar'])->middleware('throttle:5,1,contrasena');
         Route::post('/logout', [ClienteAuthController::class, 'logout']);
 

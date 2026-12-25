@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /** Crear una cuenta, entrar y ver los datos propios. */
@@ -57,6 +58,40 @@ class AccountTest extends TestCase
     public function test_an_email_that_does_not_fit_is_rejected_without_breaking(): void
     {
         $this->register('ana@'.str_repeat('a', 60).str_repeat('.'.str_repeat('b', 60), 4).'.cl')->assertUnprocessable()->assertJsonValidationErrorFor('email');
+    }
+
+    public function test_a_guest_account_never_receives_mail_and_nobody_can_enter_with_it(): void
+    {
+        Notification::fake();
+        $guest = User::findOrFail($this->postJson('/api/cliente/visita')->assertCreated()->json('user.id'));
+
+        $this->assertNull($guest->routeNotificationForMail());
+        $this->postJson('/api/cliente/recuperar', ['email' => $guest->email])->assertOk();
+        $this->postJson('/api/cliente/login', ['email' => $guest->email, 'password' => 'Visita'])->assertUnauthorized();
+        $this->assertNotSame($guest->email, User::createGuest()->email);
+    }
+
+    /** @param array<string, string> $change */
+    #[DataProvider('dataThatDoesNotWork')]
+    public function test_a_guest_account_is_kept_with_the_same_rules_as_a_new_one(string $field, array $change): void
+    {
+        User::factory()->create(['email' => 'ocupado@example.com']);
+        Sanctum::actingAs($guest = User::createGuest());
+
+        $this->putJson('/api/cliente/visita', [...['name' => 'Ana', 'email' => 'ana@example.com', 'password' => 'Password1'], ...$change])
+            ->assertUnprocessable()->assertJsonValidationErrorFor($field);
+
+        $this->assertTrue($guest->refresh()->is_guest);
+    }
+
+    /** @return array<string, array{string, array<string, string>}> */
+    public static function dataThatDoesNotWork(): array
+    {
+        return [
+            'un correo que ya tiene cuenta' => ['email', ['email' => 'Ocupado@example.com']],
+            'una contraseña sin números' => ['password', ['password' => 'solo-letras']],
+            'sin nombre' => ['name', ['name' => '']],
+        ];
     }
 
     /** Lo que Santi deja propuesto en el chat no es una compra. */

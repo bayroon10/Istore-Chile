@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Mockery;
 use Tests\Support\CheckedCsrf;
+use Tests\Support\FakeStripe;
 use Tests\TestCase;
 
 /** La tienda como la usa un navegador: la cuenta se reconoce solo por la cookie de sesión. */
@@ -20,6 +21,8 @@ class StoreSessionTest extends TestCase
     use RefreshDatabase;
 
     private const STORE = 'https://istore-chile.vercel.app';
+
+    private const ANA = ['name' => 'Ana', 'email' => 'ana@example.com', 'password' => 'Password1'];
 
     /** @var array<string, string> Las que tiene guardadas el navegador. */
     private array $cookies = [];
@@ -78,6 +81,31 @@ class StoreSessionTest extends TestCase
         $this->assertDatabaseMissing('carts', ['session_id' => $visit]);
     }
 
+    public function test_someone_buys_without_an_account_and_keeps_it_later(): void
+    {
+        FakeStripe::install();
+        $product = Product::factory()->create(['price' => 9990, 'stock' => 5, 'is_active' => true]);
+        $visit = (string) Str::uuid();
+        $this->ask('POST', '/api/cart/items', ['product_id' => $product->id, 'quantity' => 2], $visit)->assertCreated();
+
+        $this->ask('GET', '/sanctum/csrf-cookie')->assertNoContent();
+        $guest = $this->ask('POST', '/api/cliente/visita', visit: $visit)->assertCreated()->assertJsonPath('user.is_guest', true)->assertJsonPath('user.role', 'customer')->assertJsonMissingPath('token');
+        $this->ask('POST', '/api/orders/checkout', [
+            'shipping_name' => 'Ana', 'shipping_phone' => '912345678', 'shipping_street' => 'Calle 1', 'shipping_city' => 'Arica', 'shipping_region' => 'Arica', 'shipping_method' => 'Retiro',
+        ], key: (string) Str::uuid())->assertCreated()->assertJsonPath('data.total', 19980);
+
+        // Le pone sus datos: sigue adentro, y después vuelve a entrar con ellos y encuentra su pedido.
+        $this->ask('PUT', '/api/cliente/visita', self::ANA)->assertOk()->assertJsonPath('user.is_guest', false)->assertJsonPath('user.id', $guest->json('user.id'));
+        $this->ask('GET', '/api/orders')->assertOk()->assertJsonCount(1, 'data');
+        $this->ask('POST', '/api/logout')->assertOk();
+        $this->ask('GET', '/api/orders')->assertUnauthorized();
+        $this->signIn('/api/cliente/login')->assertOk();
+        $this->ask('GET', '/api/orders')->assertOk()->assertJsonCount(1, 'data');
+
+        $this->ask('PUT', '/api/cliente/visita', ['name' => 'Otra', 'email' => 'otra@example.com', 'password' => 'Password2'])->assertConflict()->assertJsonPath('error', 'Esta cuenta ya está guardada.');
+        FakeStripe::uninstall();
+    }
+
     /** Santi prepara propuestas solo a quien entró a su cuenta: tiene que saber quién le habla. */
     public function test_santi_prepares_an_order_for_who_signed_in(): void
     {
@@ -134,7 +162,7 @@ class StoreSessionTest extends TestCase
     {
         $this->ask('GET', '/sanctum/csrf-cookie')->assertNoContent();
 
-        return $this->ask('POST', '/api/cliente/registro', ['name' => 'Ana', 'email' => 'ana@example.com', 'password' => 'Password1'], $visit);
+        return $this->ask('POST', '/api/cliente/registro', self::ANA, $visit);
     }
 
     private function signIn(string $address): TestResponse
@@ -143,7 +171,7 @@ class StoreSessionTest extends TestCase
     }
 
     /** Pide algo con las cookies guardadas y guarda las que vuelven. */
-    private function ask(string $method, string $address, array $data = [], ?string $visit = null): TestResponse
+    private function ask(string $method, string $address, array $data = [], ?string $visit = null, ?string $key = null): TestResponse
     {
         // En el servidor de verdad, cada petición la atiende un proceso que no recuerda la anterior.
         $this->app['auth']->forgetGuards();
@@ -155,6 +183,7 @@ class StoreSessionTest extends TestCase
             'Origin' => self::STORE,
             'X-XSRF-TOKEN' => $this->cookies['XSRF-TOKEN'] ?? null,
             'X-Session-Id' => $visit,
+            'Idempotency-Key' => $key,
         ]));
 
         foreach ($response->headers->getCookies() as $cookie) {

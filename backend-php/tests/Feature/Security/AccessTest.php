@@ -32,6 +32,7 @@ class AccessTest extends TestCase
         'DELETE /api/cart',
         'POST /api/login',
         'POST /api/cliente/registro',
+        'POST /api/cliente/visita',
         'POST /api/cliente/login',
         'POST /api/cliente/recuperar',
         'POST /api/cliente/restablecer',
