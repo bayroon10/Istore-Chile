@@ -1,10 +1,8 @@
 import { Link } from 'react-router-dom';
-import { formatearFecha, formatearPrecio } from '../lib/formato';
+import { diaCorto, formatearFecha, formatearPrecio, hora } from '../lib/formato';
+import { etapasDe } from '../lib/seguimiento';
 import Huellas from './Huellas';
 import ProductoImagen from './ProductoImagen';
-
-// Etapas de un pedido pagado. Los pendientes y los cancelados no las muestran.
-const PARADAS = [['paid', 'Pagado'], ['processing', 'Preparando'], ['shipped', 'En camino'], ['delivered', 'Entregado']];
 
 /** Enlace para opinar de un producto comprado o cambiar la opinión. */
 function EnlaceOpinar({ item }) {
@@ -21,7 +19,7 @@ function EnlaceOpinar({ item }) {
  * El servidor manda `product_slug` solo en los pedidos propios, y vacío si el producto ya no está en la tienda.
  */
 export default function Pedido({ pedido, detalle, children }) {
-  const parada = PARADAS.findIndex(([estado]) => estado === pedido.status);
+  const etapas = etapasDe(pedido);
 
   return (
     <article className="boleto px-5 py-9 sm:px-9">
@@ -35,12 +33,15 @@ export default function Pedido({ pedido, detalle, children }) {
 
       {detalle}
 
-      {parada < 0 ? (
+      {etapas.length === 0 ? (
         <p className={`mt-5 inline-block px-3 py-1.5 font-bold ${pedido.status === 'cancelled' ? 'bg-rojo text-cal' : 'bg-micro'}`}>{pedido.status_label}</p>
       ) : (
         <ol aria-label={`Estado: ${pedido.status_label}`} className="paradas mt-6">
-          {PARADAS.map(([estado, nombre], i) => (
-            <li key={estado} data-pasada={i <= parada} aria-current={i === parada ? 'step' : undefined} className={`text-xs leading-tight sm:text-base ${i === parada ? 'font-extrabold' : 'font-medium text-humo'}`}>{nombre}</li>
+          {etapas.map(({ estado, nombre, pasada, actual, fecha }) => (
+            <li key={estado} data-pasada={pasada} aria-current={actual ? 'step' : undefined} className={`text-xs leading-tight sm:text-base ${actual ? 'font-extrabold' : 'font-medium text-humo'}`}>
+              {nombre}
+              {fecha && <time dateTime={fecha} className="mt-1 block text-[0.6875rem] font-medium text-humo sm:text-sm">{diaCorto(fecha)} <span className="max-sm:block">{hora(fecha)}</span></time>}
+            </li>
           ))}
         </ol>
       )}
@@ -55,7 +56,7 @@ export default function Pedido({ pedido, detalle, children }) {
               <div className="min-w-0 flex-1 leading-snug">
                 <p className="font-bold">{item.product_name}</p>
                 <p className="font-medium text-humo">{item.quantity === 1 ? '1 unidad' : `${item.quantity} unidades`}</p>
-                {parada >= 0 && item.product_slug && <EnlaceOpinar item={item} />}
+                {etapas.length > 0 && item.product_slug && <EnlaceOpinar item={item} />}
               </div>
               <p className="angosta text-lg">{formatearPrecio(item.subtotal)}</p>
             </li>

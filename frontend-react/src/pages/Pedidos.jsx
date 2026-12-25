@@ -7,12 +7,12 @@ import Espera from '../components/terminal/Espera';
 import { useCargaDelPanel, usePanel } from '../hooks/usePanel';
 import useTituloPagina from '../hooks/useTituloPagina';
 import { normalizar } from '../lib/texto';
-import { ESTADOS, traerTodo } from '../lib/terminal';
+import { ESTADOS, estadoDe, traerTodo } from '../lib/terminal';
 
 const FILTROS = [
   ['despachar', 'Por despachar', ['paid', 'processing']],
   ['pending', 'Sin pagar', ['pending']],
-  ['shipped', 'En camino', ['shipped']],
+  ['shipped', 'Por entregar', ['shipped']],
   ['delivered', 'Entregados', ['delivered']],
   ['cancelled', 'Cancelados', ['cancelled']],
   ['todos', 'Todos', Object.keys(ESTADOS)],
@@ -56,7 +56,7 @@ export default function Pedidos() {
       cambiar((antes) => antes.map((p) => (p.id === data.id ? data : p)));
       // La tienda no devuelve dinero por su cuenta.
       const reembolso = data.status === 'cancelled' && pedido.status !== 'pending' ? '. Devuelve el pago desde Stripe' : '';
-      setAviso({ texto: `${data.shipping.name || data.order_number}: ${ESTADOS[data.status].tablero}${reembolso}`, pedido: data, antes: deshaciendo ? null : pedido.status });
+      setAviso({ texto: `${data.shipping.name || data.order_number}: ${estadoDe(data).tablero}${reembolso}`, pedido: data, antes: deshaciendo ? null : pedido.status });
     } catch (error) {
       setAviso({ texto: `No se pudo cambiar. ${error.message}` });
     } finally {
@@ -101,7 +101,7 @@ export default function Pedidos() {
           <h2 className="sr-only">{elegido}</h2>
           <ul aria-label="Pedidos" className="mx-auto grid max-w-[110rem] items-start gap-6 px-3 py-8 sm:px-6 lg:grid-cols-2 lg:px-12 lg:py-12">
             {visibles.map((pedido) => {
-              const { siguiente, accion } = ESTADOS[pedido.status];
+              const { siguiente, accion } = estadoDe(pedido);
               return (
                 <li key={pedido.id}>
                   <Pedido pedido={pedido} detalle={<Entrega pedido={pedido} />}>
@@ -110,7 +110,7 @@ export default function Pedidos() {
                       <label className="ml-auto flex items-center gap-3 font-medium text-humo max-sm:w-full">
                         Cambiar a
                         <select value={pedido.status} onChange={(evento) => mover(pedido, evento.target.value)} disabled={moviendo === pedido.id} aria-label={`Estado del pedido ${pedido.order_number}`} className="h-11 cursor-pointer rounded-chapa bg-cemento px-3 font-bold text-asfalto max-sm:flex-1">
-                          {Object.entries(ESTADOS).map(([clave, { nombre }]) => <option key={clave} value={clave}>{nombre}</option>)}
+                          {Object.keys(ESTADOS).map((clave) => <option key={clave} value={clave}>{estadoDe(pedido, clave).nombre}</option>)}
                         </select>
                       </label>
                     </div>

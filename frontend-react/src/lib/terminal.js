@@ -1,3 +1,5 @@
+import { seRetira } from './seguimiento.js';
+
 /** Todas las páginas de una lista del servidor, que entrega hasta 100 elementos por vez. */
 export async function traerTodo(api, ruta) {
   const pagina = (numero) => api.get(`${ruta}?per_page=100&page=${numero}`);
@@ -16,6 +18,15 @@ export const ESTADOS = {
   delivered: { nombre: 'Entregado', tablero: 'Entregado' },
   cancelled: { nombre: 'Cancelado', tablero: 'Cancelado' },
 };
+
+const POR_RETIRAR = {
+  processing: { ...ESTADOS.processing, accion: 'Dejar listo para retirar' },
+  shipped: { nombre: 'Listo para retirar', tablero: 'Por retirar', siguiente: 'delivered', accion: 'Marcar retirado' },
+  delivered: { nombre: 'Retirado', tablero: 'Retirado' },
+};
+
+/** El estado de un pedido, con otras palabras si se retira en la tienda. */
+export const estadoDe = (pedido, estado = pedido.status) => (seRetira(pedido) && POR_RETIRAR[estado]) || ESTADOS[estado];
 
 export const POCO_STOCK = 5;
 

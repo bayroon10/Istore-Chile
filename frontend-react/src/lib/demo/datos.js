@@ -1,6 +1,6 @@
 import catalogo from '../../data/catalogo.json' with { type: 'json' };
 import { ENVIOS } from '../envios.js';
-import { ESTADOS } from '../terminal.js';
+import { estadoDe } from '../terminal.js';
 
 // Con qué parte el panel de prueba. Los productos son los de la tienda; los clientes, los pedidos y las opiniones son
 // inventados, y se fechan hacia atrás desde el momento de la visita.
@@ -8,6 +8,9 @@ import { ESTADOS } from '../terminal.js';
 const HORA = 3_600_000;
 
 const STOCK = { 'nvidia-geforce-rtx-4090-nvidia1': 0, 'framework-laptop-16-amd-framework1': 1 };
+
+// Las etapas de un pedido y en qué parte del tiempo que lleva pasó por cada una: 1 es recién hecho y 0 es ahora.
+const ETAPAS = [['paid', 'paid_at', 1], ['processing', 'processing_at', 0.8], ['shipped', 'shipped_at', 0.6], ['delivered', 'delivered_at', 0.3]];
 
 // Estado, hace cuántas horas, cliente, calle, ciudad, región, envío y qué lleva. Del más nuevo al más antiguo.
 const PEDIDOS = [
@@ -56,17 +59,20 @@ export default function crearDatos() {
     });
     const subtotal = items.reduce((suma, item) => suma + item.subtotal, 0);
     const shipping_cost = ENVIOS.find((envio) => envio.metodo === metodo).costo;
+    const shipping = { name: nombre, phone: '+56 9 0000 0000', street: calle, city: ciudad, region, method: metodo };
+    const etapa = ETAPAS.findIndex(([estado]) => estado === status);
     return {
       id,
       order_number: `IST-${dia}-${String(porDia[dia]).padStart(4, '0')}`,
       status,
-      status_label: ESTADOS[status].nombre,
-      shipping: { name: nombre, phone: '+56 9 0000 0000', street: calle, city: ciudad, region, method: metodo },
+      status_label: estadoDe({ status, shipping }).nombre,
+      shipping,
       subtotal,
       shipping_cost,
       total: subtotal + shipping_cost,
       items,
       customer: { id, name: nombre },
+      ...Object.fromEntries(ETAPAS.map(([, campo, parte], i) => [campo, i <= etapa ? haceHoras(horas * parte) : null])),
       created_at,
     };
   }).reverse();

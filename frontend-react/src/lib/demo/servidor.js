@@ -1,4 +1,4 @@
-import { ESTADOS } from '../terminal.js';
+import { estadoDe } from '../terminal.js';
 import crearDatos from './datos.js';
 import crearExcel from './excel.js';
 
@@ -7,6 +7,7 @@ import crearExcel from './excel.js';
 
 const DEMORA = 180;
 const COBRADOS = ['paid', 'processing', 'shipped', 'delivered'];
+const FECHAS = ['paid_at', 'processing_at', 'shipped_at', 'delivered_at'];
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
 
 const { productos, pedidos, opiniones } = crearDatos();
@@ -65,7 +66,17 @@ function cambiarEstado(id, status) {
   } else if (status === 'cancelled') {
     lleva.forEach(([producto, cuantas]) => { producto.stock += cuantas; });
   }
-  return Object.assign(pedido, { status, status_label: ESTADOS[status].nombre });
+  Object.assign(pedido, { status, status_label: estadoDe(pedido, status).nombre });
+
+  // Si volvió atrás, las etapas que ya no tiene pierden su fecha. La del pago queda.
+  const etapa = COBRADOS.indexOf(status);
+  if (etapa >= 0) {
+    FECHAS.forEach((campo, i) => { if (i > etapa) pedido[campo] = null; });
+    const ahora = new Date().toISOString();
+    pedido.paid_at ??= ahora;
+    pedido[FECHAS[etapa]] ??= ahora;
+  }
+  return pedido;
 }
 
 /** Lo que trae el formulario de un producto. Al editar llegan solo los campos que cambiaron. */

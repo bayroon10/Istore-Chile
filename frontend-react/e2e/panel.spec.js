@@ -61,6 +61,29 @@ test('lo que cambias en una sección se nota en las otras, y al recargar vuelve 
   expect(alServidor).toEqual([])
 })
 
+test('cada etapa queda con su fecha, y al deshacer se borra', async ({ page }) => {
+  await abrirPanel(page, '/panel/pedidos')
+  const boleto = boletos(page).filter({ hasText: 'Camila M.' })
+  const etapa = (nombre) => boleto.getByRole('list').first().getByRole('listitem').filter({ hasText: nombre })
+  await expect(etapa('Pagado').locator('time')).toHaveCount(1)
+  await expect(etapa('Preparando').locator('time')).toHaveCount(0)
+
+  await boleto.getByRole('button', { name: 'Empezar a preparar' }).click()
+  await expect(etapa('Preparando').locator('time')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(boleto.getByRole('button', { name: 'Empezar a preparar' })).toBeVisible()
+  await expect(etapa('Preparando').locator('time')).toHaveCount(0)
+
+  // Uno que se retira en la tienda usa otras palabras.
+  await page.getByRole('button', { name: /^Entregados/ }).click()
+  const retirado = boletos(page).filter({ hasText: 'Isidora C.' })
+  await retirado.getByRole('combobox').selectOption({ label: 'Listo para retirar' })
+  await expect(page.getByRole('status').filter({ hasText: 'Isidora C.: Por retirar' })).toBeVisible()
+  await page.getByRole('button', { name: /^Por entregar/ }).click()
+  await retirado.getByRole('button', { name: 'Marcar retirado' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Isidora C.: Retirado' })).toBeVisible()
+})
+
 test('las cifras del panel de prueba cuadran con sus pedidos', async ({ page }) => {
   await abrirPanel(page)
   const resumen = page.getByRole('list', { name: 'Resumen' })

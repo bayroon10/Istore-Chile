@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePanel } from '../../hooks/usePanel';
 import { formatearPrecio } from '../../lib/formato';
-import { ESTADOS, haceCuanto } from '../../lib/terminal';
+import { estadoDe, haceCuanto } from '../../lib/terminal';
 
 // Orden de la lista: primero lo que falta preparar y, en cada estado, lo más antiguo.
 const TURNO = ['paid', 'processing', 'pending', 'shipped'];
@@ -63,7 +63,7 @@ export default function Salidas({ pedidos, nivel = 1 }) {
                   </Link>
                 </td>
                 <td className="max-sm:hidden">{pedido.shipping?.city}</td>
-                <td className="whitespace-nowrap">{ESTADOS[pedido.status].tablero}</td>
+                <td className="whitespace-nowrap">{estadoDe(pedido).tablero}</td>
                 <td className="whitespace-nowrap max-lg:hidden lg:text-right">{formatearPrecio(pedido.total)}</td>
               </tr>
             ))}

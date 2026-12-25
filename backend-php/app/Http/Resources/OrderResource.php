@@ -54,10 +54,11 @@ class OrderResource extends JsonResource
             'notes' => $this->notes,
 
             // Timestamps
-            'paid_at'      => $this->paid_at?->toISOString(),
-            'shipped_at'   => $this->shipped_at?->toISOString(),
-            'delivered_at' => $this->delivered_at?->toISOString(),
-            'created_at'   => $this->created_at->toISOString(),
+            'paid_at'       => $this->paid_at?->toISOString(),
+            'processing_at' => $this->processing_at?->toISOString(),
+            'shipped_at'    => $this->shipped_at?->toISOString(),
+            'delivered_at'  => $this->delivered_at?->toISOString(),
+            'created_at'    => $this->created_at->toISOString(),
         ];
     }
 }

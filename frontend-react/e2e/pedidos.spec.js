@@ -107,6 +107,29 @@ test('si no se puede cancelar, dice por qué y muestra cómo quedó el pedido', 
   await expect(page.getByRole('list', { name: 'Estado: Pagado' })).toBeVisible()
 })
 
+test('el seguimiento dice qué día pasó por cada etapa y a dónde va', async ({ page }) => {
+  await abrirCuenta(page, pedido('shipped', { status_label: 'Enviado', paid_at: '2027-01-01T15:05:00Z', processing_at: null, shipped_at: '2027-01-03T20:40:00Z', delivered_at: '2027-01-02T10:00:00Z' }))
+  await expect(page.getByText('Envío por Chilexpress a Calle 1, Santiago')).toBeVisible()
+
+  const etapas = page.getByRole('list', { name: 'Estado: Enviado' }).getByRole('listitem')
+  const enSantiago = (fecha) => new RegExp(new Date(fecha).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))
+  await expect(etapas.nth(0)).toHaveText(/^Pagado1 ene /)
+  await expect(etapas.nth(0)).toHaveText(enSantiago('2027-01-01T15:05:00Z'))
+  // Sin fecha, no se inventa una. Y la de una etapa a la que todavía no llega no se muestra.
+  await expect(etapas.nth(1)).toHaveText('Preparando')
+  await expect(etapas.nth(2)).toHaveText(/^En camino3 ene /)
+  await expect(etapas.nth(2)).toHaveAttribute('aria-current', 'step')
+  await expect(etapas.nth(3)).toHaveText('Entregado')
+})
+
+test('un pedido que se retira en la tienda no va en camino', async ({ page }) => {
+  const shipping = { ...pedido('paid').shipping, method: 'Retiro' }
+  await abrirCuenta(page, pedido('shipped', { status_label: 'Listo para retirar', shipping, shipped_at: '2027-01-03T20:40:00Z' }))
+  await expect(page.getByText('Retiro en la tienda')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Estado: Listo para retirar' }).getByRole('listitem').filter({ hasText: 'Listo para retirar' })).toHaveAttribute('aria-current', 'step')
+  await expect(page.getByRole('article')).not.toContainText('En camino')
+})
+
 test('un pedido cancelado se puede pedir otra vez con las mismas unidades', async ({ page }) => {
   await abrirCuenta(page, pedido('cancelled'))
   const agregado = page.waitForRequest((peticion) => peticion.url().endsWith('/api/cart/items'))

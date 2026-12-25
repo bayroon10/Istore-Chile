@@ -493,14 +493,7 @@ class OrderService
                 }
 
                 $order->status = $status;
-
-                match ($status) {
-                    'paid' => $order->paid_at = $order->paid_at ?? now(),
-                    'shipped' => $order->shipped_at = now(),
-                    'delivered' => $order->delivered_at = now(),
-                    default => null,
-                };
-
+                $order->dateStage();
                 $order->save();
             }
 

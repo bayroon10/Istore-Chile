@@ -15,6 +15,7 @@ import useTituloPagina from '../hooks/useTituloPagina';
 import api from '../lib/api';
 import { avisar } from '../lib/aviso';
 import { CONTRASENA_NUEVA } from '../lib/contrasena';
+import { adondeVa } from '../lib/seguimiento';
 import { traerTodo } from '../lib/terminal';
 
 const cargar = () => traerTodo(api, '/orders');
@@ -69,7 +70,7 @@ function Panel({ user }) {
             {historial.map((pedido, i) => (
               <li key={pedido.id} ref={i > 0 && String(pedido.id) === buscado ? llevarA : null} className={String(pedido.id) === buscado ? 'bg-micro p-2 sm:p-3' : ''}>
                 {String(pedido.id) === buscado && <p className="px-3 pb-2 pt-1 text-lg font-bold">{pedido.status === 'pending' ? 'Stripe todavía no confirma este pago.' : 'Este es el pedido que pagaste.'}</p>}
-                <Pedido pedido={pedido}>
+                <Pedido pedido={pedido} detalle={<p className="pt-4 font-medium leading-snug">{adondeVa(pedido)}</p>}>
                   <AccionesPedido pedido={pedido} alCambiar={(nuevo) => cambiar((antes) => antes.map((otro) => (otro.id === nuevo.id ? nuevo : otro)))} />
                 </Pedido>
               </li>

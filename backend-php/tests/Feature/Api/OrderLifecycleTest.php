@@ -188,6 +188,63 @@ class OrderLifecycleTest extends TestCase
         $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3, 'sales_count' => 7]);
     }
 
+    public function test_each_stage_keeps_its_date_and_loses_it_when_the_order_goes_back(): void
+    {
+        $this->mock(StripeService::class)->shouldNotReceive('cancelPaymentIntent');
+        [, $order] = $this->pendingOrder(quantity: 1, stock: 3);
+        $order->update(['status' => 'paid', 'paid_at' => '2026-12-20 10:00:00']);
+        $this->actingAsAdmin();
+
+        $move = function (string $status, string $when) use ($order) {
+            $this->travelTo($when);
+            $data = $this->putJson("/api/admin/orders/{$order->id}/status", ['status' => $status])->assertOk()->json('data');
+
+            return array_map(
+                fn (string $stage) => $data["{$stage}_at"] === null ? null : substr($data["{$stage}_at"], 8, 5),
+                ['paid', 'processing', 'shipped', 'delivered'],
+            );
+        };
+
+        $this->assertSame(['20T10', '21T09', null, null], $move('processing', '2026-12-21 09:00:00'));
+        $this->assertSame(['20T10', '21T09', '21T15', null], $move('shipped', '2026-12-21 15:00:00'));
+        // Se marcó por error: se deshace y sale de verdad al otro día.
+        $this->assertSame(['20T10', '21T09', null, null], $move('processing', '2026-12-21 16:00:00'));
+        $this->assertSame(['20T10', '21T09', '22T11', null], $move('shipped', '2026-12-22 11:00:00'));
+        // Cancelado y reactivado, vuelve a la etapa que se le ponga, con la fecha de pago de siempre.
+        $this->assertSame(['20T10', '21T09', '22T11', null], $move('cancelled', '2026-12-23 08:00:00'));
+        $this->assertSame(['20T10', null, null, null], $move('paid', '2026-12-23 09:00:00'));
+        // Si se salta una etapa, esa queda sin fecha.
+        $this->assertSame(['20T10', null, null, '24T12'], $move('delivered', '2026-12-24 12:00:00'));
+    }
+
+    public function test_an_order_that_the_team_marks_as_shipped_counts_as_paid_that_day(): void
+    {
+        $this->mock(StripeService::class, fn ($mock) => $mock->shouldReceive('cancelPaymentIntent')->once()->andReturnTrue());
+        [, $order] = $this->pendingOrder(quantity: 1, stock: 3);
+        $this->actingAsAdmin();
+        $this->travelTo('2026-12-22 11:00:00');
+
+        $this->putJson("/api/admin/orders/{$order->id}/status", ['status' => 'shipped'])
+            ->assertOk()
+            ->assertJsonPath('data.paid_at', '2026-12-22T11:00:00.000000Z')
+            ->assertJsonPath('data.processing_at', null)
+            ->assertJsonPath('data.shipped_at', '2026-12-22T11:00:00.000000Z');
+    }
+
+    public function test_an_order_to_pick_up_is_never_on_its_way(): void
+    {
+        [$user, $order] = $this->pendingOrder(quantity: 1, stock: 3);
+        Sanctum::actingAs($user);
+        $labels = fn (string $method) => array_map(function (string $status) use ($order, $method) {
+            $order->update(['status' => $status, 'shipping_method' => $method]);
+
+            return $this->getJson("/api/orders/{$order->id}")->assertOk()->json('data.status_label');
+        }, ['processing', 'shipped', 'delivered']);
+
+        $this->assertSame(['En preparación', 'Enviado', 'Entregado'], $labels('Starken'));
+        $this->assertSame(['En preparación', 'Listo para retirar', 'Retirado'], $labels('Retiro'));
+    }
+
     public function test_a_cancelled_order_is_not_reactivated_without_enough_stock(): void
     {
         [, $order, $product] = $this->pendingOrder(quantity: 2, stock: 1);

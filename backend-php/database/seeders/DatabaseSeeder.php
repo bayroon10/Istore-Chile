@@ -193,6 +193,7 @@ class DatabaseSeeder extends Seeder
                 'payment_method'  => 'stripe',
                 'stripe_payment_id' => 'pi_demo_delivered_001',
                 'paid_at'         => now()->subDays(20),
+                'processing_at'   => now()->subDays(19),
                 'shipped_at'      => now()->subDays(18),
                 'delivered_at'    => now()->subDays(15),
             ]
@@ -230,6 +231,7 @@ class DatabaseSeeder extends Seeder
                 'payment_method'    => 'stripe',
                 'stripe_payment_id' => 'pi_demo_processing_002',
                 'paid_at'           => now()->subDays(2),
+                'processing_at'     => now()->subDay(),
             ]
         );
 

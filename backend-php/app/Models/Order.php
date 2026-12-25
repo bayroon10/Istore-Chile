@@ -51,12 +51,14 @@ class Order extends Model
         'currency',
         'notes',
         'paid_at',
+        'processing_at',
         'shipped_at',
         'delivered_at',
     ];
 
     protected $casts = [
         'paid_at'           => 'datetime',
+        'processing_at'     => 'datetime',
         'shipped_at'        => 'datetime',
         'delivered_at'      => 'datetime',
         'draft_expires_at'  => 'datetime',
@@ -106,6 +108,31 @@ class Order extends Model
         return in_array($this->status, self::PAID_STATUSES, true);
     }
 
+    /** Anota cuándo llegó a la etapa en que está. Si volvió atrás, borra las fechas de las etapas que ya no tiene. */
+    public function dateStage(): void
+    {
+        if (! $this->isPaid()) {
+            return;
+        }
+
+        $this->paid_at ??= now();
+        $reached = array_search($this->status, self::PAID_STATUSES, true);
+
+        foreach (['processing_at', 'shipped_at', 'delivered_at'] as $i => $column) {
+            if ($i + 1 > $reached) {
+                $this->{$column} = null;
+            } elseif ($i + 1 === $reached) {
+                $this->{$column} ??= now();
+            }
+        }
+    }
+
+    /** Desde cuándo está en su etapa, o null si no está pagado o no quedó anotado. */
+    public function stageDate(): ?CarbonInterface
+    {
+        return $this->isPaid() ? $this->{"{$this->status}_at"} : null;
+    }
+
     public function isDraft(): bool
     {
         return $this->status === 'draft';
@@ -152,16 +179,18 @@ class Order extends Model
             : null;
     }
 
-    /** Etiqueta legible del estado para mostrar en el frontend */
+    /** Etiqueta legible del estado para mostrar en el frontend. Lo que se retira en la tienda no viaja. */
     public function getStatusLabelAttribute(): string
     {
+        $pickup = $this->shipping_method === 'Retiro';
+
         return match($this->status) {
             'draft'      => 'Propuesta sin confirmar',
             'pending'    => 'Pendiente',
             'paid'       => 'Pagado',
             'processing' => 'En preparación',
-            'shipped'    => 'Enviado',
-            'delivered'  => 'Entregado',
+            'shipped'    => $pickup ? 'Listo para retirar' : 'Enviado',
+            'delivered'  => $pickup ? 'Retirado' : 'Entregado',
             'cancelled'  => 'Cancelado',
             default      => $this->status,
         };
