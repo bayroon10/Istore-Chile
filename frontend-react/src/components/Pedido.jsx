@@ -56,7 +56,7 @@ export default function Pedido({ pedido, detalle, children }) {
               <span className="relative flex h-16 w-[3.2rem] shrink-0 items-center justify-center overflow-hidden bg-turquesa">
                 <ProductoImagen src={item.product_image} nombre={item.product_name} className="size-full object-contain" />
               </span>
-              <div className="min-w-0 flex-1 leading-snug">
+              <div className="min-w-0 flex-1 wrap-anywhere leading-snug">
                 <p className="font-bold">{item.product_name}</p>
                 <p className="font-medium text-humo">{unidades(item.quantity)}</p>
                 {etapas.length > 0 && item.product_slug && <EnlaceOpinar item={item} />}

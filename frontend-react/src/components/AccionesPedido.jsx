@@ -35,7 +35,7 @@ function EnviarDetalle({ pedido }) {
       <button onClick={enviar} className="boton boton-linea">
         {estado === 'enviando' ? 'Enviando…' : 'Enviar a mi correo'}<span className="sr-only"> el pedido {pedido.order_number}</span>
       </button>
-      <p role="status" className="order-last basis-full break-words font-medium leading-snug">
+      <p role="status" className="order-last basis-full wrap-anywhere font-medium leading-snug">
         {estado === 'enviado' && `Te lo mandamos a ${pedido.receipt_email}. Si no lo ves, revisa el correo no deseado.`}
       </p>
     </>

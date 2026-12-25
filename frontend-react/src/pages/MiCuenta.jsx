@@ -38,7 +38,7 @@ function Panel({ user }) {
   return (
     <>
       <Encabezado titulo={`Hola, ${user.name?.split(' ')[0] ?? ''}`}>
-        <p className="break-words">{user.email}</p>
+        <p className="wrap-anywhere">{user.email}</p>
         <div className="mt-3 flex flex-wrap gap-2.5">
           <button onClick={irALaContrasena} className="boton boton-linea">Cambiar contraseña</button>
           <button onClick={salir} className="boton boton-linea">Cerrar sesión</button>
@@ -71,7 +71,7 @@ function Panel({ user }) {
             {historial.map((pedido, i) => (
               <li key={pedido.id} ref={i > 0 && String(pedido.id) === buscado ? llevarA : null} className={String(pedido.id) === buscado ? 'bg-micro p-2 sm:p-3' : ''}>
                 {String(pedido.id) === buscado && <p className="px-3 pb-2 pt-1 text-lg font-bold">{DEL_ENLACE[pedido.status] ?? 'Este es el pedido que pagaste.'}</p>}
-                <Pedido pedido={pedido} detalle={<p className="pt-4 font-medium leading-snug">{adondeVa(pedido)}</p>}>
+                <Pedido pedido={pedido} detalle={<p className="wrap-anywhere pt-4 font-medium leading-snug">{adondeVa(pedido)}</p>}>
                   <AccionesPedido pedido={pedido} alCambiar={(nuevo) => cambiar((antes) => antes.map((otro) => (otro.id === nuevo.id ? nuevo : otro)))} />
                 </Pedido>
               </li>

@@ -24,7 +24,7 @@ const cargar = (api) => traerTodo(api, '/admin/orders');
 
 function Entrega({ pedido: { shipping, customer } }) {
   return (
-    <div className="grid gap-x-8 gap-y-1 border-b-2 border-dashed border-asfalto py-4 leading-snug sm:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-1 wrap-anywhere border-b-2 border-dashed border-asfalto py-4 leading-snug sm:grid-cols-2">
       <p><b className="block text-lg">{shipping.name || customer?.name || 'Sin nombre'}</b>{shipping.phone}</p>
       <p>{shipping.street}<br />{[shipping.city, shipping.region].filter(Boolean).join(', ')}<span className="block font-medium text-humo">{shipping.method}</span></p>
     </div>
@@ -140,7 +140,7 @@ export default function Pedidos() {
 
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-3">
         {aviso && (
-          <p className="tablero pointer-events-auto mx-0! flex items-center gap-5 px-5! py-3! text-base shadow-xl sm:text-lg">
+          <p className="tablero pointer-events-auto mx-0! flex items-center gap-5 wrap-anywhere px-5! py-3! text-base shadow-xl sm:text-lg">
             {aviso.texto}
             {aviso.antes && <button onClick={() => mover(aviso.pedido, aviso.antes, true)} className="cursor-pointer font-extrabold tracking-normal text-cal normal-case underline underline-offset-4">Deshacer</button>}
           </p>

@@ -36,7 +36,7 @@ function PedirEnlace({ inicial }) {
       <>
         <p className="tablero w-full! text-center text-lg text-balance">Próxima parada: tu correo</p>
         <h1 ref={enfocar} tabIndex={-1} className={`mt-7 ${TITULO}`}>Va en camino</h1>
-        <p className="mt-3 text-lg font-medium leading-snug">Si <strong className="break-words">{correo}</strong> tiene cuenta, el enlace llega en unos minutos y dura una hora. Si no lo ves, revisa el spam.</p>
+        <p className="mt-3 text-lg font-medium leading-snug">Si <strong className="wrap-anywhere">{correo}</strong> tiene cuenta, el enlace llega en unos minutos y dura una hora. Si no lo ves, revisa el spam.</p>
         <button onClick={() => setPaso('escribir')} className="boton boton-linea mt-6">No me llegó</button>
       </>
     );
@@ -83,7 +83,7 @@ function ElegirContrasena({ codigo, correo }) {
   return (
     <>
       <h1 className={TITULO}>Elige otra</h1>
-      <p className="mt-2 text-lg font-medium leading-snug">Será la contraseña de <strong className="break-words">{correo}</strong>.</p>
+      <p className="mt-2 text-lg font-medium leading-snug">Será la contraseña de <strong className="wrap-anywhere">{correo}</strong>.</p>
       <form onSubmit={guardar} className="mt-6 space-y-4">
         {/* No se ve: le dice al administrador de contraseñas de qué cuenta es. */}
         <input type="email" autoComplete="username" value={correo} readOnly hidden />

@@ -23,12 +23,12 @@ const pedido = (status, extra = {}) => ({
 })
 
 /** La cuenta con un solo pedido. `respuestas` dice qué contesta el servidor a cada acción y deja anotado lo que se le pidió. */
-async function abrirCuenta(page, inicial, respuestas = {}, { rechazos } = {}) {
+async function abrirCuenta(page, inicial, respuestas = {}, { rechazos, email = 'ana@example.com' } = {}) {
   await simularApi(page)
   await simularStripe(page, { rechazos })
   const pedidas = []
   let actual = inicial
-  await page.route('**/api/cliente/perfil', (route) => route.fulfill({ json: { user: { name: 'Ana Prueba', email: 'ana@example.com', role: 'customer' } } }))
+  await page.route('**/api/cliente/perfil', (route) => route.fulfill({ json: { user: { name: 'Ana Prueba', email, role: 'customer' } } }))
   await page.route(/\/api\/orders(\/7)?(\?.*)?$/, (route) => route.fulfill({ json: route.request().url().includes('/7') ? { data: actual } : { data: [actual], meta: { current_page: 1, last_page: 1 } } }))
   await page.route('**/api/orders/7/*', (route) => {
     const accion = new URL(route.request().url()).pathname.split('/').at(-1)
@@ -191,6 +191,15 @@ test('el detalle de un pedido pagado se manda al correo de la cuenta', async ({ 
   await expect(page.getByRole('status')).toHaveText('Te lo mandamos a ana@example.com. Si no lo ves, revisa el correo no deseado.')
   await expect(boton).toBeFocused()
   expect(pedidas).toEqual(['receipt', 'receipt'])
+})
+
+test('un correo largo no deja la cuenta más ancha que el celular', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  const email = 'maria.fernanda.gonzalez.valenzuela@universidad-de-ejemplo.example.com'
+  await abrirCuenta(page, pedido('paid', { receipt_email: email }), { receipt: () => ({ json: { message: 'Detalle enviado.' } }) }, { email })
+  await page.getByRole('button', { name: /^Enviar a mi correo/ }).click()
+  await expect(page.getByText(`Te lo mandamos a ${email}.`)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
 test('sin un correo al que mandarlo, no se ofrece', async ({ page }) => {
