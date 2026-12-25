@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -41,6 +42,26 @@ const SOLO_EN_LA_PORTADA = "<script>if (location.pathname !== '/' || location.ha
 // Lo dibujado es `inert`, así que ese toque le llega a #root. Si le llega a un botón, la tienda ya partió y lo atiende ella.
 const ANOTAR_TOQUE = '<script>document.getElementById("root").onclick = (e) => { if (e.target === e.currentTarget) window.toque = { x: e.pageX, y: e.pageY } }</script>'
 
+/**
+ * De dónde puede sacar cosas la página. Si alguien lograra meterle un script, el navegador no lo corre ni lo deja mandar
+ * nada a otro sitio. Los scripts escritos en el HTML pasan por su huella. Las fotos pueden venir de cualquier parte.
+ */
+function conReglas(html) {
+  const huellas = [...html.matchAll(/<script>(.*?)<\/script>/gs)].map(([, codigo]) => `'sha256-${createHash('sha256').update(codigo).digest('base64')}'`)
+  const reglas = [
+    "default-src 'self'",
+    `script-src 'self' ${huellas.join(' ')} https://js.stripe.com https://*.js.stripe.com`,
+    'frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com',
+    "connect-src 'self' https://api.stripe.com https://es.wikipedia.org",
+    "img-src 'self' data: blob: https:",
+    "style-src 'self' 'unsafe-inline'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ]
+  return html.replace('<meta charset="UTF-8" />', (inicio) => `${inicio}\n    <meta http-equiv="Content-Security-Policy" content="${reglas.join('; ')}" />`)
+}
+
 /** Compila `src/primera-pantalla.jsx` aparte, para poder dibujar aquí con los componentes de la tienda. */
 async function traerDibujante(raiz) {
   const outDir = join(raiz, 'node_modules/.primera-pantalla')
@@ -48,7 +69,7 @@ async function traerDibujante(raiz) {
   return import(pathToFileURL(join(outDir, 'primera-pantalla.js')))
 }
 
-const conPrimeraPantalla = (html, dibujo) => html.replace('<div id="root"></div>', () => `<div id="root">${dibujo}</div>${ANOTAR_TOQUE}`)
+const conPrimeraPantalla = (html, dibujo) => conReglas(html.replace('<div id="root"></div>', () => `<div id="root">${dibujo}</div>${ANOTAR_TOQUE}`))
 
 /** Los archivos que una página pide recién cuando la tienda ya partió. Se anuncian en su HTML para bajarlos a la vez. */
 function adelantar(archivos, pagina) {
