@@ -235,7 +235,7 @@ export default function CheckoutForm({ total, cerrarModal, onSuccess }) {
       </div>
 
       <p className="text-[10px] text-center text-gray-400 font-bold uppercase tracking-widest leading-relaxed">
-        🔒 Encriptación AES-256 de grado militar.<br />Certificado por Stripe & iStore .
+        🔒 Pago procesado por Stripe en modo de prueba.<br />No se cobra dinero real.
       </p>
     </form>
   );

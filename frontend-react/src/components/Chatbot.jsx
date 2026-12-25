@@ -3,7 +3,7 @@ import api from '../lib/api';
 
 export default function Chatbot() {
   const [abierto, setAbierto] = useState(false);
-  const [mensajes, setMensajes] = useState([{ texto: '¡Hola! Soy el asistente virtual de iStore . ¿Qué andas buscando hoy?', emisor: 'bot' }]);
+  const [mensajes, setMensajes] = useState([{ texto: '¡Hola! Soy el asistente virtual de iStore. ¿Qué andas buscando hoy?', emisor: 'bot' }]);
   const [input, setInput] = useState('');
   const [cargando, setCargando] = useState(false);
 
@@ -31,7 +31,7 @@ export default function Chatbot() {
       {abierto && (
         <div style={{ background: 'white', width: '350px', height: '450px', borderRadius: '20px', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', overflow: 'hidden', marginBottom: '15px', border: '1px solid #e5e5ea', animation: 'fadeIn 0.3s' }}>
           <div style={{ background: '#1d1d1f', color: 'white', padding: '15px', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between' }}>
-            <span> iStore Bot</span>
+            <span>iStore Bot</span>
             <button onClick={() => setAbierto(false)} style={{ background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', fontSize: '16px' }}>✖</button>
           </div>
 

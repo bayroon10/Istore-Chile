@@ -78,7 +78,7 @@ export default function Dashboard() {
 
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="text-4xl font-black tracking-tighter text-white">CENTRAL DE MANDO <span className="text-urban-blue"></span></h2>
+          <h2 className="text-4xl font-black tracking-tighter text-white">CENTRAL DE MANDO</h2>
           <p className="text-gray-400 text-sm font-bold uppercase tracking-widest mt-2">Métricas en tiempo real — iStore Chile Hub.</p>
         </div>
         <div

@@ -63,7 +63,7 @@ export default function ChatAssistant() {
                     <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-carbon-grey animate-pulse"></div>
                 </div>
                 <div>
-                    <h4 className="text-sm font-black text-white tracking-widest uppercase">Santi <span className="text-urban-blue"></span></h4>
+                    <h4 className="text-sm font-black text-white tracking-widest uppercase">Santi</h4>
                     <p className="text-[10px] text-gray-400 font-bold uppercase tracking-tight">Especialista iStore</p>
                 </div>
             </div>

@@ -1,3 +1,4 @@
+import { Store } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
@@ -51,7 +52,7 @@ export default function Login() {
         
         <div className="text-center mb-10">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-urban-blue/10 border border-urban-blue/30 mb-6 shadow-neon-blue">
-            <span className="text-3xl text-urban-blue font-black"></span>
+            <Store aria-hidden="true" className="w-8 h-8 text-urban-blue" />
           </div>
           <h1 className="text-white text-3xl font-black tracking-tight mb-2 uppercase"> iStore <span className="text-urban-blue">Admin</span></h1>
           <p className="text-gray-400 font-medium">Protocolo de acceso restringido</p>

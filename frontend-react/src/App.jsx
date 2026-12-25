@@ -62,7 +62,7 @@ function Navbar() {
         {/* Logo */}
         <div className="flex items-center gap-1.5">
           <span className="text-lg sm:text-xl font-black tracking-tighter text-white">
-            iStore<span className="text-urban-blue"></span>
+            iStore
           </span>
         </div>
 
