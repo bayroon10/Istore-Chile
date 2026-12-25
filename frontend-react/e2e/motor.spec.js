@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { consultarFecha } from '../src/lib/santi/calculos.js'
 import { responderAlInstante, responderConSetup, responderLocal } from '../src/lib/santi/local.js'
+import { armarSetup } from '../src/lib/setups.js'
 import catalogo from '../src/data/catalogo.json' with { type: 'json' }
 import fichas from '../src/data/fichas.json' with { type: 'json' }
 
@@ -122,6 +123,19 @@ test('un setup se ajusta conversando y se suelta al hablar de otra cosa', () => 
   expect(setup('setup gamer con 1 millón', 'tengo 200 mil para unos audífonos')).toBeFalsy()
   expect(setup('setup gamer con 1 millón', '¿me sirve para jugar?')).toBeFalsy()
   for (const pregunta of ['¿el setup de la foto es real?', '¿cómo subo una foto de mi setup?', 'un pack de limpieza']) expect(setup(pregunta), pregunta).toBeFalsy()
+})
+
+test('si se agota una pieza que no puede faltar, no arma un PC cojo', () => {
+  const agotar = (cuales) => catalogo.filter(({ slug }) => cuales.test(slug)).forEach((p) => { p.guardado ??= p.stock; p.stock = 0 })
+  try {
+    agotar(/geforce|radeon/)
+    expect(responderConSetup('ármame un PC gamer con 3 millones', [])).toBeFalsy()
+    expect(armarSetup('pc', 3_000_000).setup.productos).toHaveLength(6)
+    agotar(/seasonic/)
+    expect(armarSetup('pc', 3_000_000)).toEqual({ text: 'Ahora no queda stock para armarlo completo.' })
+  } finally {
+    catalogo.forEach((p) => { if ('guardado' in p) { p.stock = p.guardado; delete p.guardado } })
+  }
 })
 
 test('entiende a qué se refiere una pregunta que sigue a otra', async () => {

@@ -92,9 +92,10 @@ function armar(pedido, tope, sin = []) {
   const { nombre, siAlcanza, nota } = pedido;
   const piezas = pedido.piezas.filter((pieza) => !sin.includes(pieza));
   const minimo = Math.max(2, (pedido.minimo ?? 2) - (pedido.piezas.length - piezas.length));
-  if (piezas.length < minimo) return null;
   const conTodo = tope && siAlcanza && !sin.includes(siAlcanza) ? [...piezas, siAlcanza] : piezas;
   const opciones = conTodo.map((pieza) => opcionesDe(pieza, pedido)).filter(({ todos }) => todos.length > 0);
+  // Sin stock de una pieza que no puede faltar, o quitando casi todas, no hay setup.
+  if (opciones.length < minimo) return null;
   const probar = (cuantas, cuales, limite) => mejorCombinacion(opciones.slice(0, cuantas).map((opcion) => opcion[cuales]), limite);
 
   for (let cuantas = opciones.length; cuantas >= minimo; cuantas -= 1) {
@@ -117,7 +118,7 @@ function armar(pedido, tope, sin = []) {
 }
 
 /** Setup para un uso ('gamer', 'pc'…) y un presupuesto. Trae `setup` solo si el dinero alcanza; si no, `minimo`. */
-export const armarSetup = (id, tope) => armar(USOS.find((uso) => uso.id === id), tope);
+export const armarSetup = (id, tope) => armar(USOS.find((uso) => uso.id === id), tope) ?? { text: 'Ahora no queda stock para armarlo completo.' };
 
 /**
  * Respuesta con un setup armado, o null si la frase no habla de uno. `anteriores` permite seguir con «¿y con 2 millones?»,
