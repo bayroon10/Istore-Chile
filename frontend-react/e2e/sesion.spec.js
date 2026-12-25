@@ -48,7 +48,7 @@ test('mientras busca tu cuenta no muestra el formulario para entrar', async ({ p
   await expect(page.getByRole('heading', { level: 1, name: 'Hola, Ana' })).toBeVisible()
 })
 
-test('para pagar sin cuenta se entra una vez y se vuelve al pago', async ({ page }) => {
+test('quien prefiere pagar con su cuenta entra una vez y vuelve al pago', async ({ page }) => {
   await simularApi(page, conProducto)
   // Lo que dejaba guardado la versión anterior de la tienda.
   await page.addInitScript(() => localStorage.setItem('token_istore', '1|clave-vieja'))
@@ -62,8 +62,11 @@ test('para pagar sin cuenta se entra una vez y se vuelve al pago', async ({ page
   const codigo = await page.evaluate(() => localStorage.getItem('istore_session_id'))
   await bolsa(page).getByRole('button', { name: 'Pagar ahora' }).click()
 
+  await page.getByRole('link', { name: 'Ya tengo cuenta' }).click()
   await expect(page).toHaveURL('/mi-cuenta?volver=pago')
-  await expect(page.getByText('Para pagar necesitas una cuenta. Tu bolsa te espera.')).toBeVisible()
+  await expect(page.getByText('Entra y seguimos con tu compra.')).toBeVisible()
+  await page.getByRole('link', { name: 'Prefiero pagar sin cuenta' }).click()
+  await page.getByRole('link', { name: 'Ya tengo cuenta' }).click()
   await page.getByRole('button', { name: 'Registrar' }).click()
   await page.getByLabel('Nombre').fill('Ana Prueba')
   await page.getByLabel('Correo').fill('ana@example.com')

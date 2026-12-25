@@ -6,10 +6,12 @@ import Campo from '../components/Campo';
 import Cargando from '../components/Cargando';
 import Encabezado from '../components/Encabezado';
 import Footer from '../components/Footer';
+import GuardarCuenta from '../components/GuardarCuenta';
 import Paradero from '../components/Paradero';
 import Pedido from '../components/Pedido';
 import { useAuth } from '../hooks/useAuth';
 import useCarga from '../hooks/useCarga';
+import { useCart } from '../hooks/useCart';
 import useSalir from '../hooks/useSalir';
 import useTituloPagina from '../hooks/useTituloPagina';
 import api from '../lib/api';
@@ -28,19 +30,20 @@ function Panel({ user }) {
   const salir = useSalir();
   // El que se acaba de pagar o el que se abre desde el correo.
   const buscado = parametros.get('order_id');
-  const contrasena = useRef(null);
+  const formulario = useRef(null);
+  const visita = user.is_guest;
 
-  const irALaContrasena = () => {
-    contrasena.current.closest('section').scrollIntoView();
-    contrasena.current.focus({ preventScroll: true });
+  const irAlFormulario = () => {
+    formulario.current.closest('section').scrollIntoView();
+    formulario.current.focus({ preventScroll: true });
   };
 
   return (
     <>
-      <Encabezado titulo={`Hola, ${user.name?.split(' ')[0] ?? ''}`}>
-        <p className="wrap-anywhere">{user.email}</p>
+      <Encabezado titulo={visita ? 'Tu compra' : `Hola, ${user.name?.split(' ')[0] ?? ''}`}>
+        <p className="wrap-anywhere">{visita ? 'Compraste sin crear una cuenta: esto se ve solo en este navegador, hasta un día después de tu última visita.' : user.email}</p>
         <div className="mt-3 flex flex-wrap gap-2.5">
-          <button onClick={irALaContrasena} className="boton boton-linea">Cambiar contraseña</button>
+          <button onClick={irAlFormulario} className="boton boton-linea">{visita ? 'Guardar mi cuenta' : 'Cambiar contraseña'}</button>
           <button onClick={salir} className="boton boton-linea">Cerrar sesión</button>
         </div>
       </Encabezado>
@@ -79,7 +82,7 @@ function Panel({ user }) {
           </ul>
         )}
       </section>
-      <CambiarContrasena correo={user.email} campo={contrasena} />
+      {visita ? <GuardarCuenta campo={formulario} /> : <CambiarContrasena correo={user.email} campo={formulario} />}
       <Footer />
     </>
   );
@@ -87,6 +90,7 @@ function Panel({ user }) {
 
 function Ingreso({ porPagar }) {
   const { login, register } = useAuth();
+  const { totalItems } = useCart();
   const [modo, setModo] = useState('login');
   const [enviando, setEnviando] = useState(false);
   const [formulario, setFormulario] = useState({ name: '', email: '', password: '' });
@@ -109,7 +113,12 @@ function Ingreso({ porPagar }) {
     <>
       <Paradero>
         <h1 className="letrero text-6xl sm:text-7xl">Tu cuenta</h1>
-        {porPagar && <p className="mt-3 rounded-chapa bg-micro px-4 py-3 font-bold leading-snug">Para pagar necesitas una cuenta. Tu bolsa te espera.</p>}
+        {porPagar && (
+          <div className="mt-3 rounded-chapa bg-micro px-4 pb-1.5 pt-3 leading-snug">
+            <p className="font-bold">Entra y seguimos con tu compra.</p>
+            {totalItems > 0 && <Link to="/tienda?checkout=true" className="enlace">Prefiero pagar sin cuenta</Link>}
+          </div>
+        )}
         <p className="mt-2 text-lg font-medium">{modo === 'login' ? 'Entra para ver tus pedidos.' : 'Crea tu cuenta en un minuto. Es una tienda de prueba: puedes usar datos inventados.'}</p>
 
         <div className="mt-6 grid grid-cols-2 gap-1 rounded-[9px] bg-cemento p-1">
@@ -142,7 +151,7 @@ export default function MiCuenta() {
   useTituloPagina('Mi cuenta');
   const { user, loading } = useAuth();
   const [parametros] = useSearchParams();
-  // Quien iba a pagar y no tenía cuenta vuelve al pago apenas entra.
+  // Quien iba a pagar y prefirió entrar vuelve al pago apenas entra.
   const porPagar = parametros.get('volver') === 'pago';
 
   if (loading) return <div className="min-h-[70vh]"><Cargando>Buscando tu cuenta...</Cargando></div>;

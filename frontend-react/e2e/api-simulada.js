@@ -116,7 +116,9 @@ export async function simularApi(page, { productos = {}, opiniones = {}, santi, 
   return registro
 }
 
-export const ANA = { id: 7, name: 'Ana Prueba', email: 'ana@example.com', role: 'customer' }
+export const ANA = { id: 7, name: 'Ana Prueba', email: 'ana@example.com', role: 'customer', is_guest: false }
+/** La cuenta que abre el servidor cuando alguien compra sin registrarse. */
+export const VISITA = { id: 8, name: 'Visita', email: '5b1c@visita.invalid', role: 'customer', is_guest: true }
 
 /** Hace que la tienda encuentre abierta la cuenta de esa persona. Va después de `simularApi`. */
 export const entrar = (page, persona = ANA) => page.route('**/api/cliente/perfil', (route) => route.fulfill({ json: { user: persona } }))

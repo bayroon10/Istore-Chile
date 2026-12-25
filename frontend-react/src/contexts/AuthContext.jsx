@@ -57,6 +57,17 @@ export function AuthProvider({ children }) {
     cambiarCuenta(data.user);
   }, [entrar, cambiarCuenta]);
 
+  // Para comprar sin registrarse: el servidor abre una cuenta sin datos, que después se puede guardar.
+  const enterAsGuest = useCallback(async () => {
+    const data = await entrar('/cliente/visita', {});
+    cambiarCuenta(data.user);
+  }, [entrar, cambiarCuenta]);
+
+  const keepAccount = useCallback(async (datos) => {
+    const data = await api.put('/cliente/visita', datos);
+    setUser(data.user);
+  }, []);
+
   const adminLogin = useCallback(async (email, password) => {
     const data = await entrar('/login', { email, password });
     const perfil = await api.get('/cliente/perfil').catch(() => null);
@@ -83,6 +94,8 @@ export function AuthProvider({ children }) {
     login,
     adminLogin,
     register,
+    enterAsGuest,
+    keepAccount,
     logout,
   };
 

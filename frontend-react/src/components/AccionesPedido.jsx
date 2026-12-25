@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import api from '../lib/api';
 import { avisar } from '../lib/aviso';
@@ -47,7 +46,6 @@ function EnviarDetalle({ pedido }) {
  * empiece a preparar y pedir lo mismo si ya terminó.
  */
 export default function AccionesPedido({ pedido, alCambiar }) {
-  const { user } = useAuth();
   const { addItem, abrirCarrito } = useCart();
   const [ocupado, setOcupado] = useState(false);
   const [porPagar, setPorPagar] = useState(null);
@@ -73,7 +71,7 @@ export default function AccionesPedido({ pedido, alCambiar }) {
     const respuesta = await pedir('payment', 'No se pudo abrir el pago');
     if (!respuesta) return;
     const { client_secret: clientSecret, data } = respuesta;
-    if (clientSecret) setPorPagar({ id: data.id, numero: data.order_number, total: Number(data.total), clientSecret, nombre: data.shipping.name, email: user.email });
+    if (clientSecret) setPorPagar({ id: data.id, numero: data.order_number, total: Number(data.total), clientSecret, nombre: data.shipping.name });
     else if (data.status === 'pending') avisar({ title: 'Pago en camino', text: 'Stripe todavía lo está confirmando. Vuelve a mirar en un minuto.', icon: 'info' });
     else avisar({ title: 'Ya está pagado', text: 'Stripe confirmó el pago de este pedido.', icon: 'success' });
   };

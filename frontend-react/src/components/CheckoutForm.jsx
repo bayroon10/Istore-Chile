@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { Link } from 'react-router-dom';
 import Campo from './Campo';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
+import useCopiar from '../hooks/useCopiar';
 import api from '../lib/api';
 import { avisar } from '../lib/aviso';
 import { ENVIOS } from '../lib/envios';
@@ -21,22 +23,28 @@ const CAMPOS = [
   { name: 'ciudad', texto: 'Ciudad', type: 'text', autoComplete: 'address-level2' },
 ];
 
+/** Para probar la compra sin escribir nada. example.com está reservado para ejemplos. */
+const INVENTADOS = { nombre: 'Ana Prueba', email: 'ana@example.com', telefono: '912345678', direccion: 'Calle Inventada 123', ciudad: 'Santiago' };
+const TARJETA_DE_PRUEBA = '4242 4242 4242 4242';
+
 /**
- * Los datos de despacho y la tarjeta. Con `pendiente` ({ id, numero, total, clientSecret, nombre, email }) paga
- * un pedido que ya existe, así que solo pide la tarjeta.
+ * Los datos de despacho y la tarjeta. Con `pendiente` ({ id, numero, total, clientSecret, nombre }) paga un pedido
+ * que ya existe, así que solo pide la tarjeta.
  */
 export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess }) {
   const stripe = useStripe();
   const elements = useElements();
-  const { user } = useAuth();
+  const { user, enterAsGuest } = useAuth();
   const { abrirCarrito } = useCart();
+  const [copiado, copiar] = useCopiar();
   const [cargando, setCargando] = useState(false);
   const [fallo, setFallo] = useState(false);
 
-  // Datos del cliente
+  // Datos del cliente. Quien compró sin registrarse tiene una cuenta, pero sin nada suyo.
+  const cuenta = user?.is_guest ? null : user;
   const [datos, setDatos] = useState({
-    nombre: pendiente?.nombre ?? user?.name ?? '',
-    email: pendiente?.email ?? user?.email ?? '',
+    nombre: pendiente?.nombre ?? cuenta?.name ?? '',
+    email: cuenta?.email ?? '',
     direccion: '',
     ciudad: '',
     telefono: '',
@@ -60,6 +68,12 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
     if (errors[e.target.name]) {
       setErrors(prev => ({ ...prev, [e.target.name]: false }));
     }
+  };
+
+  // Solo completa lo que falta.
+  const rellenar = () => {
+    setDatos((antes) => ({ ...antes, ...Object.fromEntries(Object.entries(INVENTADOS).filter(([campo]) => !antes[campo].trim())) }));
+    setErrors({});
   };
 
   const avisarFallo = (opciones) => {
@@ -86,6 +100,7 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
       // 1. Crear el pedido, salvo que un intento anterior ya lo haya creado
       let actual = pedido;
       if (!actual) {
+        if (!user) await enterAsGuest();
         const { client_secret, data } = await api.post('/orders/checkout', {
           shipping_name: datos.nombre,
           shipping_street: datos.direccion,
@@ -104,7 +119,7 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
           card: elements.getElement(CardElement),
           billing_details: {
             name: datos.nombre,
-            email: datos.email,
+            email: datos.email || undefined,
           },
         },
       });
@@ -150,7 +165,11 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <fieldset hidden={Boolean(pendiente)} disabled={Boolean(pedido)} className="grid gap-4 sm:grid-cols-2">
-        <legend className="letrero mb-3 text-3xl">Dónde te lo dejamos</legend>
+        <legend className="letrero text-3xl">Dónde te lo dejamos</legend>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 sm:col-span-2">
+          <button type="button" onClick={rellenar} className="enlace">Rellenar con datos inventados</button>
+          {!user && <Link to="/mi-cuenta?volver=pago" className="enlace">Ya tengo cuenta</Link>}
+        </div>
         {CAMPOS.map(({ name, texto, className, ...campo }) => (
           <Campo key={name} id={`pago-${name}`} name={name} texto={texto} required value={datos[name]} onChange={handleChange} error={errors[name]} className={className} {...campo} />
         ))}
@@ -176,7 +195,10 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
             },
           }} />
         </div>
-        <p className="mt-1.5 text-sm font-medium text-humo">Para probar: 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC.</p>
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-6">
+          <p className="text-sm font-medium text-humo">Para probar: {TARJETA_DE_PRUEBA}, cualquier fecha futura y cualquier CVC.</p>
+          <button type="button" onClick={() => copiar(TARJETA_DE_PRUEBA)} className="enlace text-sm">{copiado ? 'Número copiado' : 'Copiar el número'}</button>
+        </div>
       </div>
 
       <dl className="border-t-2 border-dashed border-asfalto pt-4 text-lg font-medium">

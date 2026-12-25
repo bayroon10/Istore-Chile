@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import fichas from '../../data/fichas.json' with { type: 'json' };
 import muros from '../../data/muros.json' with { type: 'json' };
+import useCopiar from '../../hooks/useCopiar';
 import useEnLinea from '../../hooks/useEnLinea';
 import useTituloPagina from '../../hooks/useTituloPagina';
 import { productosParecidos } from '../../lib/catalogo';
@@ -40,7 +41,7 @@ function Stock({ cantidad, porConfirmar }) {
 
 /** Abre el menú de compartir del dispositivo. Si no tiene, copia el enlace. */
 function BotonCompartir({ nombre }) {
-  const [copiado, setCopiado] = useState(false);
+  const [copiado, copiar] = useCopiar();
 
   const compartir = async () => {
     const enlace = { title: nombre, url: window.location.origin + window.location.pathname };
@@ -49,9 +50,7 @@ function BotonCompartir({ nombre }) {
     } catch (error) {
       if (error.name === 'AbortError') return; // Cerró el menú sin elegir nada.
     }
-    await navigator.clipboard.writeText(enlace.url);
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2000);
+    await copiar(enlace.url);
   };
 
   return (

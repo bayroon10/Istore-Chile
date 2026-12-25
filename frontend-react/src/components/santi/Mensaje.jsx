@@ -1,6 +1,7 @@
 import { memo, useState } from 'react';
 import { ArrowRight, Check, Copy, Pencil, RotateCw, Square, Volume2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import useCopiar from '../../hooks/useCopiar';
 import { productosDeCopia } from '../../lib/catalogo';
 import { preguntarDeNuevo } from '../../lib/santi/charla';
 import SetupArmado from '../SetupArmado';
@@ -63,16 +64,10 @@ function Pregunta({ mensaje, ocupado, viendo }) {
 }
 
 function Respuesta({ mensaje, pregunta, lectura, viendo, alAbrirProducto, alAgregar, puedeRepetir }) {
-  const [copiada, setCopiada] = useState(false);
+  const [copiada, copiar] = useCopiar();
   const { texto, pasos, productos, tabla, setup, enlace, fuente, borrador, local, detenida } = mensaje;
   const stock = Object.fromEntries((pasos ?? []).flatMap((paso) => paso.productos ?? []).map((p) => [p.slug, p.stock]));
   const leyendo = lectura.leyendo === mensaje.id;
-
-  const copiar = async () => {
-    await navigator.clipboard.writeText(texto.replace(/\*\*/g, ''));
-    setCopiada(true);
-    setTimeout(() => setCopiada(false), 1500);
-  };
 
   return (
     <div className="space-y-3.5">
@@ -87,7 +82,7 @@ function Respuesta({ mensaje, pregunta, lectura, viendo, alAbrirProducto, alAgre
       <div className="flex flex-wrap items-center gap-x-1 text-sm font-medium text-humo">
         {texto && (
           <span className="-ml-2.5 flex">
-            <button onClick={copiar} aria-label="Copiar respuesta" title="Copiar" className={ACCION}>{copiada ? <Check {...ICONO} /> : <Copy {...ICONO} />}</button>
+            <button onClick={() => copiar(texto.replace(/\*\*/g, ''))} aria-label="Copiar respuesta" title="Copiar" className={ACCION}>{copiada ? <Check {...ICONO} /> : <Copy {...ICONO} />}</button>
             {lectura.disponible && (
               <button onClick={() => lectura.alternar(mensaje)} aria-label={leyendo ? 'Dejar de leer' : 'Leer en voz alta'} title={leyendo ? 'Dejar de leer' : 'Leer en voz alta'} className={ACCION}>
                 {leyendo ? <Square {...ICONO} fill="currentColor" /> : <Volume2 {...ICONO} />}

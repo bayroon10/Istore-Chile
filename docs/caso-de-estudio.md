@@ -55,6 +55,14 @@ Al crear un pedido, la base de datos bloquea esos productos (`lockForUpdate`) ha
 
 Se bloquean siempre en el mismo orden, por número. Si no, dos pedidos con los mismos productos se podrían quedar esperando el uno al otro.
 
+### Quien compra sin cuenta igual tiene una
+
+Para comprar no hay que registrarse. Al confirmar, el servidor abre una cuenta sin nombre ni correo, le pasa la bolsa y la deja abierta en ese navegador. Después la persona le puede poner sus datos y conservarla.
+
+**Por qué no dejar pedidos sin dueño:** habría que revisar en cada parte si el pedido es de alguien o no, y ahí es donde se escapan los permisos. Así hay una sola regla para todos: cada uno ve lo de su cuenta.
+
+**Lo malo:** si alguien compra así y borra sus cookies, no puede volver a ver su pedido. La página lo avisa antes de salir.
+
 ### Cada compra lleva una clave única
 
 El navegador inventa una clave (`Idempotency-Key`) por cada compra. Si se corta internet o alguien aprieta dos veces, llega la misma clave y el servidor devuelve el mismo pedido en vez de crear otro.
@@ -111,9 +119,9 @@ Es la misma base que usa la tienda publicada. Con SQLite son más rápidas, pero
 
 ## Cómo sé que Santi responde bien
 
-Con `npm run santi` se le hacen 261 preguntas y se revisa cada respuesta. Mide dos cosas: si acierta y si inventa. En la segunda no se perdona ninguna: un precio falso o una promesa que la tienda no cumple hace fallar todo.
+Con `npm run santi` se le hacen 267 preguntas y se revisa cada respuesta. Mide dos cosas: si acierta y si inventa. En la segunda no se perdona ninguna: un precio falso o una promesa que la tienda no cumple hace fallar todo.
 
-Esas 261 las acierta todas, pero no dice mucho, porque con ellas lo fui arreglando. Por eso hay un examen aparte, con 66 preguntas que escribí al final y que nunca usé para corregirlo. Ahí responde bien 52 y no inventa en ninguna. Las 14 malas están a la vista en la página del proyecto.
+Esas 267 las acierta todas, pero no dice mucho, porque con ellas lo fui arreglando. Por eso hay un examen aparte, con 66 preguntas que escribí al final y que nunca usé para corregirlo. Ahí respondió bien 52 y no inventó en ninguna. Ahora son 53: la de comprar sin cuenta la ganó cuando la tienda empezó a permitirlo. Las 13 malas están a la vista en la página del proyecto.
 
 Todo esto es sin la IA, o sea, con lo que Santi sabe por su cuenta.
 

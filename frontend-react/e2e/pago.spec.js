@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { entrar, producto, simularApi, simularStripe } from './api-simulada.js'
+import { entrar, producto, simularApi, simularStripe, VISITA } from './api-simulada.js'
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -42,6 +42,41 @@ test('el pago crea el pedido, lo cobra con envío incluido y lleva a la cuenta',
   await expect(page).toHaveURL('/mi-cuenta?order_id=7')
   expect(pedidos).toHaveLength(1)
   expect(pedidos[0].cuerpo).toMatchObject({ shipping_name: 'Ana Prueba', shipping_method: 'Chilexpress' })
+})
+
+test('se paga sin crear una cuenta y sin escribir nada', async ({ page }) => {
+  await simularApi(page)
+  await simularStripe(page)
+  const pedidas = []
+  await page.route('**/api/cliente/visita', (route) => {
+    pedidas.push(`visita con la bolsa ${route.request().headers()['x-session-id']}`)
+    return route.fulfill({ status: 201, json: { user: VISITA } })
+  })
+  await page.route('**/api/orders/checkout', (route) => {
+    pedidas.push(`pedido de ${route.request().postDataJSON().shipping_name}`)
+    // El primero falla: al reintentar no se abre otra cuenta.
+    if (pedidas.length === 2) return route.fulfill({ status: 500, json: {} })
+    return route.fulfill({ status: 201, json: { client_secret: 'pi_1_secret_2', data: { id: 7, order_number: 'IST-7', total: 13990 } } })
+  })
+  await page.goto('/producto/producto-1')
+  await page.getByRole('button', { name: 'Añadir a la bolsa' }).first().click()
+  const bolsa = page.getByRole('dialog', { name: 'Bolsa de compras' })
+  await expect(bolsa.getByText('Producto 1')).toBeVisible()
+  const codigo = await page.evaluate(() => localStorage.getItem('istore_session_id'))
+  await bolsa.getByRole('button', { name: 'Pagar ahora' }).click()
+
+  await page.getByLabel('Nombre completo').fill('Camila Prueba')
+  await page.getByRole('button', { name: 'Rellenar con datos inventados' }).click()
+  await expect(page.getByLabel('Dirección')).toHaveValue('Calle Inventada 123')
+  expect(pedidas).toEqual([])
+  await page.getByRole('button', { name: /^Confirmar/ }).click()
+  await expect(page.getByRole('dialog', { name: 'No se pudo hacer el pedido' })).toBeVisible()
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await page.getByRole('button', { name: /^Confirmar/ }).click()
+
+  await expect(page.getByText('¡Pago Exitoso!')).toBeVisible()
+  expect(pedidas).toEqual([`visita con la bolsa ${codigo}`, 'pedido de Camila Prueba', 'pedido de Camila Prueba'])
+  expect(await page.evaluate(() => window.cobros)).toEqual([{ secreto: 'pi_1_secret_2', correo: 'ana@example.com' }])
 })
 
 test('si rechazan la tarjeta, se reintenta el cobro sin crear otro pedido', async ({ page }) => {

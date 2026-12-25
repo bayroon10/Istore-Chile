@@ -1,5 +1,9 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCart } from '../../hooks/useCart';
 import api from '../../lib/api';
+import { avisar } from '../../lib/aviso';
+import { filtrarCopia } from '../../lib/catalogo';
 import { abrirSanti } from '../../lib/santi';
 import { pausarIA } from '../../lib/santi/charla';
 
@@ -13,9 +17,22 @@ function Prueba({ titulo, children, boton, alProbar, ocupado = false }) {
   );
 }
 
-/** Tres cosas que se pueden comprobar sin leer el código. */
+/** Cosas que se pueden comprobar sin leer el código. */
 export default function Pruebalo() {
+  const navegar = useNavigate();
+  const { totalItems, addItem } = useCart();
+  const [comprando, setComprando] = useState(false);
   const [medida, setMedida] = useState({ estado: 'listo' });
+
+  // Con la bolsa vacía le pone el producto más barato, y abre el pago.
+  const comprar = async () => {
+    setComprando(true);
+    const [barato] = filtrarCopia({ orden: 'price_asc' });
+    const { success, error } = totalItems > 0 ? { success: true } : await addItem(barato);
+    setComprando(false);
+    if (success) navegar('/tienda?checkout=true');
+    else avisar({ title: 'No se pudo empezar la compra', text: error, icon: 'error' });
+  };
 
   const medir = async () => {
     setMedida({ estado: 'midiendo' });
@@ -39,6 +56,9 @@ export default function Pruebalo() {
       <div className="mx-auto max-w-[100rem] px-4 py-20 sm:px-6 lg:px-12 lg:py-28">
         <h2 id="pruebalo" className="letrero text-[clamp(4rem,13vw,12rem)]">Pruébalo tú</h2>
         <ul className="mt-10 lg:mt-14">
+          <Prueba titulo="Haz una compra" boton={comprando ? 'Un momento…' : 'Ir a pagar algo'} alProbar={comprar} ocupado={comprando}>
+            <p>No necesitas cuenta. Un botón llena tus datos con otros inventados, la tarjeta es de prueba y no se cobra nada. Después la puedes cancelar.</p>
+          </Prueba>
           <Prueba titulo="Pide un setup" boton="Setup para streaming con 800 mil" alProbar={() => abrirSanti('Ármame un setup para streaming con 800 mil')}>
             <p>Dile para qué lo usarás y cuánto quieres gastar. Después cambia solo el presupuesto.</p>
           </Prueba>

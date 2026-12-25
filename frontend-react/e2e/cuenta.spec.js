@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { producto, simularApi } from './api-simulada'
+import { ANA, entrar, producto, simularApi, VISITA } from './api-simulada'
 
 /** Abre el formulario de registro, con el servidor rechazando la cuenta. */
 async function registrarse(page, respuesta) {
@@ -30,6 +30,57 @@ test('al crear una cuenta se avisa qué contraseña sirve antes de enviarla', as
     expect(await clave.evaluate((campo) => campo.validity.valid), debil).toBe(false)
   }
   expect(enviados).toEqual([])
+})
+
+/** Abre «Mi cuenta» de alguien que compró sin registrarse. */
+async function comoVisita(page) {
+  await simularApi(page)
+  await entrar(page, VISITA)
+  await page.route('**/api/orders**', (route) => route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1 } } }))
+  await page.goto('/mi-cuenta')
+  await expect(page.getByRole('heading', { level: 1, name: 'Tu compra' })).toBeVisible()
+  await expect(page.getByText('visita.invalid')).toHaveCount(0)
+}
+
+test('quien compró sin cuenta la guarda con sus datos', async ({ page }) => {
+  await comoVisita(page)
+  const enviados = []
+  await page.route('**/api/cliente/visita', (route) => {
+    enviados.push([route.request().method(), route.request().postDataJSON()])
+    return route.fulfill({ json: { user: ANA } })
+  })
+  await page.getByRole('button', { name: 'Guardar mi cuenta' }).click()
+  await expect(page.getByLabel('Nombre')).toBeFocused()
+  await page.keyboard.type('Ana Prueba')
+  await page.getByLabel('Correo').fill('ana@example.com')
+  await page.getByLabel('Contraseña').fill('prueba-123')
+  await page.getByRole('button', { name: 'Guardar con estos datos' }).click()
+
+  await expect(page.getByRole('dialog', { name: 'Cuenta guardada' })).toBeVisible()
+  expect(enviados).toEqual([['PUT', { name: 'Ana Prueba', email: 'ana@example.com', password: 'prueba-123' }]])
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Hola, Ana' })).toBeVisible()
+  await expect(page.getByLabel('Contraseña actual')).toBeVisible()
+})
+
+test('a quien compró sin cuenta se le avisa antes de salir', async ({ page }) => {
+  await comoVisita(page)
+  let salidas = 0
+  await page.route('**/api/logout', (route) => {
+    salidas += 1
+    return route.fulfill({ json: { message: 'Sesión cerrada con éxito' } })
+  })
+  const salir = page.getByRole('button', { name: 'Cerrar sesión' })
+  await salir.click()
+  await expect(page.getByRole('dialog', { name: '¿Salir sin guardar tu cuenta?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Volver', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(salidas).toBe(0)
+
+  await salir.click()
+  await page.getByRole('button', { name: 'Salir igual' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tu cuenta' })).toBeVisible()
+  expect(salidas).toBe(1)
 })
 
 test('lo que rechaza el servidor se explica en español', async ({ page }) => {

@@ -19,6 +19,7 @@ const RECORRIDOS = [
     nombre: 'Pagas un pedido',
     color: 'bg-micro text-asfalto rotate-1',
     pasos: [
+      ['Tu cuenta', 'No hace falta crear una. Al confirmar, el servidor abre una sin tus datos y le pasa la bolsa, así los permisos son los mismos para todos. Después la puedes guardar con tu correo.', 'ClienteAuthController.php'],
       ['Laravel', 'Usa los precios de la base de datos, no los del navegador. Reserva el stock en una transacción y, si aprietas dos veces, crea un solo pedido. Si pasa una hora sin pago, lo anula y devuelve el stock.', 'OrderService.php'],
       ['Tu bolsa', 'Si algo se agotó o cambió mientras llenabas los datos, vuelves a la bolsa y ahí dice qué pasó y cuántas quedan.', 'CartDrawer.jsx'],
       ['Stripe', 'Procesa la tarjeta en modo de prueba. La tienda nunca ve el número.', 'CheckoutPago.jsx'],

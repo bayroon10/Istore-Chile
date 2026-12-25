@@ -4,7 +4,7 @@ import useTituloPagina from '../hooks/useTituloPagina';
 
 // Describe lo que hace el código. Si cambian los datos, cookies o servicios, hay que actualizarla.
 const DATOS = [
-  ['Tu cuenta', 'Si te registras, guardamos tu nombre, tu correo y un hash de tu contraseña, que no permite leer la original. Si pides recuperarla, guardamos también un hash del código que va en el enlace. El enlace deja de servir al usarlo o después de una hora.'],
+  ['Tu cuenta', 'Puedes comprar sin registrarte: al confirmar el pedido abrimos una cuenta sin tu nombre ni tu correo, que solo se ve en ese navegador mientras dure la sesión. Si te registras o la guardas, anotamos tu nombre, tu correo y un hash de tu contraseña, que no permite leer la original. Si pides recuperarla, guardamos también un hash del código que va en el enlace. El enlace deja de servir al usarlo o después de una hora.'],
   ['Tu bolsa', 'Guardamos los productos y las cantidades. Sin cuenta, la bolsa se asocia a un código al azar creado en tu navegador; al iniciar sesión, pasa a tu cuenta.'],
   ['Tus pedidos', 'Al hacer un pedido, guardamos el nombre, teléfono, dirección, ciudad y región de envío, junto con los productos, los montos y el número de pago de Stripe.'],
   ['Tus opiniones', 'Si opinas de un producto que compraste, guardamos tu nota, lo que escribiste, la fecha y el pedido que la respalda. Cuando la tienda la aprueba, cualquiera puede leerla con tu primer nombre. La puedes cambiar o borrar en la página del producto.'],
@@ -13,7 +13,7 @@ const DATOS = [
 ];
 
 const NAVEGADOR = [
-  ['Cookies de sesión', 'Una reconoce tu cuenta y la otra (XSRF-TOKEN) evita que otro sitio envíe formularios en tu nombre. Se crean al registrarte, al entrar o al recuperar tu contraseña, no al mirar la tienda, y duran un día desde tu última visita.'],
+  ['Cookies de sesión', 'Una reconoce tu cuenta y la otra (XSRF-TOKEN) evita que otro sitio envíe formularios en tu nombre. Se crean al registrarte, al entrar, al recuperar tu contraseña o al confirmar un pedido sin cuenta, no al mirar la tienda, y duran un día desde tu última visita.'],
   ['Conversaciones con Santi', 'Se guardan las últimas 30 en el almacenamiento local (istore_santi), con una versión reducida de las fotos que enviaste. Las puedes borrar de a una, o todas juntas, en la página de Santi.'],
   ['La tienda misma', 'Tu navegador deja guardado el código de la tienda y las fotos que ya viste (istore-codigo e istore-fotos), para poder abrirla sin internet. Ahí no hay nada tuyo: tu cuenta, tu bolsa y tus pedidos se piden siempre al servidor.'],
   ['Almacenamiento local', 'También guarda el código al azar de tu bolsa (istore_session_id), tus favoritos (istore_favoritos) y los productos que comparas (istore_comparar).'],
@@ -56,7 +56,7 @@ export default function Privacidad() {
   return (
     <>
       <article>
-        <Encabezado titulo="Política de Privacidad">Última actualización: 24 de diciembre de 2026</Encabezado>
+        <Encabezado titulo="Política de Privacidad">Última actualización: 25 de diciembre de 2026</Encabezado>
 
         <div className="solera">
           <div className="mx-auto grid max-w-[110rem] gap-x-16 gap-y-3 px-4 py-10 sm:px-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:px-12">

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
-import { entrar, simularApi } from './api-simulada.js'
+import { entrar, simularApi, simularStripe } from './api-simulada.js'
 
 const examen = JSON.parse(await readFile('src/data/examen-santi.json', 'utf8'))
 const pideAStripe = (registro) => registro.externas.some((url) => new URL(url).hostname === 'js.stripe.com')
@@ -107,6 +107,24 @@ test('la página del proyecto explica los recorridos, mide el servidor y abre a 
 
   await page.getByRole('button', { name: 'Setup para streaming con 800 mil' }).click()
   await expect(page.getByRole('region', { name: 'Chat con Santi' }).getByText(/setup para streaming con 4 productos/)).toBeVisible()
+})
+
+test('desde la página del proyecto se llega a pagar con un toque', async ({ page }) => {
+  const { agregados } = await simularApi(page)
+  await simularStripe(page)
+  await page.goto('/proyecto')
+  await page.getByRole('button', { name: 'Ir a pagar algo' }).click()
+
+  await expect(page).toHaveURL('/tienda?checkout=true')
+  await expect(page.getByRole('dialog', { name: 'Checkout Seguro' }).getByRole('button', { name: 'Rellenar con datos inventados' })).toBeVisible()
+  expect(agregados).toHaveLength(1)
+
+  // Con algo en la bolsa no le agrega nada más.
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  await page.getByRole('link', { name: 'Cómo está hecho' }).click()
+  await page.getByRole('button', { name: 'Ir a pagar algo' }).click()
+  await expect(page.getByRole('dialog', { name: 'Checkout Seguro' })).toBeVisible()
+  expect(agregados).toHaveLength(1)
 })
 
 test('la página del proyecto muestra la prueba de Santi corregida y deja intentar engañarlo', async ({ page }) => {

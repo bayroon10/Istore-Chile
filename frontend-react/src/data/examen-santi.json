@@ -46,7 +46,7 @@
   },
   "Sobre la tienda": {
     "de dónde son ustedes?": false,
-    "puedo comprar sin cuenta?": false,
+    "puedo comprar sin cuenta?": true,
     "cómo sigo mi pedido": true,
     "hacen factura electrónica": true,
     "cuánto vale mandarlo a temuco": false,

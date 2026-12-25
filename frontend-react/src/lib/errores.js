@@ -4,7 +4,7 @@ export const SIN_COOKIES = 'No se pudo iniciar una sesión segura. Revisa que tu
 
 // El servidor responde en inglés cuando rechaza algo. Estos son los avisos que puede llegar a leer quien usa la tienda.
 const AVISOS = [
-  [/already been taken/i, () => 'Ese correo ya tiene una cuenta. Prueba con «Ingresar».'],
+  [/already been taken/i, () => 'Ese correo ya tiene una cuenta. Entra con ella o usa otro.'],
   [/at least (\d+) characters/i, ([, minimo]) => `La contraseña necesita al menos ${minimo} caracteres.`],
   [/at least one number/i, () => 'La contraseña necesita al menos un número.'],
   [/valid email/i, () => 'Revisa el correo: no está bien escrito.'],

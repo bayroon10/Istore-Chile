@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment } from 'react';
+import useCopiar from '../../hooks/useCopiar';
 
 // Muestra el formato que usa Santi: negritas, listas, tablas y código. Arma elementos de React y
 // nunca HTML, así que nada de lo que llegue escrito se puede ejecutar. Los enlaces quedan como texto.
@@ -16,17 +17,12 @@ function enLinea(texto) {
 }
 
 function Codigo({ lenguaje, texto }) {
-  const [copiado, setCopiado] = useState(false);
-  const copiar = async () => {
-    await navigator.clipboard.writeText(texto);
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 1500);
-  };
+  const [copiado, copiar] = useCopiar();
   return (
     <div className="sobre-oscuro overflow-hidden rounded-chapa bg-asfalto text-cal">
       <div className="flex items-center justify-between py-1 pl-4 pr-1.5 text-sm font-semibold text-[#cfc9bb]">
         <span>{lenguaje || 'código'}</span>
-        <button onClick={copiar} className="min-h-9 cursor-pointer rounded-[4px] px-3 font-bold hover:bg-cal/15 hover:text-cal">{copiado ? 'Copiado' : 'Copiar'}</button>
+        <button onClick={() => copiar(texto)} className="min-h-9 cursor-pointer rounded-[4px] px-3 font-bold hover:bg-cal/15 hover:text-cal">{copiado ? 'Copiado' : 'Copiar'}</button>
       </div>
       <pre className="overflow-x-auto px-4 pb-4 pt-1 text-sm leading-relaxed"><code>{texto}</code></pre>
     </div>

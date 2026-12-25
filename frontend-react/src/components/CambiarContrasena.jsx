@@ -4,6 +4,7 @@ import api from '../lib/api';
 import { avisar } from '../lib/aviso';
 import { CONTRASENA_NUEVA } from '../lib/contrasena';
 import Campo from './Campo';
+import ParteDeCuenta from './ParteDeCuenta';
 
 const VACIO = { actual: '', password: '' };
 
@@ -28,11 +29,7 @@ export default function CambiarContrasena({ correo, campo }) {
   };
 
   return (
-    <section aria-labelledby="titulo-contrasena" className="mx-auto grid max-w-4xl scroll-mt-6 gap-x-12 gap-y-6 px-3 pb-16 sm:px-6 md:grid-cols-2 lg:pb-24">
-      <div>
-        <h2 id="titulo-contrasena" className="letrero text-5xl sm:text-6xl">Tu contraseña</h2>
-        <p className="mt-3 text-xl font-medium leading-snug">Al cambiarla se cierra la sesión en tus otros equipos.</p>
-      </div>
+    <ParteDeCuenta id="titulo-contrasena" titulo="Tu contraseña" texto="Al cambiarla se cierra la sesión en tus otros equipos.">
       <form onSubmit={guardar} className="space-y-4">
         {/* No se ve: le dice al administrador de contraseñas de qué cuenta es. */}
         <input type="email" autoComplete="username" value={correo} readOnly hidden />
@@ -43,6 +40,6 @@ export default function CambiarContrasena({ correo, campo }) {
           <Link to="/recuperar" state={{ correo }} className="enlace">No recuerdo la actual</Link>
         </div>
       </form>
-    </section>
+    </ParteDeCuenta>
   );
 }
