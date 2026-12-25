@@ -23,9 +23,10 @@ const stockDe = (page, nombre) => page.getByRole('textbox', { name: `Unidades de
 test('cualquiera recorre el panel de prueba sin cuenta, y nada sale de la página', async ({ page }) => {
   const alServidor = await abrirPanel(page)
 
-  await expect(page.getByText('Los pedidos, los clientes y las opiniones son inventados.')).toBeVisible()
+  await expect(page.getByText('Los pedidos, los clientes, las opiniones y las preguntas son inventados.')).toBeVisible()
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(7)
   await expect(page.getByRole('region', { name: 'La semana' }).getByRole('listitem')).toHaveCount(7)
+  await expect(page.getByRole('list', { name: 'Lo que buscaron y no hay' }).getByRole('listitem').first()).toHaveText('Celulares19 veces')
 
   await irA(page, 'Inventario')
   await expect(productos(page)).toHaveCount(48)

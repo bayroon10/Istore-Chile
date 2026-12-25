@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import ProductoImagen from '../components/ProductoImagen';
 import AjusteStock from '../components/terminal/AjusteStock';
 import Espera from '../components/terminal/Espera';
+import Preguntas from '../components/terminal/Preguntas';
 import Salidas from '../components/terminal/Salidas';
 import Semana from '../components/terminal/Semana';
 import { useCargaDelPanel, usePanel } from '../hooks/usePanel';
@@ -14,15 +15,17 @@ import { POCO_STOCK, traerTodo } from '../lib/terminal';
 const quedaPoco = ({ stock }) => stock <= POCO_STOCK;
 
 const cargar = async (api) => {
-  const [{ kpis }, semana, pedidos, productos] = await Promise.all([
+  const [{ kpis }, semana, pedidos, productos, temas] = await Promise.all([
     api.get('/estadisticas'),
     api.get('/admin/stats/sales-trend'),
     api.get('/admin/orders?per_page=100'),
     traerTodo(api, '/products'),
+    // Un servidor más antiguo que la página todavía no lo tiene: el resto del panel sirve igual.
+    api.get('/admin/stats/santi').then(({ data }) => data).catch(() => null),
   ]);
   // La lista se fija al entrar, para que un producto no desaparezca mientras le cambias el stock.
   const porReponer = productos.filter(quedaPoco).sort((a, b) => a.stock - b.stock).map(({ id }) => id);
-  return { kpis, semana, pedidos: pedidos.data, productos, porReponer };
+  return { kpis, semana, pedidos: pedidos.data, productos, porReponer, temas };
 };
 
 /** Separa el número y la unidad: «$768,4» y «millones» cuando la cifra es muy larga. */
@@ -51,7 +54,7 @@ export default function Dashboard() {
   })), [cambiar]);
 
   if (!datos) return <Espera fallo={fallo} que="el terminal" alReintentar={reintentar} />;
-  const { kpis, semana, pedidos, productos, porReponer } = datos;
+  const { kpis, semana, pedidos, productos, porReponer, temas } = datos;
   const porDespachar = pedidos.filter(({ status }) => status === 'paid' || status === 'processing').length;
   const pocos = productos.filter(quedaPoco).length;
   const unidades = productos.reduce((suma, { stock }) => suma + stock, 0);
@@ -91,6 +94,8 @@ export default function Dashboard() {
           )}
         </section>
       </div>
+
+      {temas && <Preguntas temas={temas} />}
     </>
   );
 }

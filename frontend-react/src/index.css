@@ -1209,6 +1209,18 @@ li:nth-child(3n) > .nota { rotate: -1.1deg; background: #ffe37a; }
   .pista > span { animation: salir 1.1s var(--ease-frenada) backwards; animation-delay: calc(var(--orden) * 80ms); }
 }
 
+/* Temas que le preguntan a Santi: lo rayado es lo que buscó y no había. */
+.barra-doble { height: 1.35rem; background: rgb(0 0 0 / 0.25); }
+
+.barra-doble > span {
+  display: block;
+  width: calc(100% * var(--largo));
+  height: 100%;
+  background:
+    repeating-linear-gradient(-45deg, var(--color-asfalto) 0 5px, var(--color-cal) 5px 10px) 100% 0 / calc(100% * var(--falta)) 100% no-repeat,
+    var(--color-micro);
+}
+
 /* Menos movimiento */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

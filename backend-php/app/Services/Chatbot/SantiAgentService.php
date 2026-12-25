@@ -184,6 +184,8 @@ TEXT;
         $rounds = 0;
         $calls = 0;
         $draft = null;
+        $searched = false;
+        $found = false;
         $said = '';
 
         while (true) {
@@ -208,7 +210,7 @@ TEXT;
 
                 return $reply === null
                     ? $this->safeRetry($context->draftRequestId)
-                    : new AgentResult($reply, AgentResult::RESULT_TYPE_OK, $draft, $context->draftRequestId);
+                    : new AgentResult($reply, AgentResult::RESULT_TYPE_OK, $draft, $context->draftRequestId, $searched && ! $found);
             }
 
             if ($rounds >= $maxRounds || ($emit === null && $calls + count($response['calls']) > $maxCalls)) {
@@ -236,6 +238,8 @@ TEXT;
                 }
 
                 $calls++;
+                $searched = $searched || in_array($call['name'], ['search_products', 'check_stock'], true);
+                $found = $found || $this->productsIn($functionResponse) !== [];
                 $callId = isset($call['id']) ? ['id' => $call['id']] : [];
                 $args = $this->withoutSensitiveIds($call['args']);
                 $modelCallParts[] = [

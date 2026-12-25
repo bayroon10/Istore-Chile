@@ -10,7 +10,7 @@ const COBRADOS = ['paid', 'processing', 'shipped', 'delivered'];
 const FECHAS = ['paid_at', 'processing_at', 'shipped_at', 'delivered_at'];
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
 
-const { productos, pedidos, opiniones } = crearDatos();
+const { productos, pedidos, opiniones, temas } = crearDatos();
 const categorias = [...new Map(productos.map(({ category }) => [category.id, category])).values()];
 
 const falla = (status, mensaje, data) => Object.assign(new Error(mensaje), { status, data });
@@ -109,6 +109,7 @@ function revisarOpinion(id, { is_approved, updated_at }) {
 const RUTAS = {
   'GET /estadisticas': () => ({ kpis: { total_revenue: sumar(cobrados()), total_orders: cobrados().length } }),
   'GET /admin/stats/sales-trend': semana,
+  'GET /admin/stats/santi': () => ({ data: temas }),
   'GET /categories': () => ({ data: categorias }),
 
   'GET /products': ({ parametros }) => paginar(productos, parametros),

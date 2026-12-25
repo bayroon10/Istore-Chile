@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Chatbot\Temas;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 
-/** Las cifras de ventas del panel. Las del stock las saca la tienda de la lista de productos. */
+/** Las cifras del panel: ventas y qué le preguntan a Santi. Las del stock las saca la tienda de la lista de productos. */
 class DashboardController extends Controller
 {
     private const DAYS = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
@@ -49,5 +50,11 @@ class DashboardController extends Controller
                 'ingresos' => $sales->get($day->toDateString(), 0),
             ];
         }, range(0, 6)));
+    }
+
+    /** GET /api/admin/stats/santi: de qué le hablaron a Santi en los últimos 30 días, sin lo que escribió nadie. */
+    public function santiTopics(): JsonResponse
+    {
+        return response()->json(['data' => Temas::delMes()]);
     }
 }

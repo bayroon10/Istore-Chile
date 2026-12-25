@@ -13,7 +13,7 @@ export default function PanelDePrueba() {
         salida={<Link to="/" className={`${ENLACE} hover:bg-asfalto-3`}>Salir</Link>}
         aviso={(
           <p className="bg-fluor px-4 py-2.5 font-medium leading-snug max-sm:text-sm sm:px-6 lg:px-12">
-            <b>Panel de prueba.</b> Los pedidos, los clientes y las opiniones son inventados. Cambia lo que quieras: nada llega a la tienda y al recargar todo vuelve a su lugar.
+            <b>Panel de prueba.</b> Los pedidos, los clientes, las opiniones y las preguntas son inventados. Cambia lo que quieras: nada llega a la tienda y al recargar todo vuelve a su lugar.
           </p>
         )}
       />

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\Chatbot\AgentResult;
 use App\Services\Chatbot\SantiAgentService;
+use App\Services\Chatbot\Temas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -54,6 +55,8 @@ class ChatbotController extends Controller
             ], 500);
         }
 
+        $this->contarTema($validated, $result);
+
         return response()->json($result->toArray());
     }
 
@@ -90,12 +93,23 @@ class ChatbotController extends Controller
                 $send,
             );
             $send('fin', $result->toArray());
+            $this->contarTema($validated, $result);
         }, 200, [
             'Content-Type' => 'text/event-stream; charset=UTF-8',
             'Cache-Control' => 'no-cache, no-transform',
             // Sin esto, nginx guarda la respuesta y la entrega toda junta al final.
             'X-Accel-Buffering' => 'no',
         ]);
+    }
+
+    /**
+     * Suma la pregunta a su tema. Es para el panel: si falla, la persona igual recibe su respuesta.
+     *
+     * @param array<string, mixed> $validated
+     */
+    private function contarTema(array $validated, AgentResult $result): void
+    {
+        rescue(fn () => Temas::contar($validated['message'], array_values($validated['history'] ?? []), $result));
     }
 
     /**

@@ -9,7 +9,7 @@ const DATOS = [
   ['Tus pedidos', 'Al hacer un pedido, guardamos el nombre, teléfono, dirección, ciudad y región de envío, junto con los productos, los montos y el número de pago de Stripe.'],
   ['Tus opiniones', 'Si opinas de un producto que compraste, guardamos tu nota, lo que escribiste, la fecha y el pedido que la respalda. Cuando la tienda la aprueba, cualquiera puede leerla con tu primer nombre. La puedes cambiar o borrar en la página del producto.'],
   ['Tu sesión', 'El registro de sesión del servidor puede incluir tu dirección IP y el navegador que usas.'],
-  ['El chat', 'La base de datos de la tienda no guarda tus conversaciones con Santi ni las fotos que le muestras. Quedan en tu navegador.'],
+  ['El chat', 'La base de datos de la tienda no guarda tus conversaciones con Santi ni las fotos que le muestras. Quedan en tu navegador. Solo contamos cuántas veces al día se pregunta por cada tema de una lista fija, como «audífonos» o «envíos», sin lo que escribiste ni quién eres.'],
 ];
 
 const NAVEGADOR = [

@@ -15,12 +15,14 @@ final readonly class AgentResult
 
     /**
      * @param array<string, mixed>|null $draft
+     * @param bool $foundNothing Buscó productos y no encontró ninguno. Es para la cuenta del panel: no se le manda a la persona.
      */
     public function __construct(
         public string $reply,
         public string $resultType,
         public ?array $draft = null,
         public ?string $draftRequestId = null,
+        public bool $foundNothing = false,
     ) {
         if (! in_array($this->resultType, [self::RESULT_TYPE_OK, self::RESULT_TYPE_SAFE_RETRY], true)) {
             throw new InvalidArgumentException('Unsupported agent result type.');

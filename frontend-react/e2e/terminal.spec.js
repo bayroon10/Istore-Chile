@@ -20,7 +20,7 @@ const pedido = (id, status, nombre, horas) => ({
 const SEMANA = ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'].map((dia, i) => ({ dia, fecha: `0${i + 1}/01`, ingresos: i === 2 ? 500000 : i === 4 ? 250000 : 0 }))
 
 /** La administración con datos simulados. `envios` guarda lo que el panel manda al servidor. */
-async function abrirTerminal(page, ruta = '/admin', { fallarStock = false } = {}) {
+async function abrirTerminal(page, ruta = '/admin', { fallarStock = false, temas } = {}) {
   await simularApi(page)
   const envios = []
   const pedidos = [pedido(4, 'shipped', 'Diego Ficticio', 2), pedido(3, 'paid', 'Camila Prueba', 5), pedido(2, 'paid', 'Benjamín Test', 50), pedido(1, 'cancelled', 'Sofía Muestra', 90)]
@@ -38,6 +38,7 @@ async function abrirTerminal(page, ruta = '/admin', { fallarStock = false } = {}
     if (camino === '/cliente/perfil') return route.fulfill({ json: { user: { name: 'Admin', role: 'admin' } } })
     if (camino === '/estadisticas') return route.fulfill({ json: { kpis: { total_revenue: 415960, total_orders: 3 } } })
     if (camino === '/admin/stats/sales-trend') return route.fulfill({ json: SEMANA })
+    if (camino === '/admin/stats/santi') return temas ? route.fulfill({ json: { data: temas } }) : route.fulfill({ status: 404, json: { message: 'The route api/admin/stats/santi could not be found.' } })
     if (camino === '/admin/reviews') return route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1, total: 0 } } })
     if (camino === '/admin/orders') return route.fulfill({ json: { data: pedidos, meta: { current_page: 1, last_page: 1 } } })
     if (/^\/admin\/orders\/\d+\/status$/.test(camino)) {
@@ -83,8 +84,23 @@ test('el terminal muestra los pedidos en espera y cifras que vienen del servidor
   await expect(semana.getByRole('listitem').filter({ hasText: 'Mié' })).toContainText('$500.000')
   await expect(semana.getByText('Sin ventas')).toHaveCount(5)
 
+  // Este servidor todavía no cuenta las preguntas: esa parte no aparece y el resto sigue igual.
+  await expect(page.getByRole('region', { name: 'Le preguntan a Santi' })).toHaveCount(0)
+
   // El botón de Santi taparía los controles de las tablas.
   await expect(page.getByRole('button', { name: 'Preguntarle a Santi' })).toHaveCount(0)
+})
+
+test('el terminal cuenta qué le preguntan a Santi y qué buscan que no hay', async ({ page }) => {
+  await abrirTerminal(page, '/admin', { temas: [
+    { topic: 'Audífonos', answered: 7, not_found: 1, failed: 2 },
+    { topic: 'Celulares', answered: 0, not_found: 5, failed: 0 },
+  ] })
+
+  const seccion = page.getByRole('region', { name: 'Le preguntan a Santi' })
+  await expect(seccion).toContainText('15 preguntas en 30 días. En 2 la IA no contestó')
+  await expect(seccion.getByRole('list', { name: 'Temas' }).getByRole('listitem')).toHaveText(['Audífonos10', 'Celulares5'])
+  await expect(seccion.getByRole('list', { name: 'Lo que buscaron y no hay' }).getByRole('listitem')).toHaveText(['Celulares5 veces', 'Audífonos1 vez'])
 })
 
 test('desde el tablero se llega al pedido, con sus productos', async ({ page }) => {

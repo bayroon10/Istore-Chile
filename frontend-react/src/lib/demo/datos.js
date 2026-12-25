@@ -40,6 +40,19 @@ const OPINIONES = [
   ['Martín F.', 'samsung-990-pro-2tb-nvme-samsung2', 5, 300, true, 'Le puse uno a mi computador y otro al de mi hermana. Ahora los dos parten antes de que uno se siente.'],
 ];
 
+// De qué le hablaron a Santi: cuántas veces respondió, cuántas buscó y no había, y cuántas la IA no contestó.
+const TEMAS = [
+  ['Audífonos', 38, 2, 1],
+  ['Notebooks', 31, 0, 1],
+  ['Celulares', 1, 19, 0],
+  ['Monitores', 16, 1, 0],
+  ['Pedidos', 14, 0, 0],
+  ['Teclados', 11, 0, 1],
+  ['Envíos y retiro', 10, 0, 0],
+  ['Impresoras', 0, 6, 0],
+  ['Sillas', 0, 4, 0],
+];
+
 /** Un juego nuevo de datos, con las mismas formas que entrega el servidor. */
 export default function crearDatos() {
   const haceHoras = (horas) => new Date(Date.now() - horas * HORA).toISOString();
@@ -89,5 +102,7 @@ export default function crearDatos() {
     order_number: pedidos.find(({ customer }) => customer.name === autor).order_number,
   }));
 
-  return { productos, pedidos, opiniones };
+  const temas = TEMAS.map(([topic, answered, not_found, failed]) => ({ topic, answered, not_found, failed }));
+
+  return { productos, pedidos, opiniones, temas };
 }
