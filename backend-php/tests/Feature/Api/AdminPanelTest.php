@@ -9,6 +9,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -116,11 +118,15 @@ class AdminPanelTest extends TestCase
     public function test_the_inventory_is_downloaded_in_excel(): void
     {
         $product = Product::factory()->create(['name' => 'Micrófono Ñandú', 'price' => 45990, 'stock' => 0]);
+        Product::factory()->create(['name' => '=HYPERLINK("https://otro-sitio.example")']);
 
         $file = $this->get('/api/reports/products')->assertOk()->assertDownload('Inventario_iStore.xlsx')->baseResponse->getFile();
 
+        // El que lo abre no sabe nada de las reglas con que se escribió.
+        Cell::setValueBinder(new DefaultValueBinder);
         $rows = IOFactory::load($file->getPathname())->getActiveSheet()->toArray(formatData: false);
         $this->assertSame([$product->id, 'Micrófono Ñandú', $product->category->name, 45990, 0], $rows[1]);
+        $this->assertSame('=HYPERLINK("https://otro-sitio.example")', $rows[2][1], 'un nombre no puede salir como fórmula');
     }
 
     public function test_sales_count_on_the_day_they_happen_in_chile(): void

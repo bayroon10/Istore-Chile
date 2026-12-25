@@ -45,6 +45,15 @@ class AccessTest extends TestCase
         $this->assertEqualsCanonicalizing(self::PUBLIC_ROUTES, $this->names($open));
     }
 
+    public function test_every_route_without_an_account_has_a_limit(): void
+    {
+        $unlimited = $this->apiRoutes()
+            ->reject(fn (RegisteredRoute $route) => in_array('auth:sanctum', $route->gatherMiddleware(), true))
+            ->reject(fn (RegisteredRoute $route) => str_contains(implode(' ', $route->gatherMiddleware()), 'throttle:'));
+
+        $this->assertSame([], $this->names($unlimited));
+    }
+
     public function test_every_other_route_asks_to_sign_in(): void
     {
         $private = $this->apiRoutes()->filter(fn (RegisteredRoute $route) => in_array('auth:sanctum', $route->gatherMiddleware(), true));

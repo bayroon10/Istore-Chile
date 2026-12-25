@@ -26,7 +26,7 @@ Route::patterns(array_fill_keys(['id', 'productId', 'imageId', 'category'], '[0-
 
 // Rutas públicas, sin sesión
 Route::get('/products', [ProductController::class, 'index'])->middleware(['throttle:60,1,productos', ReleaseUnpaidOrders::class]);
-Route::get('/products/{idOrSlug}', [ProductController::class, 'show']);
+Route::get('/products/{idOrSlug}', [ProductController::class, 'show'])->middleware('throttle:120,1,producto');
 Route::get('/products/{idOrSlug}/reviews', [ReviewController::class, 'index'])->middleware('throttle:60,1,opiniones');
 Route::get('/categories', [CategoryController::class, 'index'])->middleware('throttle:60,1,categorias');
 Route::post('/webhooks/stripe', [WebhookController::class, 'handle'])->middleware('throttle:60,1,webhooks');
