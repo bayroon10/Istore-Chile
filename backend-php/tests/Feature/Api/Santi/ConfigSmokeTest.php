@@ -10,6 +10,7 @@ final class ConfigSmokeTest extends TestCase
     {
         $this->assertSame([
             'function_calling_enabled' => true,
+            'max_questions_per_day' => 1000,
             'max_tool_rounds' => 3,
             'max_tool_calls' => 6,
             'draft_ttl_hours' => 48,

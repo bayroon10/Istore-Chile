@@ -241,7 +241,8 @@ final class ToolExecutor
 
     private function isDangerousString(string $value): bool
     {
-        return preg_match('/<\s*\/?\s*script\b|<\?(?:php|=)?|\bjavascript\s*:/i', $value) === 1
+        return str_contains($value, "\0")
+            || preg_match('/<\s*\/?\s*script\b|<\?(?:php|=)?|\bjavascript\s*:/i', $value) === 1
             || preg_match('/\b(?:https?|file):\/\/|\bdata\s*:/i', $value) === 1
             || preg_match(
                 '/\b(?:select\s+.+\s+from|insert\s+into|update\s+\S+\s+set|delete\s+from|drop\s+(?:table|database|schema)|alter\s+table|truncate\s+table|create\s+(?:table|database)|grant\s+.+\s+on|revoke\s+.+\s+on|(?:exec|execute)\s*\()/i',

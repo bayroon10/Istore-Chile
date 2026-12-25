@@ -236,3 +236,23 @@ test('el servidor y la tienda usan las mismas fichas', async () => {
   const [tienda, servidor] = await Promise.all(['src/data/fichas.json', '../backend-php/resources/santi/fichas.json'].map((ruta) => readFile(ruta, 'utf8')))
   expect(JSON.parse(servidor)).toEqual(JSON.parse(tienda))
 })
+
+test('lo que escribe Santi nunca se vuelve un enlace, una imagen ni código de la página', async ({ page }) => {
+  const trampa = [
+    '<img src="x" onerror="window.cayo = true"> <script>window.cayo = true</script>',
+    '![foto](https://malo.test/robo.png?dato=1) y <iframe src="https://malo.test"></iframe>',
+    '[Paga aquí](javascript:window.cayo=true) o en [esta página](https://malo.test/pago)',
+    '| Oferta |\n|---|\n| [Solo hoy](https://malo.test/oferta) |',
+  ].join('\n\n')
+  const afuera = []
+  page.on('request', (peticion) => peticion.url().includes('malo.test') && afuera.push(peticion.url()))
+  await simularApi(page, { enVivo: () => conTexto(trampa) })
+  await page.goto('/')
+  await abrir(page).click()
+  await preguntar(page, 'Muéstrame algo')
+
+  for (const texto of ['Paga aquí', 'Solo hoy']) await expect(chat(page).getByText(texto)).toBeVisible()
+  await expect(chat(page).locator('script, iframe, [src*="malo"], [href*="malo"], [href^="javascript"], [onerror]')).toHaveCount(0)
+  expect(await page.evaluate(() => window.cayo)).toBeUndefined()
+  expect(afuera).toEqual([])
+})
