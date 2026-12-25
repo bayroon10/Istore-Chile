@@ -11,6 +11,8 @@ use App\Services\OrderService;
 use App\Services\StripeService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 use Mockery;
 use Tests\TestCase;
@@ -261,6 +263,25 @@ class OrderControllerTest extends TestCase
 
         $this->assertDatabaseCount('orders', 0);
         $this->assertSame(5, $product->fresh()->stock);
+    }
+
+    /** El mensaje de una consulta que falla trae todos los valores que se iban a guardar. */
+    public function test_when_an_order_fails_the_log_does_not_keep_the_address(): void
+    {
+        $log = '';
+        Event::listen(function (MessageLogged $entry) use (&$log): void {
+            $log .= stripslashes($entry->message.json_encode($entry->context));
+        });
+        Order::creating(fn (Order $order) => $order->setAttribute('no_such_column', 1));
+        $user = User::factory()->create();
+        $this->addCartItem($user, Product::factory()->create(['stock' => 5, 'is_active' => true]), 1);
+
+        $this->checkoutAs($user, '3f0c7a52-6f0e-4c35-9d3b-7a1f0f7f5a10')->assertBadRequest()->assertExactJson(['error' => 'No se pudo procesar la solicitud']);
+
+        $this->assertStringContainsString('insert into "orders"', $log);
+        foreach (['shipping_name', 'shipping_phone', 'shipping_street'] as $field) {
+            $this->assertStringNotContainsString($this->checkoutPayload()[$field], $log, $field);
+        }
     }
 
     private function checkoutAs(User $user, string $idempotencyKey): \Illuminate\Testing\TestResponse

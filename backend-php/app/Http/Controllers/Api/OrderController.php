@@ -8,7 +8,6 @@ use App\Http\Resources\OrderResource;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Exception;
 
 class OrderController extends Controller
@@ -24,12 +23,7 @@ class OrderController extends Controller
             return $e->render();
         }
 
-        Log::warning('Order request could not be processed.', [
-            'exception_class' => $e::class,
-            'exception_message' => $e->getMessage(),
-            'file' => basename($e->getFile()),
-            'line' => $e->getLine(),
-        ]);
+        report($e);
 
         return response()->json(['error' => 'No se pudo procesar la solicitud'], $status);
     }

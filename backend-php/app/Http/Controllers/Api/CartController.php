@@ -9,7 +9,6 @@ use App\Models\Product;
 use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Exception;
 use Illuminate\Auth\AuthenticationException;
 
@@ -68,12 +67,7 @@ class CartController extends Controller
             return $e->render();
         }
 
-        Log::warning('Cart request could not be processed.', [
-            'exception_class' => $e::class,
-            'exception_message' => $e->getMessage(),
-            'file' => basename($e->getFile()),
-            'line' => $e->getLine(),
-        ]);
+        report($e);
 
         return response()->json(['error' => 'No se pudo procesar la solicitud'], 400);
     }
