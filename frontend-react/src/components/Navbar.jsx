@@ -57,9 +57,9 @@ export default function Navbar() {
           <span className="truncate max-lg:sr-only">Buscar en la tienda o preguntar</span>
           <kbd aria-hidden="true" className="ml-auto hidden shrink-0 whitespace-nowrap rounded border border-humo/40 px-1.5 py-0.5 font-sans text-xs lg:inline">Ctrl K</kbd>
         </button>
-        <button onClick={abrirCarrito} aria-label={`Abrir bolsa${totalItems > 0 ? ` (${totalItems})` : ''}`} className={`${BOTON} ml-1 bg-asfalto text-cal hover:bg-azul lg:px-4`}>
+        <button onClick={abrirCarrito} className={`${BOTON} ml-1 bg-asfalto text-cal hover:bg-azul lg:px-4`}>
           <ShoppingBag {...ICONO} />
-          <span className="hidden lg:inline">Bolsa</span>
+          <span className="max-lg:sr-only"><span className="sr-only">Abrir </span>Bolsa{totalItems > 0 && <span className="sr-only"> ({totalItems})</span>}</span>
           <Contador valor={totalItems} className="bg-micro text-asfalto" />
         </button>
       </nav>
