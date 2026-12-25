@@ -8,7 +8,6 @@ use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Cuentas, pedidos y opiniones inventadas, para ver el panel con algo adentro. Los correos terminan en .test, que no le
@@ -121,7 +120,6 @@ class ExampleSeeder extends Seeder
             'shipping_cost' => self::SHIPPING_COST[$method],
             'total' => $subtotal + self::SHIPPING_COST[$method],
             'payment_method' => 'stripe',
-            'stripe_payment_id' => 'pi_ejemplo_'.Str::lower(Str::random(12)),
             'created_at' => now()->subHours($hours),
             ...$dates,
         ]));

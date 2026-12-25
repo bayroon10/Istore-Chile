@@ -9,6 +9,7 @@ use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\Review;
 use App\Models\User;
 use App\Notifications\DetallePedido;
 use Exception;
@@ -302,8 +303,12 @@ class OrderService
 
         $order = Order::notDraft()->findOrFail($orderId);
 
-        if ($order->isPending() && $status === 'cancelled') {
+        if ($status === 'cancelled' && $order->isPending()) {
             return $this->cancelUnpaid($order);
+        }
+
+        if ($status === 'cancelled' && $order->isPaid()) {
+            return $this->cancelPaid($order, $this->stripeService->refund($order));
         }
 
         // Un pedido que el equipo da por pagado ya no se puede pagar en línea.
@@ -344,11 +349,21 @@ class OrderService
     }
 
     /**
-     * Anula un pedido que su dueño todavía no paga.
+     * Cancela un pedido propio mientras la tienda no lo empiece a preparar. Si ya estaba pagado, la plata vuelve a la tarjeta.
      */
     public function cancelUserOrder(User $user, int $orderId): Order
     {
-        return $this->cancelUnpaid($this->getUserOrder($user, $orderId));
+        $order = $this->getUserOrder($user, $orderId);
+
+        if ($order->status !== 'paid') {
+            return $this->cancelUnpaid($order);
+        }
+
+        if (! $this->stripeService->refund($order)) {
+            throw new UserFacingException('Este pedido no se pagó con tarjeta en la tienda, así que no se puede cancelar desde tu cuenta.');
+        }
+
+        return $this->cancelPaid($order, refunded: true);
     }
 
     /**
@@ -421,17 +436,26 @@ class OrderService
         }
 
         if (! $order->isPending()) {
-            throw new UserFacingException('Este pedido ya está pagado, así que no se puede cancelar desde tu cuenta.');
+            throw new UserFacingException('La tienda ya empezó a preparar este pedido, así que no se puede cancelar desde tu cuenta.');
         }
 
         // Primero se anula el cobro, para que nadie pague algo que ya no se le guarda.
         if (! $this->voidCharge($order)) {
             $this->checkPayment($order);
 
-            throw new UserFacingException('Stripe ya recibió el pago de este pedido, así que no se puede cancelar.');
+            throw new UserFacingException('Stripe ya recibió el pago de este pedido. Si todavía quieres cancelarlo, inténtalo otra vez y te lo devolvemos.');
         }
 
         return $this->changeStatus($order, 'cancelled', onlyIfUntouched: true);
+    }
+
+    /**
+     * Va después de devolver el pago: si Stripe falla, el pedido queda como estaba y se puede intentar de nuevo.
+     * Si mientras tanto avanzó de etapa se cancela igual, porque la plata ya no está.
+     */
+    private function cancelPaid(Order $order, bool $refunded): Order
+    {
+        return $this->changeStatus($order, 'cancelled', refunded: $refunded);
     }
 
     /** Devuelve false si Stripe ya lo cobró o lo está cobrando. */
@@ -476,13 +500,18 @@ class OrderService
      * las toma otra vez. El bloqueo evita que dos cambios a la vez las muevan dos veces.
      *
      * @param  bool  $onlyIfUntouched  Exige que siga con el estado y el cobro que tenía `$seen` al leerlo.
+     * @param  bool  $refunded  Deja anotado que el pago se devolvió. Desde ahí el pedido no cambia más.
      */
-    private function changeStatus(Order $seen, string $status, bool $onlyIfUntouched = false): Order
+    private function changeStatus(Order $seen, string $status, bool $onlyIfUntouched = false, bool $refunded = false): Order
     {
-        return DB::transaction(function () use ($seen, $status, $onlyIfUntouched) {
+        return DB::transaction(function () use ($seen, $status, $onlyIfUntouched, $refunded) {
             $order = Order::query()->with('items')->lockForUpdate()->findOrFail($seen->id);
 
             if ($order->status !== $status) {
+                if ($order->refunded_at !== null) {
+                    throw new UserFacingException('El pago de este pedido ya se devolvió, así que no se puede reactivar.');
+                }
+
                 $untouched = $order->status === $seen->status && $order->stripe_payment_id === $seen->stripe_payment_id;
                 if ($onlyIfUntouched && ! $untouched) {
                     throw new UserFacingException('Este pedido acaba de cambiar. Recarga la página para ver cómo quedó.');
@@ -495,12 +524,35 @@ class OrderService
                 }
 
                 $order->status = $status;
+                $order->refunded_at = $refunded ? now() : null;
                 $order->dateStage();
                 $order->save();
+
+                if ($status === 'cancelled') {
+                    $this->hideReviews($order);
+                }
             }
 
             return $order->load(['items', 'user']);
         });
+    }
+
+    /** Opina solo quien compró. Si la compra se deshace, su opinión sale de la tienda, a menos que lo haya comprado otra vez. */
+    private function hideReviews(Order $order): void
+    {
+        $reviews = Review::query()
+            ->approved()
+            ->where('user_id', $order->user_id)
+            ->whereIn('product_id', $order->items->pluck('product_id'))
+            ->with(['product', 'user'])
+            ->orderBy('product_id')
+            ->get();
+
+        foreach ($reviews as $review) {
+            if ($review->user->purchaseOf($review->product) === null) {
+                $review->update(['is_approved' => false]);
+            }
+        }
     }
 
     private function returnStock(Order $order): void

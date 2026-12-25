@@ -88,6 +88,23 @@ class ReviewTest extends TestCase
         $this->getJson("/api/products/{$other->id}/review")->assertJsonPath('can_review', true);
     }
 
+    public function test_a_review_leaves_the_shop_when_no_purchase_of_its_author_is_left(): void
+    {
+        $buyer = $this->buyer();
+        $first = $buyer->orders()->sole();
+        $second = $this->orderOf($buyer, $this->product);
+        $review = $this->published($buyer, 1);
+        $this->published($this->buyer(), 5);
+        $this->actingAsAdmin();
+
+        $this->putJson("/api/admin/orders/{$second->id}/status", ['status' => 'cancelled'])->assertOk();
+        $this->assertRating(3, 2);
+        $this->putJson("/api/admin/orders/{$first->id}/status", ['status' => 'cancelled'])->assertOk();
+        $this->assertRating(5, 1);
+
+        $this->decide($review->refresh(), true)->assertConflict()->assertJsonPath('error', 'Quien la escribió canceló su compra, así que no se puede publicar.');
+    }
+
     public function test_without_a_session_nobody_can_write(): void
     {
         $this->getJson('/api/products/sony-xm5/review')->assertUnauthorized();
@@ -254,8 +271,14 @@ class ReviewTest extends TestCase
     /** Alguien con un pedido del producto. */
     private function buyer(array $attributes = [], string $status = 'paid', ?Product $product = null): User
     {
-        $product ??= $this->product;
         $user = User::factory()->create($attributes);
+        $this->orderOf($user, $product ?? $this->product, $status);
+
+        return $user;
+    }
+
+    private function orderOf(User $user, Product $product, string $status = 'paid'): Order
+    {
         $order = Order::create([
             'user_id' => $user->id,
             'order_number' => 'IST-'.fake()->unique()->numerify('########'),
@@ -264,7 +287,7 @@ class ReviewTest extends TestCase
         ]);
         $order->items()->create(['product_id' => $product->id, 'product_name' => $product->name, 'product_price' => $product->price, 'quantity' => 1, 'subtotal' => $product->price]);
 
-        return $user;
+        return $order;
     }
 
     private function review(int $rating, ?string $comment = null)

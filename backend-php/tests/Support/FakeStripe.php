@@ -14,7 +14,13 @@ final class FakeStripe implements ClientInterface
     /** @var array<string, array<string, mixed>> */
     public array $charges = [];
 
+    /** @var array<string, int> Cuánto se devolvió de cada cobro. */
+    public array $refunds = [];
+
     public bool $offline = false;
+
+    /** Hace los cambios que se le piden, pero la conexión se corta antes de que llegue su respuesta. */
+    public bool $dropsReplies = false;
 
     /** @var array<string, string> */
     private array $keys = [];
@@ -37,8 +43,14 @@ final class FakeStripe implements ClientInterface
             throw new ApiConnectionException('Sin conexión.');
         }
 
-        [, , $id, $action] = [...explode('/', trim(parse_url($absUrl, PHP_URL_PATH), '/')), null, null];
+        [, $resource, $id, $action] = [...explode('/', trim(parse_url($absUrl, PHP_URL_PATH), '/')), null, null];
+        $answer = $resource === 'refunds' ? $this->refund($params, $headers) : $this->charge($id, $action, $params, $headers);
 
+        return $this->dropsReplies && $method === 'post' ? throw new ApiConnectionException('Se cortó.') : $answer;
+    }
+
+    private function charge(?string $id, ?string $action, array $params, array $headers): array
+    {
         if ($id === null) {
             return $this->answer($this->create($params, $headers));
         }
@@ -64,8 +76,7 @@ final class FakeStripe implements ClientInterface
     /** La misma clave de idempotencia devuelve siempre el mismo cobro. */
     private function create(array $params, array $headers): array
     {
-        $key = collect($headers)->first(fn (string $header) => str_starts_with($header, 'Idempotency-Key:'));
-        $id = $this->keys[$key] ??= 'pi_'.(count($this->keys) + 1);
+        $id = $this->keys[$this->key($headers)] ??= 'pi_'.(count($this->keys) + 1);
 
         return $this->charges[$id] ??= [
             'id' => $id,
@@ -77,6 +88,25 @@ final class FakeStripe implements ClientInterface
             'currency' => $params['currency'],
             'metadata' => array_map(strval(...), $params['metadata']),
         ];
+    }
+
+    /** Un cobro se devuelve una sola vez. Repetir el pedido con la misma clave entrega la misma devolución. */
+    private function refund(array $params, array $headers): array
+    {
+        $charge = $params['payment_intent'];
+        if (isset($this->refunds[$charge]) && ! isset($this->keys[$this->key($headers)])) {
+            return $this->reject(400, 'charge_already_refunded');
+        }
+
+        $id = $this->keys[$this->key($headers)] ??= "re_{$charge}";
+        $this->refunds[$charge] = $this->charges[$charge]['amount_received'];
+
+        return $this->answer(['id' => $id, 'object' => 'refund', 'status' => 'succeeded', 'amount' => $this->refunds[$charge], 'payment_intent' => $charge]);
+    }
+
+    private function key(array $headers): string
+    {
+        return collect($headers)->first(fn (string $header) => str_starts_with($header, 'Idempotency-Key:'));
     }
 
     private function answer(array $body, int $status = 200): array

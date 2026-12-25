@@ -122,6 +122,10 @@ class ReviewController extends Controller
                 throw new UserFacingException('Esta opinión cambió mientras la leías. Recarga la página para ver cómo quedó.');
             }
 
+            if ($data['is_approved'] && $review->user->purchaseOf($review->product) === null) {
+                throw new UserFacingException('Quien la escribió canceló su compra, así que no se puede publicar.');
+            }
+
             $review->update(['is_approved' => (bool) $data['is_approved']]);
 
             return $review;

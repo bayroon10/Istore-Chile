@@ -8,6 +8,7 @@ use App\Models\StripeWebhookEvent;
 use App\Repositories\StripeWebhookEventRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Stripe\ErrorObject;
 use Stripe\Exception\InvalidRequestException;
 use Stripe\StripeClient;
 use Throwable;
@@ -104,6 +105,46 @@ class StripeService
 
             throw new UserFacingException('No pudimos anular el cobro en Stripe. Inténtalo de nuevo en un momento.', 0, $exception);
         }
+    }
+
+    /**
+     * Devuelve a la tarjeta todo lo que se cobró por un pedido. Devuelve false si no hay nada que devolver, porque se pagó
+     * por fuera. La clave hace que pedirlo otra vez, si la respuesta se perdió, no lo devuelva dos veces.
+     */
+    public function refund(Order $order): bool
+    {
+        if ($order->stripe_payment_id === null) {
+            return false;
+        }
+
+        try {
+            $status = $this->stringProperty($this->retrievePaymentIntent($order->stripe_payment_id), 'status');
+
+            if ($status === 'succeeded') {
+                $this->stripeClient()->refunds->create([
+                    'payment_intent' => $order->stripe_payment_id,
+                    'reason' => 'requested_by_customer',
+                    'metadata' => ['order_id' => $order->id],
+                ], ['idempotency_key' => "refund-order-{$order->id}-{$order->stripe_payment_id}"]);
+            }
+        } catch (Throwable $exception) {
+            $code = $exception instanceof InvalidRequestException ? $exception->getStripeCode() : null;
+
+            // Alguien ya lo devolvió desde el panel de Stripe, o Stripe no conoce ese cobro.
+            if (in_array($code, [ErrorObject::CODE_CHARGE_ALREADY_REFUNDED, ErrorObject::CODE_RESOURCE_MISSING], true)) {
+                return $code === ErrorObject::CODE_CHARGE_ALREADY_REFUNDED;
+            }
+
+            Log::error('Refund failed.', ['order_id' => $order->id, 'exception_class' => $exception::class]);
+
+            throw new UserFacingException('No pudimos devolver el pago en Stripe, así que el pedido sigue como estaba. Inténtalo de nuevo en un momento.', 0, $exception);
+        }
+
+        if ($status === 'processing') {
+            throw new UserFacingException('Stripe todavía está cobrando este pedido. Inténtalo de nuevo en un minuto.');
+        }
+
+        return $status === 'succeeded';
     }
 
     /**

@@ -32,6 +32,7 @@ final class GetMyOrdersToolTest extends TestCase
             'stage' => 'Enviado',
             'stage_since' => 'martes 22 de diciembre, 23:15',
             'pay_before' => null,
+            'refunded_on' => null,
             'shipping' => 'Starken',
             'total_clp' => 103_990,
             'items' => ['2 × Teclado Normal'],
@@ -43,13 +44,13 @@ final class GetMyOrdersToolTest extends TestCase
         $user = User::factory()->create();
         $this->order($user, 'delivered', ['shipping_method' => 'Retiro', 'delivered_at' => now()]);
         $this->order($user, 'pending', ['checkout_idempotency_key' => fake()->uuid()]);
-        $this->order($user, 'cancelled');
+        $this->order($user, 'cancelled', ['refunded_at' => now()]);
 
         $this->assertSame([
-            ['Cancelado', null, null, 'Starken'],
-            ['Pendiente', null, 'jueves 24 de diciembre, 15:30', 'Starken'],
-            ['Retirado', 'jueves 24 de diciembre, 14:30', null, 'Retiro en la tienda'],
-        ], array_map(fn (array $order): array => [$order['stage'], $order['stage_since'], $order['pay_before'], $order['shipping']], $this->ordersOf($user)));
+            ['Cancelado', null, null, 'jueves 24 de diciembre, 14:30', 'Starken'],
+            ['Pendiente', null, 'jueves 24 de diciembre, 15:30', null, 'Starken'],
+            ['Retirado', 'jueves 24 de diciembre, 14:30', null, null, 'Retiro en la tienda'],
+        ], array_map(fn (array $order): array => [$order['stage'], $order['stage_since'], $order['pay_before'], $order['refunded_on'], $order['shipping']], $this->ordersOf($user)));
     }
 
     public function test_it_brings_the_latest_three_and_no_proposals(): void

@@ -54,6 +54,7 @@ class Order extends Model
         'processing_at',
         'shipped_at',
         'delivered_at',
+        'refunded_at',
     ];
 
     protected $casts = [
@@ -61,6 +62,7 @@ class Order extends Model
         'processing_at'     => 'datetime',
         'shipped_at'        => 'datetime',
         'delivered_at'      => 'datetime',
+        'refunded_at'       => 'datetime',
         'draft_expires_at'  => 'datetime',
     ];
 
@@ -106,6 +108,12 @@ class Order extends Model
     public function isPaid(): bool
     {
         return in_array($this->status, self::PAID_STATUSES, true);
+    }
+
+    /** Si Stripe tiene un cobro suyo, que habría que devolver al cancelarlo. */
+    public function isRefundable(): bool
+    {
+        return $this->isPaid() && $this->stripe_payment_id !== null;
     }
 
     /** Anota cuándo llegó a la etapa en que está. Si volvió atrás, borra las fechas de las etapas que ya no tiene. */

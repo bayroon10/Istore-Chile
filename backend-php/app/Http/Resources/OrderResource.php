@@ -34,6 +34,7 @@ class OrderResource extends JsonResource
             // Pago
             'payment_method'    => $this->payment_method,
             'pay_until'         => $this->payUntil()?->toISOString(),
+            'refundable'        => $this->isRefundable(),
             'stripe_payment_id' => $this->when($request->user()?->isAdmin(), $this->stripe_payment_id),
 
             // Items
@@ -58,6 +59,7 @@ class OrderResource extends JsonResource
             'processing_at' => $this->processing_at?->toISOString(),
             'shipped_at'    => $this->shipped_at?->toISOString(),
             'delivered_at'  => $this->delivered_at?->toISOString(),
+            'refunded_at'   => $this->refunded_at?->toISOString(),
             'created_at'    => $this->created_at->toISOString(),
         ];
     }
