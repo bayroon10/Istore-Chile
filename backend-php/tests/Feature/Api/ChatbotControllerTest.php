@@ -3,12 +3,15 @@
 namespace Tests\Feature\Api;
 
 use App\Services\GeminiService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Mockery;
 use Tests\TestCase;
 
 final class ChatbotControllerTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_it_delegates_a_valid_message_to_the_real_agent_and_preserves_the_response_contract(): void
     {
         config(['santi.function_calling_enabled' => true]);
