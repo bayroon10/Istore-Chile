@@ -47,21 +47,25 @@ test('el HTML del producto ya trae su nombre, su foto y su precio', async ({ req
   expect(cuerpo).toMatch(/<img [^>]*src="\/fotos\//)
 })
 
-/** Toca un botón de la primera pantalla cuando React todavía no llega, y después lo deja llegar. */
-async function tocarAntesDeReact(page, ruta, boton) {
+/** Abre una página, la toca cuando React todavía no llega y después lo deja llegar. */
+async function tocarAntesDeReact(page, ruta, lugarDe) {
   let soltar
   const espera = new Promise((listo) => { soltar = listo })
   await page.route('**/assets/index-*.js', async (peticion) => { await espera; return peticion.continue() })
   await page.goto(ruta, { waitUntil: 'commit' })
   // El script que anota el toque corre cuando ya llegaron los estilos: desde ahí todo está en su lugar.
   await page.waitForFunction(() => document.getElementById('root')?.onclick)
-  const { x, y, width, height } = await page.locator(`#root > [inert] ${boton}:visible`).first().boundingBox()
-  await page.mouse.click(x + width / 2, y + height / 2)
+  await page.mouse.click(...await lugarDe())
   soltar()
 }
 
+const centroDe = (page, boton) => async () => {
+  const { x, y, width, height } = await page.locator(`#root > [inert] ${boton}:visible`).first().boundingBox()
+  return [x + width / 2, y + height / 2]
+}
+
 test('un toque que llega antes que React se cumple cuando la tienda parte', async ({ page }) => {
-  await tocarAntesDeReact(page, '/', 'a[href="#catalogo"]')
+  await tocarAntesDeReact(page, '/', centroDe(page, 'a[href="#catalogo"]'))
   await expect(page.locator('#catalogo')).toBeInViewport()
 
   // El servidor demora en guardar. La tienda, que recién parte y pregunta por la bolsa, no la puede dejar vacía de nuevo.
@@ -69,8 +73,17 @@ test('un toque que llega antes que React se cumple cuando la tienda parte', asyn
     await new Promise((listo) => { setTimeout(listo, 300) })
     return peticion.fallback()
   })
-  await tocarAntesDeReact(page, `/producto/${producto.slug}/`, 'button:text("Añadir a la bolsa")')
+  await tocarAntesDeReact(page, `/producto/${producto.slug}/`, centroDe(page, 'button:text("Añadir a la bolsa")'))
   await expect(page.locator('header button', { hasText: 'Abrir Bolsa (1)' })).toHaveCount(1)
+})
+
+test('un toque donde todavía no hay nada no abre el chat que aparece ahí después', async ({ page }) => {
+  await page.goto('/')
+  const santi = page.getByRole('button', { name: 'Abrir asistente de compras Santi' })
+  const { x, y, width, height } = await santi.boundingBox()
+
+  await tocarAntesDeReact(page, '/', () => [x + width / 2, y + height / 2])
+  await expect(santi).toBeVisible()
 })
 
 test('una página que no es la portada no muestra la portada mientras carga', async ({ page }) => {
