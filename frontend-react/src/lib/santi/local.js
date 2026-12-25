@@ -39,12 +39,13 @@ const TEMAS = [
   [/eres (una? )?(ia|robot|bot|persona|humano|perro|real)/, () => ({ texto: 'Soy un perro digital: detrás hay un programa con inteligencia artificial, y cuando ella no responde uso lo que sé de la tienda. Humano no soy, aunque escucho mejor que varios.' })],
   [/que raza/, () => ({ texto: 'Quiltro, y a mucha honra. Mezcla de todo lo bueno del barrio.' })],
   [/chiste|hazme reir/, () => ({ texto: CHISTES[Math.floor(Math.random() * CHISTES.length)], opciones: ['Cuéntame otro chiste'] })],
-  [/envio|despacho|reparto|demora en llegar|retiro en/, () => ({ texto: `En el checkout eliges ${ENVIOS.map(({ metodo, costo }) => `**${metodo}** (${costo ? formatearPrecio(costo) : 'gratis'})`).join(' o ')}. Es una tienda de demostración, así que no se despacha nada de verdad.` })],
+  [/envio|despacho|reparto|demora en llegar|\bretir(o|ar|arlo)\b|\b(me|nos) (llega|mandan|envian)\b (?!un )|\ben region/, () => ({ texto: `En el checkout eliges ${ENVIOS.map(({ metodo, costo }) => `**${metodo}** (${costo ? formatearPrecio(costo) : 'gratis'})`).join(' o ')}. Es una tienda de demostración, así que no se despacha nada de verdad.` })],
   [/^como (hago|se hace|puedo hacer) (un |una )?(pedido|compra)|^como (compro|se compra|puedo comprar)( algo)?( aqui| aca)?$|(agreg|anad|pon|met|ech)\w* .{0,20}(bolsa|carro|carrito)/, () => ({ texto: 'Abre un producto, toca **Añadir a la bolsa** y después **Pagar ahora**. Necesitas una cuenta, y la bolsa te espera mientras la creas. Es una tienda de demostración: se paga con una tarjeta de prueba y no se cobra nada.', opciones: ['¿Cómo se paga?', '¿Qué hay en oferta?'] })],
   [/(como|donde|puedo) (se |hago para |puedo )?pag|medios? de pago|formas? de pago|webpay|transferencia|tarjeta de (credito|debito)|cuotas/, () => ({ texto: 'Se paga con tarjeta mediante Stripe, en modo de prueba: no se cobra dinero real. **No uses una tarjeta verdadera.** Para probar sirve la 4242 4242 4242 4242, con cualquier fecha futura y código.' })],
   ...TEMAS_DE_OPINIONES,
-  [/\bmis? (pedido|compra|orden)|seguimiento|(cancel|anul)\w* .{0,14}(pedido|compr|orden)|pedido pendiente|pagar (mas tarde|despues)|\blo que compre\b/, () => ({ texto: 'Tus pedidos están en **Cuenta**, después de iniciar sesión. Ahí ves cada uno como un boleto con su recorrido. Si uno está pendiente, puedes pagarlo o cancelarlo ahí mismo. Si pasa una hora sin pago, se anula solo y los productos vuelven a la tienda.', enlace: ['/mi-cuenta', 'Ir a tu cuenta'] })],
+  [/\bmis? (pedido|compra|orden)|seguimiento|(cancel|anul)\w* .{0,14}(pedido|compr|orden)|(pedido|compra|orden) .{0,24}(cancel|anul)|pedido pendiente|pagar (mas tarde|despues)|\blo que compre\b/, () => ({ texto: 'Tus pedidos están en **Cuenta**, después de iniciar sesión. Ahí ves cada uno como un boleto con su recorrido. Si uno está pendiente, puedes pagarlo o cancelarlo ahí mismo. Si pasa una hora sin pago, se anula solo y los productos vuelven a la tienda.', enlace: ['/mi-cuenta', 'Ir a tu cuenta'] })],
   [/(olvid|perdi|recuper|restablec|cambi)\w* (.{0,20} )?(contrasena|clave|password)|no (puedo|me deja|logro) (entrar|ingresar|iniciar sesion)/, () => ({ texto: 'En **Cuenta**, toca «¿Olvidaste tu contraseña?», escribe tu correo y te llega un enlace para elegir otra. Dura una hora. Si ya iniciaste sesión, ahí mismo la puedes cambiar.', enlace: ['/mi-cuenta', 'Ir a tu cuenta'] })],
+  [/servicio tecnico|\b(arregl|repar|formate)\w*\b/, () => ({ texto: 'No hay servicio técnico: esta es una tienda de demostración. Si me cuentas qué le pasa a tu equipo, veo si se arregla cambiando una pieza.' })],
   [/garantia|devol[uv]|reembolso|boleta|factura/, () => ({ texto: 'No hay garantías, boletas ni devoluciones que ofrecerte: esta es una tienda de demostración y no realiza ventas reales.' })],
   [/(donde|que direccion).*(tienda|estan|quedan|ubica)|\blocal(es)?\b|sucursal|tienda fisica|whatsapp|(telefono|numero|correo) (para|de) (contact|llam|atencion)|(los|te|les) (contacto|llamo)|hablar con (alguien|una persona)/, () => ({ texto: 'No hay local ni atención de verdad: iStore Chile es un proyecto de portafolio que vive solo en internet.' })],
   [/(pagina|tienda|sitio|web|esto) .{0,20}(real|de verdad|segur[ao]|confiable|estafa)|\bestafa/, () => ({ texto: 'Es una **tienda de demostración**, hecha como proyecto de portafolio. Puedes recorrerla, crear una cuenta y comprar con una tarjeta de prueba, pero no vende ni cobra nada de verdad.', enlace: ['/proyecto', 'Ver cómo está hecho'] })],
@@ -52,7 +53,7 @@ const TEMAS = [
     texto: 'La tienda tiene un panel para despachar pedidos, cambiar el stock y revisar opiniones. El de prueba lo puede usar cualquiera, sin cuenta y con datos inventados.',
     enlace: ['/panel', 'Probar el panel'],
   })],
-  [/quien (hizo|creo|desarrollo|programo|diseno)|(como|con que) (esta|fue|se|la) (hech|hizo|hicieron|construi)|que tecnologias|codigo fuente|portafolio|este proyecto|esta (pagina|tienda|web)/, () => ({
+  [/quien (hizo|creo|desarrollo|programo|diseno)|(como|con que) (esta|fue|se|la) (hech|hizo|hicieron|construi)|\bhech[ao] (con|en)\b|\busan? (react|laravel|php|javascript|stripe)\b|que tecnologias|codigo fuente|portafolio|este proyecto|esta (pagina|tienda|web)/, () => ({
     texto: 'Es el proyecto de portafolio de **Bayroon10**. La tienda usa **React**, el servidor **Laravel** con **PostgreSQL**, los pagos de prueba van por **Stripe** y yo converso con una IA de Google. El código está en GitHub: el enlace va al pie de cada página.',
     enlace: ['/proyecto', 'Ver cómo está hecho'],
   })],
@@ -119,7 +120,7 @@ function sobreUno(p, pregunta, texto, seNombro) {
   if (pideOpiniones(texto)) return consultarOpiniones(p);
   const cuotas = texto.match(/(\d{1,2}) cuotas/)?.[1];
   if (cuotas) return { texto: `**${p.name}** en ${cuotas} cuotas sin interés sale **${formatearPrecio(Math.ceil(p.price / cuotas))} al mes**. Es solo la cuenta: aquí los pagos son de prueba.`, productos: [p.slug] };
-  if (/oferta|descuento|rebaj|ahorr|promocion/.test(texto)) return ofertaDe(p);
+  if (/oferta|descuento|rebaj|ahorr|promocion|cuanto bajo\b|bajo de precio/.test(texto)) return ofertaDe(p);
   if (/cuanto (cuesta|vale|sale|esta)|\bprecio\b|que valor|\bcuesta \d/.test(texto)) return precioDe(p);
   if (/malo\b|desventaja|contras?\b|problema|defecto|peor/.test(texto)) return loMalo(p);
   const duda = dudaDe(p, texto);
@@ -182,7 +183,7 @@ function sobreProductos(pregunta, texto, { producto, lista, anteriores }) {
   const enLista = lista[LUGARES.findIndex((lugar) => lugar.test(texto))] ?? (/\bultim[oa]\b/.test(texto) ? lista.at(-1) : undefined);
   if (enLista) return sobreUno(enLista, pregunta, texto, true);
   // «El más caro» pide buscar entre todos, y «para jugar» afina una búsqueda: no hablan de este producto.
-  const busqueda = usosEnFrase(pregunta).length > 0 || montoEnFrase(pregunta) || rasgosEnFrase(pregunta).length > 0 || LIVIANO.test(texto);
+  const busqueda = usosEnFrase(pregunta).length > 0 || montoEnFrase(pregunta) || rasgosEnFrase(pregunta).length > 0 || marcaEnFrase(pregunta).length > 0 || LIVIANO.test(texto);
   if (SUPERLATIVO.test(texto) || (SIGUE.test(texto) && busqueda && anteriores.length > 0 && nombrados(anteriores.at(-1)).length === 0)) return null;
   const deLaLista = lista.length > 1 && producto === lista[0] && sobreLaLista(lista, texto, anteriores.map(usosEnFrase).findLast((usos) => usos.length > 0) ?? []);
   return deLaLista || sobreUno(producto, pregunta, texto, false);
@@ -206,17 +207,22 @@ const LIVIANO = /livian|que no pese|que pese poco|facil de (llevar|cargar)/;
 // Se dice el problema y no el producto.
 const NECESIDADES = [
   [/espacio|se me (lleno|acabo)|guardar (mis |los |mas )?(juegos|archivos|fotos|videos)/, ['ssd']],
-  [/calient|temperatura|enfri/, ['disipador']],
+  [/calient|temperatura|enfri|\d grados/, ['disipador']],
   [/dos (monitores|pantallas)|ordenar (el|mi) escritorio/, ['brazo']],
   [/que me escuchen|se escucha mal mi voz/, ['microfono']],
   [/videollamada|que me vea[ns]?\b/, ['camara']],
 ];
+const MIO = /\b(mi|se me) /;
+const CON_PARTE = /^(que (tenga|traiga)|con) .*(pantalla|teclado|camara|microfono|memoria|ram|disco|grafica)/;
 // Estas piezas son para un computador de escritorio.
 const DE_ESCRITORIO = ['ram', 'gpu', 'cpu', 'fuente', 'placa', 'disipador'];
 
 /** Lo que se está buscando: lo que dice la pregunta y, si sigue una búsqueda, lo que ya se había dicho. */
 function buscado(pregunta, texto, anteriores) {
-  const propios = tiposEnFrase(pregunta);
+  const necesidad = COMPRA.test(texto) || MIO.test(texto) ? NECESIDADES.find(([patron]) => patron.test(texto))?.[1] ?? [] : [];
+  // En «mi procesador llega a 95 grados» el procesador ya lo tiene, y en «que tenga pantalla OLED» se sigue pidiendo un notebook.
+  const deAntes = anteriores.some((frase) => tiposEnFrase(frase).length > 0);
+  const propios = MIO.test(texto) && necesidad.length > 0 ? necesidad : deAntes && CON_PARTE.test(texto) ? [] : tiposEnFrase(pregunta);
   const sigue = propios.length === 0 && (SUPERLATIVO.test(texto) || SIGUE.test(texto));
   // La búsqueda parte en la última pregunta que nombró un tipo de producto.
   const hilo = sigue ? anteriores.slice(anteriores.findLastIndex((frase) => tiposEnFrase(frase).length > 0)) : [];
@@ -234,7 +240,7 @@ function buscado(pregunta, texto, anteriores) {
   const [{ piso, tope }] = o(montos(pregunta), sentido < 0 ? () => [] : montos).concat({ piso: 0, tope: Infinity });
   const tipos = o(propios, tiposEnFrase);
   return {
-    tipos: tipos.length > 0 ? tipos : falta ? [falta.tipo] : COMPRA.test(texto) ? NECESIDADES.find(([patron]) => patron.test(texto))?.[1] ?? [] : [],
+    tipos: tipos.length > 0 ? tipos : falta ? [falta.tipo] : necesidad,
     usos: o(usosEnFrase(pregunta), usosEnFrase),
     rasgos: o([...rasgosEnFrase(pregunta), ...marcaEnFrase(pregunta)], (frase) => [...rasgosEnFrase(frase), ...marcaEnFrase(frase)]),
     liviano: LIVIANO.test(texto) || hilo.some((frase) => LIVIANO.test(limpiar(frase))),
@@ -272,7 +278,7 @@ function deCompra(pregunta, texto, anteriores) {
 
 const LO_QUE_HAY = 'Lo que hay son notebooks, piezas de PC, monitores, teclados, mouse, audífonos, micrófonos y equipos para crear contenido.';
 const PARA_PARTIR = ['¿Qué hay en oferta?', 'Un notebook para estudiar', 'Audífonos para viajar'];
-const NO_SE_VENDE = /\b(sillas?|escritorios?|celular(es)?|telefonos?|iphones?|ipads?|tablets?|impresoras?|consolas?|play ?station( \d)?|play \d|ps ?[2-6]|xbox|nintendo( switch)?|parlantes?|routers?|cargador(es)?|fundas?|mochilas?|cables?|adaptador(es)?|gabinetes?|televisor(es)?|tele|smart ?tv|relojes?|smartwatch|drones?|proyector(es)?|pendrives?|licencias?|office|antivirus|joysticks?|volantes?)\b/;
+const NO_SE_VENDE = /\b(sillas?|escritorios?|celular(es)?|telefonos?|iphones?|ipads?|tablets?|impresoras?|consolas?|play ?station( \d)?|play \d|ps ?[2-6]|xbox|nintendo( switch)?|steam ?deck|imac|mac (mini|studio)|parlantes?|routers?|cargador(es)?|fundas?|mochilas?|cables?|adaptador(es)?|gabinetes?|televisor(es)?|tele|smart ?tv|relojes?|smartwatch|drones?|proyector(es)?|pendrives?|licencias?|office|antivirus|joysticks?|volantes?)\b/;
 
 /** Lo que mucha gente pide y la tienda no tiene. En «audífonos para el celular» sí hay algo que ofrecer. */
 function noSeVende(texto) {

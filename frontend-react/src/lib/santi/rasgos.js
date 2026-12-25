@@ -1,6 +1,9 @@
 import fichas from '../../data/fichas.json' with { type: 'json' };
 import { limpiar, normalizar } from '../texto.js';
 
+const lineasDe = (p) => fichas[p.slug]?.specs ?? [];
+const dichoEnFicha = (p) => normalizar(`${p.name} ${lineasDe(p).map(([, valor]) => valor).join(' ')}`);
+
 // Características que la gente pide y que la ficha puede confirmar. Cada fila: cómo se pide, cómo lo dice una línea de
 // la ficha y cómo se nombra. Si depende de un número, el patrón de la ficha se arma con él.
 const RASGOS = [
@@ -22,16 +25,37 @@ const RASGOS = [
   [/\busb-? ?c\b/, /usb-c|thunderbolt/, 'con USB-C'],
   [/\b(\d{1,3}) ?(gb|gigas?)\b/, (gb) => new RegExp(`^(capacidad|memoria): (.*\\D)?${gb} gb`), (gb) => `de ${gb} GB`],
   [/\b(\d) ?(tb|teras?)\b/, (tb) => new RegExp(`^capacidad: ${tb} tb`), (tb) => `de ${tb} TB`],
-  [/\b(\d{2})( \d)? ?(pulgadas|")/, (pulgadas) => new RegExp(`^pantalla: .*\\b${pulgadas}(,\\d)?"`), (pulgadas) => `de ${pulgadas} pulgadas`],
 ];
 
-const lineasDe = (p) => fichas[p.slug]?.specs ?? [];
-const dichoEnFicha = (p) => normalizar(`${p.name} ${lineasDe(p).map(([, valor]) => valor).join(' ')}`);
+// Las que se piden con un número: cómo se pide, cómo la dice la ficha y su unidad. «De 144 Hz» acepta más; «de 15
+// pulgadas», no.
+const MEDIDAS = [
+  [/(mas de|sobre|desde|minimo|menos de|hasta|maximo)?(?: las| los)? ?(\d{2}) ?(?:pulgadas|")/, /^pantalla: (\d+)(?:,\d+)?"/, 'pulgadas'],
+  [/(mas de|sobre|desde|minimo|menos de|hasta|maximo)?(?: los)? ?(\d{2,3}) ?(?:hz|hertz)/, /(\d+) hz/, 'Hz'],
+];
+
+function medidasEnFrase(texto) {
+  return MEDIDAS.flatMap(([pedida, enFicha, unidad]) => {
+    const [, limite = '', cifras] = texto.match(pedida) ?? [];
+    if (!cifras) return [];
+    const menos = /menos|hasta|maximo/.test(limite);
+    const mas = !menos && (limite !== '' || unidad === 'Hz');
+    const cumple = (valor) => (menos ? valor <= cifras : mas ? valor >= cifras : valor === Number(cifras));
+    return [{
+      nombre: `de ${menos ? 'hasta ' : mas ? 'al menos ' : ''}${cifras} ${unidad}`,
+      linea: (p) => lineasDe(p).find(([titulo, valor]) => {
+        const medida = normalizar(`${titulo}: ${valor}`).match(enFicha)?.[1];
+        return medida && cumple(Number(medida));
+      }),
+    }];
+  });
+}
+
 
 /** Las características que pide una frase. `linea(p)` entrega el dato de la ficha que la confirma, si está. */
 export function rasgosEnFrase(frase) {
   const texto = limpiar(frase);
-  return RASGOS.flatMap(([pedido, dicho, nombre]) => {
+  return [...medidasEnFrase(texto), ...RASGOS.flatMap(([pedido, dicho, nombre]) => {
     const calce = texto.match(pedido);
     if (!calce) return [];
     const patron = dicho instanceof RegExp ? dicho : dicho(calce[1]);
@@ -39,18 +63,18 @@ export function rasgosEnFrase(frase) {
       nombre: typeof nombre === 'string' ? nombre : nombre(calce[1]),
       linea: (p) => lineasDe(p).find(([titulo, valor]) => patron.test(normalizar(`${titulo}: ${valor}`))),
     }];
-  });
+  })];
 }
 
 // Las que hay en la tienda y otras por las que preguntan: de esas, lo correcto es decir que no hay.
-const MARCAS = /\b(acer|amd|apple|asus|audio-?technica|benq|bose|corsair|dell|elgato|hp|intel|keychron|lenovo|lg|logitech|microsoft|nvidia|razer|rode|samsung|sennheiser|shure|sony|wacom|alienware|aoc|canon|crucial|epson|gigabyte|huawei|hyperx|jbl|kingston|marshall|msi|philips|redragon|skullcandy|steelseries|toshiba|viewsonic|xiaomi)\b/;
+const MARCAS = /\b(acer|amd|apple|asus|audio-?technica|benq|bose|corsair|dell|elgato|hp|intel|keychron|lenovo|lg|logitech|mac|microsoft|nvidia|razer|rode|samsung|sennheiser|shure|sony|wacom|alienware|aoc|canon|crucial|epson|gigabyte|huawei|hyperx|jbl|kingston|marshall|msi|philips|redragon|skullcandy|steelseries|toshiba|viewsonic|xiaomi)\b/;
 
 /** La marca que pide una frase, con la misma forma que una característica: «un teclado Redragon». */
 export function marcaEnFrase(frase) {
   const [marca] = limpiar(frase).match(MARCAS) ?? [];
   if (!marca) return [];
-  const patron = marca === 'apple' ? /\b(apple|macbook)\b/ : new RegExp(`\\b${marca}\\b`);
-  return [{ nombre: `de ${marca.length < 4 ? marca.toUpperCase() : marca.charAt(0).toUpperCase() + marca.slice(1)}`, linea: (p) => patron.test(dichoEnFicha(p)) }];
+  const patron = /^(apple|mac)$/.test(marca) ? /\b(apple|macbook)\b/ : new RegExp(`\\b${marca}\\b`);
+  return [{ nombre: marca === 'mac' ? 'de Apple' : `de ${marca.length < 4 ? marca.toUpperCase() : marca.charAt(0).toUpperCase() + marca.slice(1)}`, linea: (p) => patron.test(dichoEnFicha(p)) }];
 }
 
 const MODELOS = /\b(?:rtx|gtx|rx) ?\d{3,4}\b|\b[345]0[5-9]0\b|\bryzen [3579]\b|\bi[3579]\b|\bm[1-9]\b(?! master)/;

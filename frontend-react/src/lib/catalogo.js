@@ -70,7 +70,7 @@ const PEDIDOS = [
   [/\bbuds\b|in-? ?ear/, ['buds']],
   [/interfaz de audio|tarjeta de sonido/, ['interfaz']],
   [/microfono/, ['microfono', 'inalambrico']],
-  [/notebook|laptop|portatil|computador|macbook/, ['laptop']],
+  [/notebook|laptop|portatil|computador|macbook|maquina(?! virtual)/, ['laptop']],
   [/(monitor|pantalla)(es|s)? curv/, ['curvo']],
   [/monitor|pantalla/, ['monitor', 'curvo']],
   [/teclado/, ['teclado']],

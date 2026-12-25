@@ -105,18 +105,19 @@ const DUDAS = [
   [/(mas|agreg|ampli|aument|cambi)\w* .{0,14}(ram|memoria|disco|almacenamiento)|se puede ampliar/, /soldad|ampliar/],
   [/zurd|diestr/, /diestr/],
   [/calient|temperatura/, /calient|entibia/],
-  [/bulla|ruidos|suena|silencios/, /suena|ventiladores/],
+  [/bulla|(mete|hace) (mucho )?ruido|ruidos|suena|silencios|ventilador/, /suena|ventilador|cero ruido/],
   [/gabinete|cabe|que tan alto/, /gabinete|mm de alto/],
   [/cuanto ocupa|cabe en|escritorio/, /escritorio|de ancho/],
   [/mochila|pliega|doblan?/, /pliegan|mochila/],
   [/disipador/, /disipador/],
 ];
 
-/** La advertencia de la ficha, cuando responde justo lo que se pregunta. */
+/** La parte de la ficha que responde justo lo que se pregunta: la advertencia o una frase de su descripción. */
 export function dudaDe(p, texto) {
-  const { ojo } = fichaDe(p);
-  const responde = DUDAS.some(([pregunta, respuesta]) => pregunta.test(texto) && respuesta.test(normalizar(ojo)));
-  return responde ? { texto: `De ${negrita(p)} hay que saber esto: ${minuscula(ojo)}`, productos: [p.slug] } : null;
+  const { ojo, frase, texto: descripcion } = fichaDe(p);
+  const dudas = DUDAS.filter(([pregunta]) => pregunta.test(texto));
+  const dicho = [ojo, frase, ...descripcion.split(/(?<=[.:]) /)].find((parte) => dudas.some(([, respuesta]) => respuesta.test(normalizar(parte))));
+  return dicho ? { texto: `De ${negrita(p)} hay que saber esto: ${minuscula(dicho)}`, productos: [p.slug] } : null;
 }
 
 /** «¿Es táctil?» o «¿son inalámbricos?»: la línea de la ficha que lo confirma, o null si no lo dice. */

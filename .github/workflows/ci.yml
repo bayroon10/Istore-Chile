@@ -101,7 +101,9 @@ jobs:
       - name: Lint frontend
         run: npm run lint
       - name: Ask Santi
-        run: npm run santi -- --minimo 95
+        run: |
+          npm run santi -- --minimo 95
+          npm run santi -- --examen --minimo 75
       - name: Build frontend
         run: npm run build
       - name: Install Chromium for Playwright

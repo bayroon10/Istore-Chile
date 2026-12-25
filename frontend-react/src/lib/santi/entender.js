@@ -7,8 +7,8 @@ import { tipoDeProducto } from '../tiposProducto.js';
 
 /** Cómo llama la gente a cada producto. */
 const APODOS = [
-  ['macbook-pro-16-m3-max-macbook1', /mac ?book(?! air)|m3 max|\b(el|un|los|del|al) mac\b(?! air)/],
-  ['macbook-air-15-m2-macbook2', /mac ?book(?! pro)|\b(el|un|los|del|al) mac\b(?! pro)/],
+  ['macbook-pro-16-m3-max-macbook1', /mac ?book(?! air)|m3 max|\b(el|un|los|del|al) mac\b(?! (air|mini|studio))|mac ?book.*\b(el|al|del) pro\b/],
+  ['macbook-air-15-m2-macbook2', /mac ?book(?! pro)|\b(el|un|los|del|al) mac\b(?! (pro|mini|studio))|mac ?book.*\b(el|al|del) air\b/],
   ['dell-xps-15-oled-dell1', /\bxps\b|\bdell\b/],
   ['asus-rog-zephyrus-g16-asus1', /zephyrus|\bg16\b/],
   ['lenovo-thinkpad-x1-carbon-lenovo1', /think ?pad|x1 carbon|\blenovo\b/],

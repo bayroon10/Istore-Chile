@@ -10,6 +10,7 @@ const ABREVIADO = [
   [/\bpal\b/g, 'para el'],
   [/\bpa\b/g, 'para'],
   [/\bcompus?\b/g, 'computador'],
+  [/\bnot[ei]?b(oo?|u)c?k?s?\b/g, 'notebook'],
   [/\b(el|un|mi) note\b/g, '$1 notebook'],
   [/\b(porfa|porfis|plis|xfa)\b/g, ' '],
 ];
