@@ -63,20 +63,25 @@ const SIN_MARCA = new Set(['de', 'pro', 'ultra', 'laptop', 'monitor', 'mouse', '
 const palabrasDe = (p) => normalizar(p.name).split(/[^a-z0-9]+/).filter((palabra) => palabra.length > 1 && !SIN_MARCA.has(palabra));
 
 /** «La placa Asus» o «el SSD Samsung»: con el tipo y la marca alcanza, si calza un solo producto. */
-function porTipoYMarca(texto) {
+function porTipoYMarca(texto, yaNombrados) {
   const tipos = tiposEnFrase(texto);
-  const calzan = copia.filter((p) => tipos.includes(tipoDeProducto(p.name, p.category?.name)) && palabrasDe(p).some((palabra) => texto.split(' ').includes(palabra)));
-  if (calzan.length !== 1) return [];
-  return [[calzan[0].slug, Math.min(...palabrasDe(calzan[0]).map((palabra) => texto.indexOf(palabra)).filter((lugar) => lugar >= 0))]];
+  // En «la pantalla del LG Gram» la marca ya es de otro producto.
+  const ajenas = copia.filter(({ slug }) => yaNombrados.has(slug)).flatMap(palabrasDe);
+  const dichas = (p) => palabrasDe(p).filter((palabra) => !ajenas.includes(palabra) && texto.split(' ').includes(palabra));
+  const calzan = copia.filter((p) => tipos.includes(tipoDeProducto(p.name, p.category?.name)) && dichas(p).length > 0);
+  return calzan.length === 1 ? [[calzan[0].slug, Math.min(...dichas(calzan[0]).map((palabra) => texto.indexOf(palabra)))]] : [];
 }
+
+/** La frase, ya limpia, sin el nombre completo del producto: el «17"» del LG Gram 17" no pregunta por pulgadas. */
+export const sinSuNombre = (frase, { name }) => limpiar(frase).replace(limpiar(name), ' ').replace(/\s+/g, ' ').trim();
 
 /** Productos que nombra una pregunta, por su nombre, su apodo o su tipo y marca, en el orden en que aparecen. */
 export function nombrados(pregunta, maximo = 3) {
   const texto = taparMontos(limpiar(pregunta));
   const lugares = new Map();
-  productosNombrados(pregunta, maximo).forEach((p) => lugares.set(p.slug, normalizar(pregunta).indexOf(normalizar(p.name))));
-  const porApodo = APODOS.map(([slug, apodo]) => [slug, texto.search(apodo)]).filter(([, lugar]) => lugar >= 0);
-  [...porApodo, ...porTipoYMarca(texto)].forEach(([slug, lugar]) => { if (!lugares.has(slug)) lugares.set(slug, lugar); });
+  productosNombrados(pregunta, maximo).forEach((p) => lugares.set(p.slug, texto.indexOf(limpiar(p.name))));
+  APODOS.forEach(([slug, apodo]) => { if (!lugares.has(slug) && apodo.test(texto)) lugares.set(slug, texto.search(apodo)); });
+  porTipoYMarca(texto, lugares).forEach(([slug, lugar]) => { if (!lugares.has(slug)) lugares.set(slug, lugar); });
   return [...lugares]
     .sort((a, b) => a[1] - b[1])
     .map(([slug]) => copia.find((p) => p.slug === slug))

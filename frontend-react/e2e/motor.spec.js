@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { consultarFecha } from '../src/lib/santi/calculos.js'
 import { responderAlInstante, responderConSetup, responderLocal } from '../src/lib/santi/local.js'
+import catalogo from '../src/data/catalogo.json' with { type: 'json' }
+import fichas from '../src/data/fichas.json' with { type: 'json' }
 
 // Lo que Santi responde por su cuenta, sin navegador ni red. Cada fila: pregunta, lo que debe decir y los productos que muestra.
 const RESPUESTAS = [
@@ -80,6 +82,15 @@ test('cuenta los días que faltan con el calendario de Chile', () => {
   // El 29 de febrero que viene es el de 2028.
   expect(falta('el 29 de febrero', '2027-02-28T15:00:00Z')).toBe('Faltan **366 días** para el 29 de febrero.')
   expect(falta('el 30 de febrero', '2027-02-28T15:00:00Z')).toBe('Esa fecha no existe: febrero no tiene 30 días.')
+})
+
+test('dice cada dato de cada ficha cuando se lo preguntan', async () => {
+  for (const { slug, name } of catalogo) {
+    for (const [titulo, valor] of fichas[slug].specs) {
+      const pregunta = `¿qué ${titulo.toLowerCase()} tiene ${name}?`
+      expect((await responderLocal(pregunta)).texto, pregunta).toContain(valor)
+    }
+  }
 })
 
 test('un setup se ajusta conversando y se suelta al hablar de otra cosa', () => {

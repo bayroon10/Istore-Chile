@@ -8,11 +8,11 @@ import { hablaDelSetup, responderSetup } from '../setups.js';
 import { limpiar, normalizar } from '../texto.js';
 import { calcular, consultarFecha, convertir } from './calculos.js';
 import { buscarEnWikipedia } from './enciclopedia.js';
-import { nombrados, usosEnFrase } from './entender.js';
+import { nombrados, sinSuNombre, usosEnFrase } from './entender.js';
 import { explicar } from './glosario.js';
 import { consultarOpiniones, mejorEvaluados, pideLoMejorEvaluado, pideOpiniones, preguntaComoFuncionan, TEMAS_DE_OPINIONES } from './opiniones.js';
 import {
-  comparar, compararDato, compatibles, complementos, confirmar, contar, datoDe, dudaDe, elegir, loMalo, noLoDice, ofertaDe, ofertas, parecido, parejasDe, precioDe, presentar, recomendar, sirvePara,
+  comparar, compararDato, compatibles, complementos, confirmar, contar, datoDe, datoNombrado, datoQueDice, dudaDe, elegir, loMalo, noLoDice, ofertaDe, ofertas, parecido, parejasDe, precioDe, presentar, recomendar, sirvePara,
   sumar, tipoDe,
 } from './productos.js';
 import { contarPedidos, preguntaPorSuPedido } from './pedidos.js';
@@ -121,6 +121,8 @@ function sobreUno(p, pregunta, texto, seNombro) {
   const falta = modeloQueFalta(pregunta, copia);
   if (falta) return { texto: `No tengo el ${falta.nombre}. El que hay es **${p.name}**, a ${formatearPrecio(p.price)}.`, productos: [p.slug] };
   if (PIDE_ACCION.test(texto)) return { texto: `Eso lo haces tú: abre **${p.name}** y toca **Añadir a la bolsa**. Yo no puedo mover tu bolsa, pagar ni cambiar precios. Cuesta ${formatearPrecio(p.price)}.`, productos: [p.slug] };
+  const dato = datoNombrado(p, texto);
+  if (dato) return dato;
   if (/stock|\bquedan?\b|disponible|unidades|agotad/.test(texto)) return consultarStock(p);
   if (pideOpiniones(texto)) return consultarOpiniones(p);
   const cuotas = texto.match(/(\d{1,2}) cuotas/)?.[1];
@@ -141,8 +143,8 @@ function sobreUno(p, pregunta, texto, seNombro) {
   if (/mas car[oa]|algo mejor|superior/.test(texto)) return parecido(p, 1);
   const usos = usosEnFrase(pregunta);
   if (usos.length > 0 && (seNombro || /sirve|funciona|aguanta|para/.test(texto))) return sirvePara(p, usos);
-  const dato = confirmar(p, rasgosEnFrase(pregunta)) ?? datoDe(p, texto);
-  if (dato) return dato;
+  const escrito = confirmar(p, rasgosEnFrase(pregunta)) ?? datoQueDice(p, texto) ?? datoDe(p, texto);
+  if (escrito) return escrito;
   if (!seNombro) return null;
   return /\b(tiene|trae|incluye|viene|permite|se puede|puedo)\b/.test(texto) && !/(tiene|trae) de (bueno|especial)/.test(texto) ? noLoDice(p) : contar(p);
 }
@@ -177,7 +179,8 @@ function sobreProductos(pregunta, texto, { producto, lista, piezas, anteriores }
     }
     // «¿Y el ThinkPad?» repite la pregunta anterior, ahora con otro producto.
     const repetida = /^y (el|la|los|las|del|de la) /.test(texto) && texto.split(' ').length <= 5 ? anteriores.at(-1) : undefined;
-    return sobreUno(primero, repetida ?? pregunta, limpiar(repetida ?? pregunta), true);
+    const sobreEl = sinSuNombre(repetida ?? pregunta, primero);
+    return sobreUno(primero, sobreEl, sobreEl, true);
   }
   if (pideLoMejorEvaluado(texto)) return mejorEvaluados(tiposEnFrase(pregunta));
 

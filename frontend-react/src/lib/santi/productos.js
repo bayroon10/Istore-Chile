@@ -2,7 +2,7 @@ import copia from '../../data/catalogo.json' with { type: 'json' };
 import fichas from '../../data/fichas.json' with { type: 'json' };
 import { productoDeCopia, productosParecidos } from '../catalogo.js';
 import { formatearPrecio } from '../formato.js';
-import { normalizar } from '../texto.js';
+import { limpiar, normalizar } from '../texto.js';
 import { tipoDeProducto } from '../tiposProducto.js';
 import { USOS } from '../usos.js';
 import { gramosDe } from './rasgos.js';
@@ -68,7 +68,7 @@ export function sirvePara(p, usos) {
 
 // Con qué palabras se pregunta por cada dato de la ficha.
 const DATOS = [
-  [/\bpesa|\bpeso\b|livian|gramos|kilos/, ['Peso']],
+  [/\bpesa|\bpeso\b|livian|gramos|kilos/, ['Peso', 'Peso soportado']],
   [/bateria|autonomia|\bduran?\b|horas|cargar|\bcarga\b/, ['Batería', 'Carga rápida', 'Carga']],
   [/refresco|hertz|\bhz\b/, ['Refresco', 'Pantalla']],
   [/pantalla|pulgadas|resolucion/, ['Pantalla', 'Área activa']],
@@ -131,6 +131,25 @@ export const noLoDice = (p) => ({
   texto: `La ficha de ${negrita(p)} no trae ese dato y prefiero no inventarlo. Esto es lo que sí dice:\n\n${fichaDe(p).specs.map(([nombre, valor]) => `- **${nombre}:** ${valor}`).join('\n')}`,
   productos: [p.slug],
 });
+
+// «¿Qué puertos tiene?», «¿cuál es la impedancia?», «¿trae lápiz?» o «peso del…». En «sirve para video» no se pide un dato.
+const PIDE_DATO = String.raw`(?:^(?:y )?(?:(?:el|la|los|las) )?|\b(?:que|cual es (?:el|la)|cuales son (?:los|las)|cuant[oa]s?|de que|como (?:es|son) (?:el|la|los|las)|tienen?|traen?|incluye)(?: (?:el|la|los|las|un|una|de|buen|buena|buenos|buenas))? )`;
+
+const linea = (p, dato) => (dato ? { texto: `De ${negrita(p)}:\n\n- **${dato[0]}:** ${dato[1]}`, productos: [p.slug] } : null);
+
+/** El dato que una pregunta nombra con el mismo título de la ficha. */
+export function datoNombrado(p, texto) {
+  if (/sirve|necesita|recomiend|conviene|lleva|\ble (va|pongo)/.test(texto)) return null;
+  // «Puertos» calza con «qué puerto», pero «Peso» no con «cuántos pesos».
+  const dicho = (titulo) => limpiar(titulo).replace(/(e?)s$/, '(?:$1s)?');
+  return linea(p, fichaDe(p).specs.find(([titulo]) => new RegExp(`${PIDE_DATO}${dicho(titulo)}\\b`).test(texto)));
+}
+
+/** El dato que contesta «¿es modular?» o «¿es de aluminio?», porque lo dice con esa palabra. */
+export function datoQueDice(p, texto) {
+  const raiz = texto.match(/\b(?:es|son) (?:de |muy |totalmente )?([a-z]{6,})\b(?! con\b)/)?.[1].replace(/(?:[oa]s?|es)$/, '');
+  return raiz ? linea(p, fichaDe(p).specs.find(([, valor]) => normalizar(valor).includes(raiz))) : null;
+}
 
 /** Un dato puntual de la ficha: peso, batería, puertos… */
 export function datoDe(p, texto) {
