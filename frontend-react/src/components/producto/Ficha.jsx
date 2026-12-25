@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import fichas from '../../data/fichas.json' with { type: 'json' };
 import muros from '../../data/muros.json' with { type: 'json' };
+import useEnLinea from '../../hooks/useEnLinea';
 import useTituloPagina from '../../hooks/useTituloPagina';
 import { productosParecidos } from '../../lib/catalogo';
 import { colorDeCategoria } from '../../lib/categorias';
@@ -29,7 +30,8 @@ const ACCION = 'min-h-11 cursor-pointer font-bold underline decoration-micro dec
 const COLORES_DE_USO = ['bg-azul text-cal', 'bg-micro text-asfalto', 'bg-verde text-cal', 'bg-rosado text-cal', 'bg-rojo text-cal'];
 
 function Stock({ cantidad, porConfirmar }) {
-  if (porConfirmar) return <p className="font-semibold text-humo">Confirmando el stock…</p>;
+  const enLinea = useEnLinea();
+  if (porConfirmar) return <p className="font-semibold text-humo">{enLinea ? 'Confirmando el stock…' : 'El stock se confirma cuando vuelva internet'}</p>;
   let [texto, punto] = [`En stock: ${cantidad} unidades`, 'bg-verde'];
   if (cantidad <= POCAS_UNIDADES) [texto, punto] = [cantidad === 1 ? 'Queda 1 unidad' : `Quedan ${cantidad} unidades`, 'bg-[#d97706]'];
   if (cantidad <= 0) [texto, punto] = ['Agotado por ahora', 'bg-rojo'];

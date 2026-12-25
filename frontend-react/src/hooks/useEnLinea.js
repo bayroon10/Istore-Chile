@@ -11,5 +11,5 @@ function suscribir(avisar) {
 
 /** false cuando el equipo se quedó sin internet. */
 export default function useEnLinea() {
-  return useSyncExternalStore(suscribir, () => navigator.onLine);
+  return useSyncExternalStore(suscribir, () => navigator.onLine, () => true);
 }

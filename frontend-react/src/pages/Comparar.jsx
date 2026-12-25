@@ -8,6 +8,7 @@ import ProductoImagen from '../components/ProductoImagen';
 import Promedio from '../components/Promedio';
 import fichas from '../data/fichas.json' with { type: 'json' };
 import useCatalogo from '../hooks/useCatalogo';
+import useEnLinea from '../hooks/useEnLinea';
 import { MAXIMO_COMPARAR, useComparados } from '../hooks/useLista';
 import useTituloPagina from '../hooks/useTituloPagina';
 import { colorDeCategoria } from '../lib/categorias';
@@ -17,7 +18,7 @@ import { USOS } from '../lib/usos';
 
 const COLUMNAS = 'grid grid-cols-[repeat(var(--n),minmax(0,1fr))] lg:grid-cols-[15rem_repeat(var(--n),minmax(0,1fr))]';
 
-function filasDe(productos, alDia) {
+function filasDe(productos, alDia, enLinea) {
   const minimo = Math.min(...productos.map((p) => p.price));
   const fichaDe = (p) => fichas[p.slug];
   const especificacion = (p, nombre) => fichaDe(p)?.specs.find(([n]) => n === nombre)?.[1];
@@ -35,7 +36,7 @@ function filasDe(productos, alDia) {
       </>
     )],
     ['Descuento', (p) => (p.compare_price > p.price ? `Ahorras ${formatearPrecio(p.compare_price - p.price)}` : 'Sin descuento')],
-    ['Stock', (p) => (alDia ? (p.stock > 0 ? `${p.stock} unidades` : 'Agotado') : 'Confirmando…')],
+    ['Stock', (p) => (alDia ? (p.stock > 0 ? `${p.stock} unidades` : 'Agotado') : enLinea ? 'Confirmando…' : 'Sin confirmar')],
     ...(productos.some((p) => p.reviews_count > 0) ? [['Opiniones', (p) => (p.reviews_count > 0 ? <Promedio producto={p} huellas="text-xl lg:text-2xl" /> : 'Todavía ninguna')]] : []),
     ['En una frase', (p) => fichaDe(p)?.frase ?? 'Sin información'],
     ...comunes.map((nombre) => [nombre, (p) => especificacion(p, nombre) ?? 'No informado']),
@@ -48,6 +49,7 @@ export default function Comparar() {
   useTituloPagina('Comparar productos');
   const [parametros] = useSearchParams();
   const { productos: catalogo, alDia, fallo } = useCatalogo();
+  const enLinea = useEnLinea();
   const { slugs: elegidos } = useComparados();
   // La selección va en la dirección, así la comparación se puede compartir. Sin ella, se usa lo elegido en este navegador.
   const slugs = [...new Set(parametros.get('p')?.split(',') ?? elegidos)].slice(0, MAXIMO_COMPARAR);
@@ -91,7 +93,7 @@ export default function Comparar() {
           ))}
         </div>
 
-        {filasDe(productos, alDia).map(([titulo, valor]) => (
+        {filasDe(productos, alDia, enLinea).map(([titulo, valor]) => (
           <div key={titulo} role="row" className={`${COLUMNAS} border-b-2 border-asfalto`}>
             <span role="rowheader" className="col-span-full bg-cemento px-3 py-1.5 text-sm font-bold sm:px-5 lg:col-span-1 lg:py-6 lg:pl-12 lg:text-base">{titulo}</span>
             {productos.map((p) => <div key={p.slug} role="cell" className="px-3 py-3 font-medium leading-snug sm:px-5 lg:py-6 lg:text-lg">{valor(p)}</div>)}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import useCarga from '../../hooks/useCarga';
+import useEnLinea from '../../hooks/useEnLinea';
 import api from '../../lib/api';
 import { formatearNota } from '../../lib/formato';
 import { cuantasOpiniones } from '../../lib/opiniones';
@@ -86,6 +87,7 @@ export default function MuroOpiniones({ producto, porConfirmar, muro }) {
     return sinOpiniones ? Promise.resolve({ total: 0 }) : api.get(ruta).then((primera) => juntar(null, primera));
   }, [ruta, porConfirmar, sinOpiniones]);
   const { datos, fallo, cambiar, reintentar } = useCarga(cargar);
+  const enLinea = useEnLinea();
   useIrAOpinar(Boolean(datos || fallo));
 
   const pedirMas = () => api.get(`${ruta}?page=${datos.pagina + 1}`).then((otra) => cambiar((antes) => juntar(antes, otra)));
@@ -103,7 +105,7 @@ export default function MuroOpiniones({ producto, porConfirmar, muro }) {
               <button onClick={reintentar} className="boton boton-micro mt-4">Reintentar</button>
             </div>
           )}
-          {!datos && !fallo && <p role="status" className="mt-5 text-xl font-bold">Buscando opiniones…</p>}
+          {!datos && !fallo && <p role="status" className="mt-5 text-xl font-bold">{enLinea ? 'Buscando opiniones…' : 'Las opiniones se ven cuando vuelva internet.'}</p>}
           {vacio && <p className="mt-6 max-w-2xl text-2xl font-bold leading-snug sm:text-3xl">Todavía nada de este producto. Preferimos un muro vacío antes que opiniones inventadas.</p>}
           {datos?.total > 0 && <Pegadas {...datos} alPedirMas={pedirMas} />}
         </div>

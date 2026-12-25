@@ -42,6 +42,13 @@ test('después de la primera visita, la tienda abre sin internet', async ({ page
   await page.goto(`/producto/${SONY}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Sony WH-1000XM5' })).toBeVisible()
   await expect(page.getByText('Estás sin internet')).toBeVisible()
+  await expect(page.getByText('El stock se confirma cuando vuelva internet')).toBeVisible()
+  await expect(page.getByText('Las opiniones se ven cuando vuelva internet.')).toBeVisible()
+
+  await page.goto(`/comparar?p=${SONY},bose-quietcomfort-ultra-bose1`)
+  await expect(page.getByText('Sin confirmar')).toHaveCount(2)
+  await page.goto('/panel')
+  await expect(page.getByRole('heading', { name: 'La semana' })).toBeVisible()
 
   // Santi responde con lo que sabe sin la IA.
   await page.goto('/santi')
