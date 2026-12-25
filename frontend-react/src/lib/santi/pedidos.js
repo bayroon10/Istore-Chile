@@ -22,7 +22,7 @@ function comoVa(pedido) {
     case 'processing': return `se está preparando${desde(pedido.processing_at)}`;
     case 'shipped': return `${retira ? 'está listo para retirar' : `va en camino por ${shipping.method}`}${desde(pedido.shipped_at)}`;
     case 'delivered': return `${retira ? 'ya lo retiraste' : 'ya se entregó'}${pedido.delivered_at ? ` ${momento(pedido.delivered_at)}` : ''}`;
-    default: return 'está cancelado';
+    default: return pedido.refunded_at ? `está cancelado y te devolvimos el pago ${momento(pedido.refunded_at)}` : 'está cancelado';
   }
 }
 

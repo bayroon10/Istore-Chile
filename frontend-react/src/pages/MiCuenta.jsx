@@ -20,6 +20,7 @@ import { traerTodo } from '../lib/terminal';
 
 const cargar = () => traerTodo(api, '/orders');
 const llevarA = (elemento) => elemento?.scrollIntoView();
+const DEL_ENLACE = { pending: 'Stripe todavía no confirma este pago.', cancelled: 'Este pedido se canceló.' };
 
 function Panel({ user }) {
   const [parametros] = useSearchParams();
@@ -69,7 +70,7 @@ function Panel({ user }) {
           <ul className="mt-8 space-y-8">
             {historial.map((pedido, i) => (
               <li key={pedido.id} ref={i > 0 && String(pedido.id) === buscado ? llevarA : null} className={String(pedido.id) === buscado ? 'bg-micro p-2 sm:p-3' : ''}>
-                {String(pedido.id) === buscado && <p className="px-3 pb-2 pt-1 text-lg font-bold">{pedido.status === 'pending' ? 'Stripe todavía no confirma este pago.' : 'Este es el pedido que pagaste.'}</p>}
+                {String(pedido.id) === buscado && <p className="px-3 pb-2 pt-1 text-lg font-bold">{DEL_ENLACE[pedido.status] ?? 'Este es el pedido que pagaste.'}</p>}
                 <Pedido pedido={pedido} detalle={<p className="pt-4 font-medium leading-snug">{adondeVa(pedido)}</p>}>
                   <AccionesPedido pedido={pedido} alCambiar={(nuevo) => cambiar((antes) => antes.map((otro) => (otro.id === nuevo.id ? nuevo : otro)))} />
                 </Pedido>

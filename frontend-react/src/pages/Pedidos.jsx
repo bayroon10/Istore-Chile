@@ -6,6 +6,8 @@ import Pedido from '../components/Pedido';
 import Espera from '../components/terminal/Espera';
 import { useCargaDelPanel, usePanel } from '../hooks/usePanel';
 import useTituloPagina from '../hooks/useTituloPagina';
+import { avisar } from '../lib/aviso';
+import { formatearPrecio } from '../lib/formato';
 import { normalizar } from '../lib/texto';
 import { ESTADOS, estadoDe, traerTodo } from '../lib/terminal';
 
@@ -39,9 +41,9 @@ export default function Pedidos() {
   const [moviendo, setMoviendo] = useState(null);
   const [aviso, setAviso] = useState(null);
 
-  // El aviso con «Deshacer» se va solo; un error queda hasta la próxima acción.
+  // El aviso de lo que se hizo se va solo; un error queda hasta la próxima acción.
   useEffect(() => {
-    if (!aviso?.antes) return undefined;
+    if (!aviso?.pedido) return undefined;
     const espera = setTimeout(() => setAviso(null), 9000);
     return () => clearTimeout(espera);
   }, [aviso]);
@@ -49,14 +51,26 @@ export default function Pedidos() {
   if (!pedidos) return <Espera fallo={fallo} que="los pedidos" alReintentar={reintentar} />;
 
   const mover = async (pedido, status, deshaciendo = false) => {
+    const total = formatearPrecio(pedido.total);
+    const devolver = status === 'cancelled' && pedido.refundable;
+    if (devolver) {
+      const { isConfirmed } = await avisar({
+        title: '¿Cancelar y devolver el pago?',
+        text: `${total} vuelven a la tarjeta de ${pedido.shipping.name || 'quien compró'}. Esto no se puede deshacer.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, devolver',
+        cancelButtonText: 'Volver',
+      });
+      if (!isConfirmed) return;
+    }
     setMoviendo(pedido.id);
     setAviso(null);
     try {
       const { data } = await api.put(`/admin/orders/${pedido.id}/status`, { status });
       cambiar((antes) => antes.map((p) => (p.id === data.id ? data : p)));
-      // La tienda no devuelve dinero por su cuenta.
-      const reembolso = data.status === 'cancelled' && pedido.status !== 'pending' ? '. Devuelve el pago desde Stripe' : '';
-      setAviso({ texto: `${data.shipping.name || data.order_number}: ${estadoDe(data).tablero}${reembolso}`, pedido: data, antes: deshaciendo ? null : pedido.status });
+      const plata = data.refunded_at ? `. Devolviste ${total}` : devolver ? '. No había un cobro que devolver' : '';
+      setAviso({ texto: `${data.shipping.name || data.order_number}: ${estadoDe(data).tablero}${plata}`, pedido: data, antes: deshaciendo || data.refunded_at ? null : pedido.status });
     } catch (error) {
       setAviso({ texto: `No se pudo cambiar. ${error.message}` });
     } finally {
@@ -107,12 +121,14 @@ export default function Pedidos() {
                   <Pedido pedido={pedido} detalle={<Entrega pedido={pedido} />}>
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                       {siguiente && <button onClick={() => mover(pedido, siguiente)} disabled={moviendo === pedido.id} className="boton boton-negro min-h-13! px-7! text-lg! max-sm:w-full">{accion}</button>}
-                      <label className="ml-auto flex items-center gap-3 font-medium text-humo max-sm:w-full">
-                        Cambiar a
-                        <select value={pedido.status} onChange={(evento) => mover(pedido, evento.target.value)} disabled={moviendo === pedido.id} aria-label={`Estado del pedido ${pedido.order_number}`} className="h-11 cursor-pointer rounded-chapa bg-cemento px-3 font-bold text-asfalto max-sm:flex-1">
-                          {Object.keys(ESTADOS).map((clave) => <option key={clave} value={clave}>{estadoDe(pedido, clave).nombre}</option>)}
-                        </select>
-                      </label>
+                      {!pedido.refunded_at && (
+                        <label className="ml-auto flex items-center gap-3 font-medium text-humo max-sm:w-full">
+                          Cambiar a
+                          <select value={pedido.status} onChange={(evento) => mover(pedido, evento.target.value)} disabled={moviendo === pedido.id} aria-label={`Estado del pedido ${pedido.order_number}`} className="h-11 cursor-pointer rounded-chapa bg-cemento px-3 font-bold text-asfalto max-sm:flex-1">
+                            {Object.keys(ESTADOS).map((clave) => <option key={clave} value={clave}>{estadoDe(pedido, clave).nombre}</option>)}
+                          </select>
+                        </label>
+                      )}
                     </div>
                   </Pedido>
                 </li>

@@ -34,7 +34,10 @@ export default function Pedido({ pedido, detalle, children }) {
       {detalle}
 
       {etapas.length === 0 ? (
-        <p className={`mt-5 inline-block px-3 py-1.5 font-bold ${pedido.status === 'cancelled' ? 'bg-rojo text-cal' : 'bg-micro'}`}>{pedido.status_label}</p>
+        <>
+          <p className={`mt-5 inline-block px-3 py-1.5 font-bold ${pedido.status === 'cancelled' ? 'bg-rojo text-cal' : 'bg-micro'}`}>{pedido.status_label}</p>
+          {pedido.refunded_at && <p className="mt-3 font-medium leading-snug">Devolvimos {formatearPrecio(pedido.total)} a la tarjeta el {diaCorto(pedido.refunded_at)} a las {hora(pedido.refunded_at)}.</p>}
+        </>
       ) : (
         <ol aria-label={`Estado: ${pedido.status_label}`} className="paradas mt-6">
           {etapas.map(({ estado, nombre, pasada, actual, fecha }) => (

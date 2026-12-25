@@ -15,6 +15,8 @@ const pedido = (id, status, nombre, horas) => ({
   items: [{ id: id * 10, product_id: 1, product_name: 'Producto 1', product_price: 50000, product_image: null, quantity: 2, subtotal: 100000 }],
   customer: { id: 1, name: nombre, email: 'cliente@example.com' },
   created_at: HACE(horas),
+  refundable: ['paid', 'processing', 'shipped', 'delivered'].includes(status),
+  refunded_at: null,
 })
 
 const SEMANA = ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'].map((dia, i) => ({ dia, fecha: `0${i + 1}/01`, ingresos: i === 2 ? 500000 : i === 4 ? 250000 : 0 }))
@@ -43,7 +45,8 @@ async function abrirTerminal(page, ruta = '/admin', { fallarStock = false, temas
     if (camino === '/admin/orders') return route.fulfill({ json: { data: pedidos, meta: { current_page: 1, last_page: 1 } } })
     if (/^\/admin\/orders\/\d+\/status$/.test(camino)) {
       const cual = pedidos.find(({ id }) => id === Number(camino.split('/')[3]))
-      Object.assign(cual, { status: peticion.postDataJSON().status, status_label: NOMBRES[peticion.postDataJSON().status] })
+      const { status } = peticion.postDataJSON()
+      Object.assign(cual, { status, status_label: NOMBRES[status], refunded_at: status === 'cancelled' && cual.refundable ? HACE(0) : null })
       return route.fulfill({ json: { data: cual } })
     }
     if (camino === '/products' && metodo === 'GET') {
@@ -130,6 +133,27 @@ test('un pedido avanza a la parada siguiente y se puede deshacer', async ({ page
     ['/admin/orders/2/status', 'processing'],
     ['/admin/orders/2/status', 'paid'],
   ])
+})
+
+test('cancelar un pedido pagado devuelve la plata: avisa antes y no se puede deshacer', async ({ page }) => {
+  const envios = await abrirTerminal(page, '/admin/pedidos')
+  const boleto = page.getByRole('list', { name: 'Pedidos' }).getByRole('article').filter({ hasText: 'Camila Prueba' })
+  const estado = boleto.getByRole('combobox')
+
+  await estado.selectOption('Cancelado')
+  await expect(page.getByRole('dialog', { name: '¿Cancelar y devolver el pago?' })).toContainText('$103.990 vuelven a la tarjeta de Camila Prueba. Esto no se puede deshacer.')
+  await page.getByRole('button', { name: 'Volver', exact: true }).click()
+  await expect(estado).toHaveValue('paid')
+  expect(envios).toEqual([])
+
+  await estado.selectOption('Cancelado')
+  await page.getByRole('button', { name: 'Sí, devolver' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Camila Prueba: Cancelado. Devolviste $103.990' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Deshacer' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: /^Cancelados/ }).click()
+  await expect(boleto).toContainText('Devolvimos $103.990 a la tarjeta')
+  await expect(estado).toHaveCount(0)
 })
 
 test('el inventario trae todos los productos y se filtra', async ({ page }) => {

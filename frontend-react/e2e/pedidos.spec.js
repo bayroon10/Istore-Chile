@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { simularApi, simularStripe } from './api-simulada'
 
-const NOMBRES = { pending: 'Pendiente', paid: 'Pagado', cancelled: 'Cancelado' }
+const NOMBRES = { pending: 'Pendiente', paid: 'Pagado', processing: 'En preparación', cancelled: 'Cancelado' }
 const EN_40_MINUTOS = new Date(Date.now() + 40 * 60_000)
 
 const pedido = (status, extra = {}) => ({
@@ -12,6 +12,8 @@ const pedido = (status, extra = {}) => ({
   shipping: { name: 'Ana Prueba', phone: '912345678', street: 'Calle 1', city: 'Santiago', region: 'Metropolitana', method: 'Chilexpress' },
   total: 104500,
   pay_until: status === 'pending' ? EN_40_MINUTOS.toISOString() : null,
+  refundable: ['paid', 'processing'].includes(status),
+  refunded_at: null,
   items: [
     { id: 1, product_id: 1, product_name: 'Producto 1', product_price: 10000, product_image: null, quantity: 2, subtotal: 20000 },
     { id: 2, product_id: null, product_name: 'Producto borrado', product_price: 80000, product_image: null, quantity: 1, subtotal: 80000 },
@@ -56,6 +58,30 @@ test('un pedido pendiente dice hasta cuándo se guarda y se puede cancelar', asy
   expect(pedidas).toEqual(['cancel'])
 })
 
+test('un pedido pagado se cancela y la plata vuelve a la tarjeta', async ({ page }) => {
+  const pedidas = await abrirCuenta(page, pedido('paid'), { cancel: () => ({ queda: pedido('cancelled', { refunded_at: '2027-01-02T15:30:00-03:00' }) }) })
+
+  await page.getByRole('button', { name: 'Cancelar pedido' }).click()
+  await expect(page.getByRole('dialog', { name: '¿Cancelar este pedido?' })).toContainText('te devolvemos los $104.500 a la misma tarjeta')
+  await page.getByRole('button', { name: 'Volver', exact: true }).click()
+  expect(pedidas).toEqual([])
+
+  await page.getByRole('button', { name: 'Cancelar pedido' }).click()
+  await page.getByRole('button', { name: 'Sí, cancelar' }).click()
+  const boleto = page.getByRole('article')
+  await expect(boleto.getByText('Cancelado')).toBeVisible()
+  await expect(boleto.getByText(/^Devolvimos \$104\.500 a la tarjeta el \d+/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Cancelar pedido' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Pedir otra vez' })).toBeVisible()
+  expect(pedidas).toEqual(['cancel'])
+})
+
+test('lo que ya se está preparando no se cancela desde la cuenta', async ({ page }) => {
+  await abrirCuenta(page, pedido('processing'))
+  await expect(page.getByRole('list', { name: 'Estado: En preparación' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Cancelar pedido' })).toHaveCount(0)
+})
+
 test('un pedido pendiente se paga sin llenar los datos de nuevo', async ({ page }) => {
   const pedidas = await abrirCuenta(page, pedido('pending'), {
     payment: (veces) => (veces.length === 1
@@ -97,7 +123,7 @@ test('si Stripe ya lo cobró, aparece pagado sin abrir el pago', async ({ page }
 })
 
 test('si no se puede cancelar, dice por qué y muestra cómo quedó el pedido', async ({ page }) => {
-  const motivo = 'Stripe ya recibió el pago de este pedido, así que no se puede cancelar.'
+  const motivo = 'Stripe ya recibió el pago de este pedido. Si todavía quieres cancelarlo, inténtalo otra vez y te lo devolvemos.'
   await abrirCuenta(page, pedido('pending'), { cancel: () => ({ queda: pedido('paid'), status: 409, json: { error: motivo } }) })
   await page.getByRole('button', { name: 'Cancelar pedido' }).click()
   await page.getByRole('button', { name: 'Sí, cancelar' }).click()

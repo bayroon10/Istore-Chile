@@ -49,12 +49,16 @@ function semana() {
   });
 }
 
+// Lo que cada cliente pagó con su tarjeta. Si el equipo da un pedido por pagado, no hay plata que devolver.
+const conTarjeta = new Set(cobrados().map(({ id }) => id));
+
 const cuantoQueda = ({ name, stock }) => (stock <= 0 ? `«${name}» se agotó.` : stock === 1 ? `Solo queda 1 unidad de «${name}».` : `Solo quedan ${stock} unidades de «${name}».`);
 
-/** Un pedido cancelado devuelve sus unidades y uno que se reactiva las toma otra vez, si alcanzan. */
+/** Un pedido cancelado devuelve sus unidades y el pago. Uno que se reactiva las toma otra vez, si alcanzan. */
 function cambiarEstado(id, status) {
   const pedido = buscar(pedidos, id);
   if (pedido.status === status) return pedido;
+  if (pedido.refunded_at) throw falla(409, 'El pago de este pedido ya se devolvió, así que no se puede reactivar.');
 
   const lleva = pedido.items
     .map(({ product_id: producto, quantity }) => [productos.find((p) => p.id === producto), quantity])
@@ -65,8 +69,9 @@ function cambiarEstado(id, status) {
     lleva.forEach(([producto, cuantas]) => { producto.stock -= cuantas; });
   } else if (status === 'cancelled') {
     lleva.forEach(([producto, cuantas]) => { producto.stock += cuantas; });
+    if (COBRADOS.includes(pedido.status) && conTarjeta.has(id)) pedido.refunded_at = new Date().toISOString();
   }
-  Object.assign(pedido, { status, status_label: estadoDe(pedido, status).nombre });
+  Object.assign(pedido, { status, status_label: estadoDe(pedido, status).nombre, refundable: COBRADOS.includes(status) });
 
   // Si volvió atrás, las etapas que ya no tiene pierden su fecha. La del pago queda.
   const etapa = COBRADOS.indexOf(status);

@@ -86,6 +86,8 @@ export default function crearDatos() {
       items,
       customer: { id, name: nombre },
       ...Object.fromEntries(ETAPAS.map(([, campo, parte], i) => [campo, i <= etapa ? haceHoras(horas * parte) : null])),
+      refundable: etapa >= 0,
+      refunded_at: null,
       created_at,
     };
   }).reverse();

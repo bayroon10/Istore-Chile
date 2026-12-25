@@ -124,6 +124,20 @@ test('un pedido cancelado se reactiva solo si quedan unidades, igual que en el s
   await expect(stockDe(page, 'NVIDIA GeForce RTX 4090')).toHaveValue('0')
 })
 
+test('en el panel de prueba también se devuelve la plata, y vuelven las unidades', async ({ page }) => {
+  await abrirPanel(page, '/panel/pedidos')
+  const boleto = boletos(page).filter({ hasText: 'Camila M.' })
+  const total = (await boleto.locator('.letrero').innerText()).trim()
+  await boleto.getByRole('combobox').selectOption('Cancelado')
+  await page.getByRole('button', { name: 'Sí, devolver' }).click()
+  await expect(page.getByRole('status').filter({ hasText: `Camila M.: Cancelado. Devolviste ${total}` })).toBeVisible()
+
+  await irA(page, 'Terminal')
+  await expect(page.getByRole('list', { name: 'Resumen' })).toContainText('vendidos en 11 pedidos')
+  await irA(page, 'Inventario')
+  await expect(stockDe(page, 'Lenovo ThinkPad X1 Carbon')).toHaveValue('13')
+})
+
 test('en el panel de prueba se crean, editan y borran productos', async ({ page }) => {
   const alServidor = await abrirPanel(page, '/panel/inventario')
   await page.getByRole('button', { name: 'Producto nuevo' }).click()

@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import api from '../lib/api';
 import { avisar } from '../lib/aviso';
+import { formatearPrecio } from '../lib/formato';
 import VentanaPago from './VentanaPago';
 
 const REPETIBLES = ['cancelled', 'delivered'];
@@ -34,7 +35,7 @@ function EnviarDetalle({ pedido }) {
       <button onClick={enviar} className="boton boton-linea">
         {estado === 'enviando' ? 'Enviando…' : 'Enviar a mi correo'}<span className="sr-only"> el pedido {pedido.order_number}</span>
       </button>
-      <p role="status" className="basis-full break-words font-medium leading-snug">
+      <p role="status" className="order-last basis-full break-words font-medium leading-snug">
         {estado === 'enviado' && `Te lo mandamos a ${pedido.receipt_email}. Si no lo ves, revisa el correo no deseado.`}
       </p>
     </>
@@ -42,8 +43,8 @@ function EnviarDetalle({ pedido }) {
 }
 
 /**
- * Botones de un pedido: pagar o cancelar si está pendiente, recibir el detalle si está pagado
- * y pedir lo mismo si ya terminó.
+ * Botones de un pedido: pagarlo si está pendiente, recibir el detalle si está pagado, cancelarlo mientras la tienda no lo
+ * empiece a preparar y pedir lo mismo si ya terminó.
  */
 export default function AccionesPedido({ pedido, alCambiar }) {
   const { user } = useAuth();
@@ -77,17 +78,20 @@ export default function AccionesPedido({ pedido, alCambiar }) {
     else avisar({ title: 'Ya está pagado', text: 'Stripe confirmó el pago de este pedido.', icon: 'success' });
   };
 
+  // Lo pagado con tarjeta vuelve a la misma tarjeta.
+  const devolver = pedido.status === 'paid' && pedido.refundable;
+
   const cancelar = async () => {
     const { isConfirmed } = await avisar({
       title: '¿Cancelar este pedido?',
-      text: 'No se ha cobrado nada. Los productos vuelven a la tienda.',
+      text: devolver ? `Todavía no lo preparamos, así que te devolvemos los ${formatearPrecio(pedido.total)} a la misma tarjeta.` : 'No se ha cobrado nada. Los productos vuelven a la tienda.',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Sí, cancelar',
       cancelButtonText: 'Volver',
     });
     if (isConfirmed && await pedir('cancel', 'No se pudo cancelar')) {
-      avisar({ title: 'Pedido cancelado', text: 'Los productos volvieron a la tienda.', icon: 'success', timer: 2000, showConfirmButton: false });
+      avisar({ title: 'Pedido cancelado', text: devolver ? 'Tu pago va de vuelta a la tarjeta.' : 'Los productos volvieron a la tienda.', icon: 'success', timer: 2000, showConfirmButton: false });
     }
   };
 
@@ -104,11 +108,12 @@ export default function AccionesPedido({ pedido, alCambiar }) {
   };
 
   const repetible = REPETIBLES.includes(pedido.status);
-  if (repetible || pedido.receipt_email) {
+  if (repetible || devolver || pedido.receipt_email) {
     return (
       <div className="mt-6 flex flex-wrap gap-2">
         {repetible && <button onClick={repetir} disabled={ocupado} className="boton boton-linea">Pedir otra vez</button>}
         {pedido.receipt_email && <EnviarDetalle pedido={pedido} />}
+        {devolver && <button onClick={cancelar} disabled={ocupado} className="boton boton-linea">Cancelar pedido</button>}
       </div>
     );
   }
