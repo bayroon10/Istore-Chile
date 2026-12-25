@@ -2,7 +2,7 @@ import copia from '../../data/catalogo.json' with { type: 'json' };
 import api from '../api.js';
 import { buscarEnFrase, tiposEnFrase } from '../catalogo.js';
 import { ENVIOS } from '../envios.js';
-import { formatearPrecio } from '../formato.js';
+import { formatearPrecio, unidades } from '../formato.js';
 import { montoEnFrase, precioMaximo, precioMinimo } from '../montos.js';
 import { responderSetup } from '../setups.js';
 import { limpiar, normalizar } from '../texto.js';
@@ -88,7 +88,7 @@ async function consultarStock(producto) {
   const productos = [producto.slug];
   try {
     const { data } = await api.get(`/products/${encodeURIComponent(producto.slug)}`);
-    return { productos, texto: data.stock > 0 ? `Sí, quedan ${data.stock} unidades de ${data.name}.` : `${data.name} está agotado por ahora.` };
+    return { productos, texto: data.stock > 0 ? `Sí, ${data.stock === 1 ? 'queda' : 'quedan'} ${unidades(data.stock)} de ${data.name}.` : `${data.name} está agotado por ahora.` };
   } catch {
     return { productos, texto: `No pude confirmar el stock de ${producto.name}. Abre el producto para verlo cuando el servidor responda.` };
   }

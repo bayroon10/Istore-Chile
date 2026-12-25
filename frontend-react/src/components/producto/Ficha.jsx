@@ -7,7 +7,7 @@ import useEnLinea from '../../hooks/useEnLinea';
 import useTituloPagina from '../../hooks/useTituloPagina';
 import { productosParecidos } from '../../lib/catalogo';
 import { colorDeCategoria } from '../../lib/categorias';
-import { formatearPrecio } from '../../lib/formato';
+import { formatearPrecio, unidades } from '../../lib/formato';
 import { fotoReferencial, tieneFotoPropia } from '../../lib/fotos';
 import { abrirSanti } from '../../lib/santi';
 import { USOS } from '../../lib/usos';
@@ -32,8 +32,8 @@ const COLORES_DE_USO = ['bg-azul text-cal', 'bg-micro text-asfalto', 'bg-verde t
 function Stock({ cantidad, porConfirmar }) {
   const enLinea = useEnLinea();
   if (porConfirmar) return <p className="font-semibold text-humo">{enLinea ? 'Confirmando el stock…' : 'El stock se confirma cuando vuelva internet'}</p>;
-  let [texto, punto] = [`En stock: ${cantidad} unidades`, 'bg-verde'];
-  if (cantidad <= POCAS_UNIDADES) [texto, punto] = [cantidad === 1 ? 'Queda 1 unidad' : `Quedan ${cantidad} unidades`, 'bg-[#d97706]'];
+  let [texto, punto] = [`En stock: ${unidades(cantidad)}`, 'bg-verde'];
+  if (cantidad <= POCAS_UNIDADES) [texto, punto] = [`${cantidad === 1 ? 'Queda' : 'Quedan'} ${unidades(cantidad)}`, 'bg-[#d97706]'];
   if (cantidad <= 0) [texto, punto] = ['Agotado por ahora', 'bg-rojo'];
   return <p className="flex items-center gap-2 font-semibold"><span className={`size-3 rounded-full ${punto}`} />{texto}</p>;
 }

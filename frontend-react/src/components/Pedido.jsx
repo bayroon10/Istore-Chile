@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { diaCorto, formatearFecha, formatearPrecio, hora } from '../lib/formato';
+import { diaCorto, formatearFecha, formatearPrecio, hora, unidades } from '../lib/formato';
 import { etapasDe } from '../lib/seguimiento';
 import Huellas from './Huellas';
 import ProductoImagen from './ProductoImagen';
@@ -55,7 +55,7 @@ export default function Pedido({ pedido, detalle, children }) {
               </span>
               <div className="min-w-0 flex-1 leading-snug">
                 <p className="font-bold">{item.product_name}</p>
-                <p className="font-medium text-humo">{item.quantity === 1 ? '1 unidad' : `${item.quantity} unidades`}</p>
+                <p className="font-medium text-humo">{unidades(item.quantity)}</p>
                 {etapas.length > 0 && item.product_slug && <EnlaceOpinar item={item} />}
               </div>
               <p className="angosta text-lg">{formatearPrecio(item.subtotal)}</p>

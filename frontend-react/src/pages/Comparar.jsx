@@ -12,7 +12,7 @@ import useEnLinea from '../hooks/useEnLinea';
 import { MAXIMO_COMPARAR, useComparados } from '../hooks/useLista';
 import useTituloPagina from '../hooks/useTituloPagina';
 import { colorDeCategoria } from '../lib/categorias';
-import { formatearPrecio } from '../lib/formato';
+import { formatearPrecio, unidades } from '../lib/formato';
 import { abrirSanti } from '../lib/santi';
 import { USOS } from '../lib/usos';
 
@@ -36,7 +36,7 @@ function filasDe(productos, alDia, enLinea) {
       </>
     )],
     ['Descuento', (p) => (p.compare_price > p.price ? `Ahorras ${formatearPrecio(p.compare_price - p.price)}` : 'Sin descuento')],
-    ['Stock', (p) => (alDia ? (p.stock > 0 ? `${p.stock} unidades` : 'Agotado') : enLinea ? 'Confirmando…' : 'Sin confirmar')],
+    ['Stock', (p) => (alDia ? (p.stock > 0 ? unidades(p.stock) : 'Agotado') : enLinea ? 'Confirmando…' : 'Sin confirmar')],
     ...(productos.some((p) => p.reviews_count > 0) ? [['Opiniones', (p) => (p.reviews_count > 0 ? <Promedio producto={p} huellas="text-xl lg:text-2xl" /> : 'Todavía ninguna')]] : []),
     ['En una frase', (p) => fichaDe(p)?.frase ?? 'Sin información'],
     ...comunes.map((nombre) => [nombre, (p) => especificacion(p, nombre) ?? 'No informado']),

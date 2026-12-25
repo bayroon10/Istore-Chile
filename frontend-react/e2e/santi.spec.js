@@ -68,7 +68,10 @@ test('los saludos se responden al tiro, sin gastar IA', async ({ page }) => {
 test('sin IA, Santi compara y consulta el stock real', async ({ page }) => {
   await simularApi(page, {
     santi: () => ({ status: 503, json: {} }),
-    productos: { 'sony-wh-1000xm5-sony1': producto(46, { name: 'Sony WH-1000XM5', stock: 7 }) },
+    productos: {
+      'sony-wh-1000xm5-sony1': producto(46, { name: 'Sony WH-1000XM5', stock: 7 }),
+      'das-keyboard-6-pro-das1': producto(37, { name: 'Das Keyboard 6 Pro', stock: 1 }),
+    },
   })
   await page.goto('/')
   await page.getByRole('button', { name: 'Abrir asistente de compras Santi' }).click()
@@ -77,6 +80,8 @@ test('sin IA, Santi compara y consulta el stock real', async ({ page }) => {
 
   await preguntar(page, '¿Queda stock del Sony WH-1000XM5?')
   await expect(chat(page).getByText('Sí, quedan 7 unidades de Sony WH-1000XM5.')).toBeVisible()
+  await preguntar(page, '¿Y queda stock del Das Keyboard?')
+  await expect(chat(page).getByText('Sí, queda 1 unidad de Das Keyboard 6 Pro.')).toBeVisible()
 })
 
 test('sin IA, Santi da la nota de quienes compraron y no inventa si no hay', async ({ page }) => {
