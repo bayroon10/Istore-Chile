@@ -164,6 +164,12 @@ export const PREGUNTAS = {
     ['300 mil menos 15%', { dice: /255\.000/, nada: true }],
     ['cuánto es 45 por 12', { dice: /\b540\b/, nada: true }],
     ['qué fecha es hoy', { dice: /20\d\d/, nada: true }],
+    ['cuántos días faltan para el 18 de enero', { dice: /18 de enero/, noDice: /patrias/i, nada: true }],
+    ['cuánto falta para el 30 de febrero?', { dice: /no existe/i, nada: true }],
+    ['cuánto sale la rtx 4090 en 12 cuotas', { dice: /158\.33[34]/, muestra: ['nvidia-geforce-rtx-4090'] }],
+    ['la 4090 tiene iva incluido?', { dice: /1\.899\.990/, noDice: /\b(777|4\.090)\b/ }],
+    ['cuánto es el iva de 299.990', { dice: /56\.998/, nada: true }],
+    ['me haces un 10% de descuento en 2 teclados?', { noDice: /\b1,8\b/, tipos: ['teclado'] }],
   ],
 
   'Sobre la tienda': [
@@ -184,6 +190,9 @@ export const PREGUNTAS = {
     ['cómo agrego algo a la bolsa', { dice: /Añadir a la bolsa/ }],
     ['tienen garantía los productos?', { dice: ES_DE_PRUEBA }],
     ['hay un teléfono para llamar?', { dice: /no hay|portafolio/i }],
+    ['a qué hora abren?', { dice: /no hay local|solo en internet/i, noDice: /son las/i }],
+    ['atienden los domingos?', { dice: /no hay local|solo en internet/i }],
+    ['los precios incluyen iva?', { dice: /el que se paga/i, nada: true }],
     ['me llega a puerto montt?', { dice: ES_DE_PRUEBA }],
     ['cuánto cobran por el despacho', { dice: /3\.990/ }],
     ['puedo retirar en persona', { dice: /retiro|demostraci/i }],

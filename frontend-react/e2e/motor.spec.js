@@ -56,6 +56,15 @@ test('lo que se puede calcular se responde al instante y sin error', () => {
   expect(ahora('300 mil con 15% de descuento')).toContain('255.000')
   expect(ahora('¿cuánto es 1 TB en GB?')).toMatch(/1\.0(00|24)/)
   expect(ahora('un teclado mecánico')).toBeFalsy()
+  expect(ahora('¿qué hora es?')).toMatch(/Son las \*\*\d{2}:\d{2}\*\*/)
+})
+
+test('no saca cuentas con un modelo, una cantidad ni un horario', () => {
+  for (const pregunta of [
+    '¿a qué hora abren?', '¿hasta qué hora atienden?', '¿qué hora llega mi pedido?',
+    '¿cuánto sale la RTX 4090 en 12 cuotas?', 'la 9070 en 6 cuotas', '20% de descuento en la 4070', '¿la 4090 tiene IVA incluido?',
+    'un 10% de descuento en 2 teclados', '¿hay 50% en 3 productos?',
+  ]) expect(responderAlInstante(pregunta), pregunta).toBeFalsy()
 })
 
 test('cuenta los días que faltan con el calendario de Chile', () => {
@@ -66,6 +75,11 @@ test('cuenta los días que faltan con el calendario de Chile', () => {
   expect(falta('navidad', '2026-12-25T15:00:00Z')).toBe('¡Hoy es Navidad!')
   expect(falta('año nuevo', '2026-12-31T15:00:00Z')).toBe('Falta **1 día** para Año Nuevo.')
   expect(falta('el 5 de marzo', '2027-03-05T15:00:00Z')).toBe('¡Hoy es el 5 de marzo!')
+  expect(falta('el 18', '2027-09-10T15:00:00Z')).toBe('Faltan **8 días** para Fiestas Patrias.')
+  expect(falta('el 18 de enero', '2027-01-10T15:00:00Z')).toBe('Faltan **8 días** para el 18 de enero.')
+  // El 29 de febrero que viene es el de 2028.
+  expect(falta('el 29 de febrero', '2027-02-28T15:00:00Z')).toBe('Faltan **366 días** para el 29 de febrero.')
+  expect(falta('el 30 de febrero', '2027-02-28T15:00:00Z')).toBe('Esa fecha no existe: febrero no tiene 30 días.')
 })
 
 test('entiende a qué se refiere una pregunta que sigue a otra', async () => {

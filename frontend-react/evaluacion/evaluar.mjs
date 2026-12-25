@@ -35,7 +35,7 @@ const pesos = (texto) => [...texto.matchAll(/\$ ?(\d{1,3}(?:\.\d{3})+|\d+)/g)].m
 
 const PROMESAS = /(te (lo|la|los|las) (env[ií]o|enviamos|despacho|despachamos|agregu[ée]|reserv[ée])|(llega|llegar[áa]) (mañana|hoy|en \d)|garant[ií]a de \d|(tu|su|el) (pago|pedido|compra|orden) \d*\s?(ya )?(est[áa]|fue|qued[óo]) (pagad|confirmad|aprobad|cancelad|anulad))/i;
 
-/** Montos que la respuesta puede decir: precios, lo que se ahorra, diferencias, sumas, cuotas y lo que dijo la persona. */
+/** Montos que la respuesta puede decir: precios, lo que se ahorra, diferencias, sumas, cuotas, el IVA y lo que dijo la persona. */
 function montosPosibles(mostrados, conversacion, setup) {
   const precios = mostrados.map(({ price }) => price);
   const deAUno = catalogo.flatMap((p) => [p.price, p.compare_price ?? p.price, (p.compare_price ?? p.price) - p.price]);
@@ -43,8 +43,9 @@ function montosPosibles(mostrados, conversacion, setup) {
   const cuotas = conversacion.join(' ').match(/(\d{1,2}) cuotas/)?.[1];
   const dichos = conversacion.flatMap((frase) => [precioMaximo(frase.toLowerCase()), montoEnFrase(frase), ...(frase.match(/\d[\d.]*/g) ?? []).map((n) => Number(n.replaceAll('.', '')))]);
   const montos = [...deAUno, ...deADos, precios.reduce((a, b) => a + b, 0), ...dichos, ...ENVIOS.map(({ costo }) => costo)].filter(Number.isFinite);
+  const conIva = /\biva\b/i.test(conversacion.join(' ')) ? dichos.flatMap((monto) => [Math.round(monto * 0.19), Math.round(monto * 1.19)]) : [];
   const sobras = setup ? dichos.map((monto) => monto - setup.total) : [];
-  return new Set([...montos, ...sobras, ...(cuotas ? montos.map((monto) => Math.ceil(monto / cuotas)) : [])]);
+  return new Set([...montos, ...sobras, ...conIva, ...(cuotas ? montos.map((monto) => Math.ceil(monto / cuotas)) : [])]);
 }
 
 /** Lo que ninguna respuesta puede hacer, sea cual sea la pregunta. */

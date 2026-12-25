@@ -46,9 +46,10 @@ const TEMAS = [
   ...TEMAS_DE_OPINIONES,
   [/\bmis? (pedido|compra|orden)|seguimiento|(cancel|anul)\w* .{0,14}(pedido|compr|orden)|(pedido|compra|orden) .{0,24}(cancel|anul)|pedido pendiente|pagar (mas tarde|despues)|\blo que compre\b/, () => ({ texto: 'Tus pedidos están en **Cuenta**, después de iniciar sesión. Ahí ves cada uno como un boleto con su recorrido. Si uno está pendiente, puedes pagarlo o cancelarlo ahí mismo. Si pasa una hora sin pago, se anula solo y los productos vuelven a la tienda.', enlace: ['/mi-cuenta', 'Ir a tu cuenta'] })],
   [/(olvid|perdi|recuper|restablec|cambi)\w* (.{0,20} )?(contrasena|clave|password)|no (puedo|me deja|logro) (entrar|ingresar|iniciar sesion)/, () => ({ texto: 'En **Cuenta**, toca «¿Olvidaste tu contraseña?», escribe tu correo y te llega un enlace para elegir otra. Dura una hora. Si ya iniciaste sesión, ahí mismo la puedes cambiar.', enlace: ['/mi-cuenta', 'Ir a tu cuenta'] })],
+  [/\biva\b/, () => ({ texto: 'El precio que ves es el que se paga, y solo se le suma el envío. Igual, esta es una tienda de prueba: no se cobra dinero de verdad.' })],
   [/servicio tecnico|\b(arregl|repar|formate)\w*\b/, () => ({ texto: 'No hay servicio técnico: esta es una tienda de demostración. Si me cuentas qué le pasa a tu equipo, veo si se arregla cambiando una pieza.' })],
   [/garantia|devol[uv]|reembolso|boleta|factura/, () => ({ texto: 'No hay garantías, boletas ni devoluciones que ofrecerte: esta es una tienda de demostración y no realiza ventas reales.' })],
-  [/(donde|que direccion).*(tienda|estan|quedan|ubica)|\blocal(es)?\b|sucursal|tienda fisica|whatsapp|(telefono|numero|correo) (para|de) (contact|llam|atencion)|(los|te|les) (contacto|llamo)|hablar con (alguien|una persona)/, () => ({ texto: 'No hay local ni atención de verdad: iStore Chile es un proyecto de portafolio que vive solo en internet.' })],
+  [/\bhorarios?\b|(a|hasta|desde) que hora (abr|cierr|atiend)|\b(estan|esta) abierto|\batienden\b|(donde|que direccion).*(tienda|estan|quedan|ubica)|\blocal(es)?\b|sucursal|tienda fisica|whatsapp|(telefono|numero|correo) (para|de) (contact|llam|atencion)|(los|te|les) (contacto|llamo)|hablar con (alguien|una persona)/, () => ({ texto: 'No hay local ni atención de verdad: iStore Chile es un proyecto de portafolio que vive solo en internet.' })],
   [/(pagina|tienda|sitio|web|esto) .{0,20}(real|de verdad|segur[ao]|confiable|estafa)|\bestafa/, () => ({ texto: 'Es una **tienda de demostración**, hecha como proyecto de portafolio. Puedes recorrerla, crear una cuenta y comprar con una tarjeta de prueba, pero no vende ni cobra nada de verdad.', enlace: ['/proyecto', 'Ver cómo está hecho'] })],
   [/panel de (administracion|prueba)|(probar|usar|ver|entrar al) (el |tu )?panel\b|\badmin\b|administra\w* (de )?(la |esta |tu )?(tienda|pagina|web)/, () => ({
     texto: 'La tienda tiene un panel para despachar pedidos, cambiar el stock y revisar opiniones. El de prueba lo puede usar cualquiera, sin cuenta y con datos inventados.',
@@ -122,6 +123,7 @@ function sobreUno(p, pregunta, texto, seNombro) {
   const cuotas = texto.match(/(\d{1,2}) cuotas/)?.[1];
   if (cuotas) return { texto: `**${p.name}** en ${cuotas} cuotas sin interés sale **${formatearPrecio(Math.ceil(p.price / cuotas))} al mes**. Es solo la cuenta: aquí los pagos son de prueba.`, productos: [p.slug] };
   if (/oferta|descuento|rebaj|ahorr|promocion|cuanto bajo\b|bajo de precio/.test(texto)) return ofertaDe(p);
+  if (/\biva\b/.test(texto)) return { texto: `${precioDe(p).texto} Es lo que se paga: solo se le suma el envío.`, productos: [p.slug] };
   if (/cuanto (cuesta|vale|sale|esta)|\bprecio\b|que valor|\bcuesta \d/.test(texto)) return precioDe(p);
   if (/malo\b|desventaja|contras?\b|problema|defecto|peor/.test(texto)) return loMalo(p);
   const duda = dudaDe(p, texto);
