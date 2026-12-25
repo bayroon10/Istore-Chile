@@ -18,6 +18,11 @@ const RECORRIDOS = [
   ['audio', 'Audio', 'bg-rosado text-cal rotate-2'],
 ];
 
+// Lo que se espera la animación después de tocar «Súbete». Si no llega, se muestra la foto fija.
+const PACIENCIA = 1500;
+/** ¿La página sigue donde la tocaron? Si la persona siguió bajando por su cuenta, ya no hay que llevarla. */
+const sigueEn = (lugar) => lugar !== null && Math.abs(window.scrollY - lugar) < 40;
+
 const puedeMoverse = () => 'WebGL2RenderingContext' in window
   && !menosMovimiento()
   && !navigator.connection?.saveData;
@@ -39,7 +44,7 @@ function Foto({ nombre, vertical, prioridad = false }) {
 }
 
 /** Lo que va sobre la foto de la micro por fuera: el título, las categorías y el botón de Santi. */
-function Frente({ vertical, conCielo, alSubir }) {
+function Frente({ vertical, conCielo, alSubir, esperando }) {
   return (
     <>
       {conCielo && <h1 className="titulo-cielo letrero text-cal">{TITULO}</h1>}
@@ -75,7 +80,7 @@ function Frente({ vertical, conCielo, alSubir }) {
 
       <div className="subida" data-lugar={conCielo ? 'calle' : vertical ? 'frente' : 'capo'}>
         <a href="#adentro" onClick={alSubir} className="boton boton-negro">
-          Súbete <ArrowDown aria-hidden="true" className="size-5" />
+          Súbete <ArrowDown aria-hidden="true" className={`size-5 ${esperando ? 'animate-bounce' : ''}`} />
         </a>
         <a href="#catalogo" className="boton bg-cal text-asfalto hover:bg-fluor">Ver el catálogo</a>
       </div>
@@ -141,20 +146,33 @@ function Adentro({ toma, fijo }) {
 function Escenas({ vertical, conCielo }) {
   const raiz = useRef(null);
   const viaje = useRef(null);
+  // Si tocan «Súbete» antes de que cargue la animación: dónde estaba la página, para subir apenas se pueda.
+  const porSubir = useRef(null);
+  const [esperando, setEsperando] = useState(false);
   const [viva, setViva] = useState(puedeMoverse);
   const [adentro, setAdentro] = useState(false);
   const toma = TOMAS[vertical ? 'vertical' : 'horizontal'];
 
+  const subirAhora = (como) => {
+    if (sigueEn(porSubir.current)) como();
+    porSubir.current = null;
+    setEsperando(false);
+  };
+
   useEffect(() => {
-    if (!viva) return undefined;
+    if (!viva) {
+      subirAhora(() => document.getElementById('adentro').scrollIntoView({ behavior: desplazar() }));
+      return undefined;
+    }
     let vigente = true;
     // La animación se prepara cuando la página ya cargó, para que la primera foto aparezca rápido.
     const empezar = () => {
       import('./portada/viaje')
         .then(({ iniciarViaje }) => (vigente ? iniciarViaje(raiz.current, { alEntrar: setAdentro }) : null))
         .then((iniciado) => {
-          if (vigente) viaje.current = iniciado;
-          else iniciado?.terminar();
+          if (!vigente) return iniciado?.terminar();
+          viaje.current = iniciado;
+          return subirAhora(iniciado.subir);
         })
         .catch(() => vigente && setViva(false));
     };
@@ -167,10 +185,21 @@ function Escenas({ vertical, conCielo }) {
     };
   }, [viva]);
 
+  useEffect(() => {
+    if (!esperando) return undefined;
+    const reloj = setTimeout(() => {
+      if (sigueEn(porSubir.current)) setViva(false);
+      else setEsperando(false);
+    }, PACIENCIA);
+    return () => clearTimeout(reloj);
+  }, [esperando]);
+
   const subir = (evento) => {
     if (!viva) return;
     evento.preventDefault();
-    viaje.current?.subir();
+    if (viaje.current) return viaje.current.subir();
+    porSubir.current = window.scrollY;
+    setEsperando(true);
   };
 
   return (
@@ -180,13 +209,13 @@ function Escenas({ vertical, conCielo }) {
           <Foto nombre="micro" vertical={vertical} prioridad />
         </div>
         {viva && <canvas aria-hidden="true" className="opacity-0 transition-opacity duration-300" />}
-        <div data-capa="frente" className="capa absolute inset-0"><Frente vertical={vertical} conCielo={conCielo} alSubir={subir} /></div>
+        <div data-capa="frente" className="capa absolute inset-0"><Frente vertical={vertical} conCielo={conCielo} alSubir={subir} esperando={esperando} /></div>
         {viva && (
           <div inert={!adentro} data-adentro={adentro} className="adentro absolute inset-0 text-cal"><Adentro toma={toma} /></div>
         )}
       </div>
       {!viva && (
-        <div id="adentro" className="escena text-cal">
+        <div id="adentro" className="escena -scroll-mt-4 text-cal">
           <div className="lamina" style={{ '--razon': toma.razon, '--corte': toma.corteAdentro }}>
             <Foto nombre="adentro" vertical={vertical} />
           </div>

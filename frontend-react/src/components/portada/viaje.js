@@ -139,6 +139,8 @@ export async function iniciarViaje(raiz, { alEntrar }) {
   return {
     /** Lleva la página hasta el interior, como si la micro avanzara sola. */
     subir() {
+      // Recién creado todavía no sabe dónde empieza ni dónde termina.
+      if (!recorrido.scrollTrigger.end) recorrido.scrollTrigger.refresh();
       const { start, end } = recorrido.scrollTrigger;
       const destino = start + (end - start) * PARADA;
       const punto = { y: window.scrollY };

@@ -61,6 +61,30 @@ test('sin tarjeta gráfica, la portada muestra igual los productos y lleva a cad
   await expect(page.locator('#catalogo')).toBeInViewport()
 })
 
+test.describe('tocar «Súbete» apenas abre la página', () => {
+  // El service worker traería la animación por su cuenta.
+  test.use({ serviceWorkers: 'block' })
+
+  for (const [caso, llega] of [['sube cuando llega la animación', true], ['baja a la foto fija si la animación se demora', false]]) {
+    test(caso, async ({ page }) => {
+      await simularApi(page)
+      let soltar
+      const espera = new Promise((listo) => { soltar = listo })
+      await page.route(/viaje-.*\.js/, async (route) => { await espera; return route.continue() })
+      await page.goto('/')
+
+      const subete = page.locator('.portada-viva').getByRole('link', { name: 'Súbete' })
+      await subete.click()
+      await expect(subete.locator('.animate-bounce')).toBeVisible()
+      if (llega) soltar()
+      // En un equipo lento la animación también puede pasarse del tiempo.
+      await expect(page.locator(llega ? '[data-adentro=true], #adentro' : '#adentro').getByRole('heading', { name: 'Toma asiento' })).toBeInViewport()
+      await expect.poll(() => page.evaluate(() => window.scrollY / window.innerHeight)).toBeGreaterThan(0.5)
+      await expect(page.locator('.animate-bounce')).toHaveCount(0)
+    })
+  }
+})
+
 const FORMAS = [[1440, 900], [1024, 768], [950, 917], [768, 1024], [412, 915], [390, 664], [344, 882], [844, 390]]
 
 for (const [width, height] of FORMAS) {
