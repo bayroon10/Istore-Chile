@@ -13,12 +13,16 @@ export function CartProvider({ children }) {
   const [cart, setCart] = useState(null);
   const [fallo, setFallo] = useState(false);
   const [verCarrito, setVerCarrito] = useState(false);
+  // Lo que se tocó para abrir la bolsa: al cerrarla, el teclado vuelve ahí.
+  const seAbrioDesde = useRef(null);
   const pedidas = useRef(0);
   const mostrada = useRef(0);
 
-  const abrirCarrito = useCallback(() => setVerCarrito(true), []);
+  const abrirCarrito = useCallback(() => {
+    seAbrioDesde.current = document.activeElement;
+    setVerCarrito(true);
+  }, []);
   const cerrarCarrito = useCallback(() => setVerCarrito(false), []);
-  const toggleCarrito = useCallback(() => setVerCarrito((antes) => !antes), []);
 
   // Cada respuesta trae la bolsa completa. Si llegan desordenadas, no se vuelve a mostrar una más antigua.
   const alLlegar = useCallback(() => {
@@ -61,7 +65,7 @@ export function CartProvider({ children }) {
     verCarrito,
     abrirCarrito,
     cerrarCarrito,
-    toggleCarrito,
+    seAbrioDesde,
 
     addItem,
     updateQuantity,

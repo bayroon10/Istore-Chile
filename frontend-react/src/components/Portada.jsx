@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import useMedia from '../hooks/useMedia';
 import { productoDeCopia } from '../lib/catalogo';
 import { formatearPrecio } from '../lib/formato';
+import { desplazar, menosMovimiento } from '../lib/movimiento';
 import { abrirSanti } from '../lib/santi';
 import { tocarTimbre } from '../lib/sonidos';
 import { CON_CIELO, TOMAS, VERTICAL } from './portada/tomas';
@@ -18,7 +19,7 @@ const RECORRIDOS = [
 ];
 
 const puedeMoverse = () => 'WebGL2RenderingContext' in window
-  && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  && !menosMovimiento()
   && !navigator.connection?.saveData;
 
 /** Las dos medidas de una foto de la portada y el ancho con que se ve, para que el navegador baje solo la que necesita. */
@@ -90,7 +91,7 @@ function Adentro({ toma, fijo }) {
     setParada(true);
     tocarTimbre();
     setTimeout(() => {
-      document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('catalogo')?.scrollIntoView({ behavior: desplazar() });
       setParada(false);
     }, 900);
   };

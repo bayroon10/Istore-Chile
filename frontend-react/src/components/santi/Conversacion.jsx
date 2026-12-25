@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
 import useVoz from '../../hooks/useVoz';
+import { desplazar, menosMovimiento } from '../../lib/movimiento';
 import { enviar, preguntarDeNuevo } from '../../lib/santi/charla';
 import { mensajesDe, mirarChat, useSanti } from '../../lib/santi/estado';
 import { prepararFoto } from '../../lib/santi/foto';
@@ -43,7 +44,7 @@ export default function Conversacion({ amplia = false, viendo, alAbrirProducto, 
   useLayoutEffect(() => {
     const pregunta = caja.current?.querySelector('.turno:last-of-type');
     if (!pregunta) return;
-    const suave = yaMostrada.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const suave = yaMostrada.current && !menosMovimiento();
     caja.current.scrollTo({ top: pregunta.offsetTop - 16, behavior: suave ? 'smooth' : 'instant' });
     yaMostrada.current = true;
   }, [ultimo?.id]);
@@ -131,7 +132,7 @@ export default function Conversacion({ amplia = false, viendo, alAbrirProducto, 
       </div>
 
       {hayMasAbajo && turnos.length > 0 && (
-        <button onClick={() => caja.current.scrollTo({ top: caja.current.scrollHeight, behavior: 'smooth' })} aria-label="Ir al final" className="absolute bottom-36 left-1/2 flex size-11 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full bg-asfalto text-micro shadow-lg hover:bg-micro hover:text-asfalto">
+        <button onClick={() => caja.current.scrollTo({ top: caja.current.scrollHeight, behavior: desplazar() })} aria-label="Ir al final" className="absolute bottom-36 left-1/2 flex size-11 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full bg-asfalto text-micro shadow-lg hover:bg-micro hover:text-asfalto">
           <ArrowDown aria-hidden="true" className="size-5" strokeWidth={2.75} />
         </button>
       )}

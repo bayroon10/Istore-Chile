@@ -1,5 +1,6 @@
 import { ArrowUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { desplazar } from '../lib/movimiento';
 import { tocarTimbre } from '../lib/sonidos';
 
 const COLUMNAS = [
@@ -12,7 +13,7 @@ const COLUMNAS = [
 export default function Footer() {
   const volver = () => {
     tocarTimbre();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: desplazar() });
   };
 
   return (

@@ -17,7 +17,7 @@ async function antesYDespues(page, ruta, piezas) {
   const antes = await lugares()
   await page.unroute('**/assets/index-*.js')
   await page.goto(ruta)
-  await expect(page.locator('#root > [inert]')).toHaveCount(0)
+  await expect(page.locator('#root > [inert] header')).toHaveCount(0)
   return [antes, await lugares()]
 }
 
@@ -67,7 +67,7 @@ test('en el celular se baja solo lo que se va a ver', async ({ page }) => {
   expect(bajadas.filter((foto) => foto.includes('paradero'))).toEqual([])
 
   // La foto de la bolsa vacía llega cuando alguien la abre.
-  await page.getByRole('button', { name: 'Abrir bolsa de compras' }).click()
+  await page.getByRole('button', { name: 'Abrir bolsa' }).click()
   await expect.poll(() => bajadas.filter((foto) => foto.includes('paradero')).length).toBe(1)
 })
 

@@ -1,3 +1,5 @@
+import { menosMovimiento } from './movimiento';
+
 let avisarLlegada = null;
 
 /** Lo llama la página nueva cuando ya se dibujó. */
@@ -13,7 +15,7 @@ export const paginaLista = () => {
 export function crecerFoto(evento, navegar, destino) {
   const abreAparte = evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey;
   const foto = evento.currentTarget.closest('.casa')?.querySelector('.casa-foto');
-  if (abreAparte || !foto || !document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (abreAparte || !foto || !document.startViewTransition || menosMovimiento()) return;
 
   evento.preventDefault();
   document.querySelectorAll('.foto-viajera').forEach((otra) => { otra.style.viewTransitionName = 'none'; });

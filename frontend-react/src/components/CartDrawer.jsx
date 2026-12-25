@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Minus, Plus, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../hooks/useCart';
+import useMedia from '../hooks/useMedia';
 import { avisar } from '../lib/aviso';
 import { formatearPrecio } from '../lib/formato';
 import ProductoImagen from './ProductoImagen';
@@ -30,7 +31,7 @@ function Linea({ item, ocupado, alCambiar, alQuitar }) {
         </div>
         <div className="flex items-center gap-2">
           <button disabled={ocupado} onClick={() => alCambiar(item.quantity - 1)} aria-label={`Disminuir cantidad de ${item.product_name}`} className={CANTIDAD}><Minus aria-hidden="true" className="size-4" strokeWidth={3} /></button>
-          <span className="min-w-6 text-center font-bold">{item.quantity}</span>
+          <span aria-live="polite" className="min-w-6 text-center font-bold">{item.quantity}</span>
           <button disabled={ocupado} onClick={() => alCambiar(item.quantity + 1)} aria-label={`Aumentar cantidad de ${item.product_name}`} className={CANTIDAD}><Plus aria-hidden="true" className="size-4" strokeWidth={3} /></button>
           <button disabled={ocupado} onClick={alQuitar} className="ml-auto cursor-pointer py-2 text-sm font-semibold text-rojo underline-offset-4 hover:underline disabled:cursor-not-allowed">Eliminar</button>
         </div>
@@ -49,8 +50,10 @@ function Linea({ item, ocupado, alCambiar, alQuitar }) {
 
 /** La bolsa de compras. Se abre por la derecha y parece un boleto de micro. */
 export default function CartDrawer() {
-  const { verCarrito, cerrarCarrito, items, fallo, totalItems, totalPrice, updateQuantity, removeItem, refreshCart } = useCart();
+  const { verCarrito, cerrarCarrito, seAbrioDesde, items, fallo, totalItems, totalPrice, updateQuantity, removeItem, refreshCart } = useCart();
   const navegar = useNavigate();
+  const panel = useRef(null);
+  const enCelular = useMedia('(max-width: 39.99rem)');
   const porArreglar = items.some(problemaDe);
   // Mientras se guarda un cambio, esa línea queda bloqueada.
   const [ocupados, setOcupados] = useState({});
@@ -68,10 +71,22 @@ export default function CartDrawer() {
 
   useEffect(() => {
     if (!verCarrito) return undefined;
+    const desde = seAbrioDesde.current;
     const alPresionar = (evento) => evento.key === 'Escape' && cerrarCarrito();
     window.addEventListener('keydown', alPresionar);
-    return () => window.removeEventListener('keydown', alPresionar);
-  }, [verCarrito, cerrarCarrito]);
+    panel.current.focus();
+    return () => {
+      window.removeEventListener('keydown', alPresionar);
+      desde?.focus({ preventScroll: true });
+    };
+  }, [verCarrito, cerrarCarrito, seAbrioDesde]);
+
+  // En el celular tapa toda la pantalla: que no se mueva lo de atrás.
+  useEffect(() => {
+    if (!verCarrito || !enCelular) return undefined;
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.documentElement.style.overflow = ''; };
+  }, [verCarrito, enCelular]);
 
   const irAlCatalogo = () => {
     cerrarCarrito();
@@ -91,10 +106,13 @@ export default function CartDrawer() {
         className={`fixed inset-0 z-[140] bg-asfalto/70 transition-opacity duration-300 ${verCarrito ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
       />
       <div
+        ref={panel}
         role="dialog"
+        aria-modal="true"
         aria-label="Bolsa de compras"
+        tabIndex={-1}
         inert={!verCarrito}
-        className={`fixed inset-y-0 right-0 z-[150] flex w-full max-w-md flex-col bg-papel text-asfalto transition-[translate,visibility] duration-500 ease-frenada ${verCarrito ? 'translate-x-0' : 'invisible translate-x-full'}`}
+        className={`fixed inset-y-0 right-0 z-[150] flex w-full max-w-md flex-col bg-papel text-asfalto outline-none duration-500 ease-frenada ${verCarrito ? 'translate-x-0 transition-[translate]' : 'invisible translate-x-full transition-[translate,visibility]'}`}
       >
         <div className="solera flex items-center justify-between px-5 py-4">
           <h2 className="letrero text-4xl">Tu bolsa ({totalItems})</h2>

@@ -1,4 +1,5 @@
 import { productosNombrados } from '../catalogo.js';
+import { menosMovimiento } from '../movimiento.js';
 import { conversar } from './conexion.js';
 import { nombrados } from './entender.js';
 import { alguienMira, cambiar, cambiarCharlas, escribirEn, leer, mensajesDe } from './estado.js';
@@ -39,7 +40,7 @@ function maquinaDeEscribir(alMostrar) {
   let reloj = null;
   let alTerminar = null;
   const avanzar = () => {
-    const deGolpe = document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const deGolpe = document.hidden || menosMovimiento();
     const cuantos = deGolpe ? pendiente.length : Math.max(2, Math.ceil(pendiente.length / 14));
     mostrado += pendiente.slice(0, cuantos);
     pendiente = pendiente.slice(cuantos);

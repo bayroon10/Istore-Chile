@@ -35,18 +35,20 @@ export default function Buscador({ abierto, alCerrar, alAbrir }) {
 
   useEffect(() => {
     if (abierto && !dialogo.current.open) dialogo.current.showModal();
-    if (!abierto && dialogo.current.open) dialogo.current.close();
   }, [abierto]);
 
-  const cerrar = () => {
+  // Se cierra antes de ir a otra parte: mientras está abierto, el teclado no puede salir de aquí.
+  const cerrar = () => dialogo.current.close();
+
+  const alCerrarse = () => {
     setTexto('');
     setActivo(0);
     alCerrar();
   };
 
   const preguntar = () => {
-    abrirSanti(consulta);
     cerrar();
+    abrirSanti(consulta);
   };
 
   // La última opción siempre es preguntarle a Santi.
@@ -54,8 +56,8 @@ export default function Buscador({ abierto, alCerrar, alAbrir }) {
     evento.preventDefault();
     if (!consulta) return;
     if (activo < resultados.length) {
-      navegar(`/producto/${resultados[activo].slug}`);
       cerrar();
+      navegar(`/producto/${resultados[activo].slug}`);
     } else {
       preguntar();
     }
@@ -73,7 +75,7 @@ export default function Buscador({ abierto, alCerrar, alAbrir }) {
     <dialog
       ref={dialogo}
       aria-label="Buscar en la tienda"
-      onClose={cerrar}
+      onClose={alCerrarse}
       onClick={(evento) => evento.target === dialogo.current && cerrar()}
       className="m-auto mt-[10dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-[10px] bg-cemento p-0 text-asfalto backdrop:bg-asfalto/75"
     >
@@ -92,6 +94,8 @@ export default function Buscador({ abierto, alCerrar, alAbrir }) {
         </label>
       </form>
 
+      {/* Con las flechas el foco sigue en el campo, así que el lector de pantalla se entera por aquí de cuál está marcado. */}
+      <p role="status" className="sr-only">{consulta && `${resultados[activo]?.name ?? 'Preguntarle a Santi'}, ${activo + 1} de ${resultados.length + 1}`}</p>
       <div className="space-y-2 p-3">
         {!consulta && <p className="px-3 py-8 text-center font-medium text-humo">Prueba con «teclado», «Sony» o «monitor hasta 700 mil».</p>}
         {resultados.map((p, i) => (

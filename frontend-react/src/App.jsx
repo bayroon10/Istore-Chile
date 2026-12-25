@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
+import { useCart } from './hooks/useCart'
 
 import Tienda from './pages/Tienda'
 import Producto from './pages/Producto'
@@ -52,13 +53,16 @@ function RutaProtegida({ children }) {
 }
 
 export default function App() {
+  const { verCarrito } = useCart();
+
   return (
     <Router>
       <DesplazarAlNavegar />
-      <div className="min-h-screen">
+      {/* Con la bolsa abierta, lo de atrás no recibe el teclado. */}
+      <div inert={verCarrito} className="min-h-screen">
         <Navbar />
 
-        <main className="pt-(--barra)">
+        <main tabIndex={-1} className="pt-(--barra) outline-none">
           <Routes>
             {/* Páginas principales */}
             <Route path="/" element={<Tienda />} />
@@ -92,10 +96,10 @@ export default function App() {
 
         <BarraComparar />
 
-        <CartDrawer />
-
         <Lanzador />
       </div>
+
+      <CartDrawer />
     </Router>
   )
 }

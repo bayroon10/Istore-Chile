@@ -38,7 +38,8 @@ export default function BotonAgregar({ producto, className = '', texto = TEXTOS.
   return (
     <button
       onClick={() => visible === 'listo' && agregar()}
-      disabled={visible === 'agotado' || visible === 'loading'}
+      disabled={visible === 'agotado'}
+      aria-busy={visible === 'loading'}
       className={`boton ${ESTILOS[visible]} ${className}`}
     >
       {visible === 'loading' && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}

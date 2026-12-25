@@ -35,16 +35,18 @@ export default function Bienvenida({ viendo, amplia, alElegir }) {
           </button>
         ))}
       </div>
-      <ul id={`${id}-ideas`} role="tabpanel" aria-labelledby={`${id}-tema-${abierto}`} className={`mt-3 ${amplia ? 'grid gap-2 sm:grid-cols-2' : 'space-y-2'}`}>
-        {inicios[abierto][1].map((idea) => (
-          <li key={idea}>
-            <button onClick={() => alElegir(idea)} className="group flex min-h-13 w-full cursor-pointer items-center justify-between gap-3 rounded-chapa bg-papel px-4 py-2.5 text-left font-bold leading-snug transition-colors hover:bg-micro">
-              {idea}
-              <ArrowRight aria-hidden="true" className="size-5 shrink-0 transition-transform group-hover:translate-x-1" strokeWidth={2.5} />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div id={`${id}-ideas`} role="tabpanel" aria-labelledby={`${id}-tema-${abierto}`} className="mt-3">
+        <ul className={amplia ? 'grid gap-2 sm:grid-cols-2' : 'space-y-2'}>
+          {inicios[abierto][1].map((idea) => (
+            <li key={idea}>
+              <button onClick={() => alElegir(idea)} className="group flex min-h-13 w-full cursor-pointer items-center justify-between gap-3 rounded-chapa bg-papel px-4 py-2.5 text-left font-bold leading-snug transition-colors hover:bg-micro">
+                {idea}
+                <ArrowRight aria-hidden="true" className="size-5 shrink-0 transition-transform group-hover:translate-x-1" strokeWidth={2.5} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

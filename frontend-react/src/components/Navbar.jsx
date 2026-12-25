@@ -35,7 +35,7 @@ function Enlace({ to, texto, icono, contador = 0, className = '' }) {
 /** Menú de arriba. */
 export default function Navbar() {
   const { user } = useAuth();
-  const { totalItems, toggleCarrito } = useCart();
+  const { totalItems, abrirCarrito } = useCart();
   const favoritos = useFavoritos();
   const [buscando, setBuscando] = useState(false);
   const abrir = useCallback(() => setBuscando(true), []);
@@ -43,6 +43,7 @@ export default function Navbar() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 h-(--barra) border-b-4 border-asfalto bg-micro text-asfalto [view-transition-name:barra]">
+      <button onClick={() => document.querySelector('main').focus()} className="boton boton-negro sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-2 focus:z-10 focus:min-h-11 focus:px-4">Saltar al contenido</button>
       <nav aria-label="Principal" className="mx-auto flex h-full max-w-[110rem] items-center gap-0.5 px-3 sm:gap-1 sm:px-6">
         <Link to="/" className="letrero mr-auto whitespace-nowrap pt-1 text-[1.7rem] normal-case! sm:text-[2.1rem] lg:mr-6">iStore Chile</Link>
 
@@ -56,7 +57,7 @@ export default function Navbar() {
           <span className="truncate max-lg:sr-only">Buscar en la tienda o preguntar</span>
           <kbd aria-hidden="true" className="ml-auto hidden shrink-0 whitespace-nowrap rounded border border-humo/40 px-1.5 py-0.5 font-sans text-xs lg:inline">Ctrl K</kbd>
         </button>
-        <button onClick={toggleCarrito} aria-label={`Abrir bolsa de compras${totalItems > 0 ? ` (${totalItems})` : ''}`} className={`${BOTON} ml-1 bg-asfalto text-cal hover:bg-azul lg:px-4`}>
+        <button onClick={abrirCarrito} aria-label={`Abrir bolsa${totalItems > 0 ? ` (${totalItems})` : ''}`} className={`${BOTON} ml-1 bg-asfalto text-cal hover:bg-azul lg:px-4`}>
           <ShoppingBag {...ICONO} />
           <span className="hidden lg:inline">Bolsa</span>
           <Contador valor={totalItems} className="bg-micro text-asfalto" />
