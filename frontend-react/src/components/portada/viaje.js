@@ -10,11 +10,12 @@ const ADENTRO = 0.6; // Desde esta parte del recorrido ya se está dentro de la 
 const PARADA = 0.86; // Hasta dónde lleva el botón «Súbete».
 const ORILLA = 8; // Los carteles de precio no se acercan más que esto al borde de la pantalla.
 
-const urlsDe = (vertical, ancho) => {
+/** Las fotos que usa el pintor. La de afuera es la misma que la página ya bajó. */
+const urlsDe = (vertical, ancho, yaBajada) => {
   const forma = vertical ? 'v' : 'h';
   const medida = vertical ? (ancho > 720 ? 1080 : 720) : (ancho > 1280 ? 1920 : 1280);
   return {
-    fuera: `/calle/micro-${forma}-${medida}.webp`,
+    fuera: yaBajada || `/calle/micro-${forma}-${medida}.webp`,
     dentro: `/calle/adentro-${forma}-${medida}.webp`,
     fueraFondo: `/calle/micro-${forma}-fondo.webp`,
     dentroFondo: `/calle/adentro-${forma}-fondo.webp`,
@@ -32,7 +33,7 @@ export async function iniciarViaje(raiz, { alEntrar }) {
   const puestos = [...raiz.querySelectorAll('[data-puesto]')].map((nodo) => ({ nodo, cartel: nodo.firstElementChild, ancho: 0, corrida: 0 }));
   const vertical = window.matchMedia(VERTICAL).matches;
   const toma = TOMAS[vertical ? 'vertical' : 'horizontal'];
-  const pintor = await crearPintor(lienzo, toma, urlsDe(vertical, escena.clientWidth * Math.min(window.devicePixelRatio, 1.5)));
+  const pintor = await crearPintor(lienzo, toma, urlsDe(vertical, escena.clientWidth * Math.min(window.devicePixelRatio, 1.5), raiz.querySelector('.lamina > img')?.currentSrc));
 
   const camara = { avance: 0, adentro: -0.22, vidrio: 0, corte: toma.corte, x: 0, y: 0, frente: 1 };
   let medida = { ancho: 0, alto: 0, anchoFoto: 0, altoFoto: 0 };

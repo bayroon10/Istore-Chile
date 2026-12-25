@@ -81,11 +81,12 @@ function compilar(gl, tipo, codigo) {
   return pieza;
 }
 
+/** Una foto lista para la tarjeta gráfica. Se prepara aparte, porque entregar la imagen directo trababa el celular. */
 async function cargarFoto(url) {
-  const foto = new Image();
-  foto.src = url;
-  await foto.decode();
-  return foto;
+  // La de afuera ya se bajó para mostrar la página: con force-cache se usa esa misma.
+  const respuesta = await fetch(url, { cache: 'force-cache' });
+  if (!respuesta.ok) throw new Error(`No se pudo bajar ${url}`);
+  return createImageBitmap(await respuesta.blob());
 }
 
 /**
@@ -122,6 +123,7 @@ export async function crearPintor(lienzo, toma, urls) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform1i(gl.getUniformLocation(programa, nombre), i);
+    fotos[i].close();
   });
 
   const u = (nombre) => gl.getUniformLocation(programa, nombre);

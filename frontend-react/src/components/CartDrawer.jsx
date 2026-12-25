@@ -54,6 +54,9 @@ export default function CartDrawer() {
   const porArreglar = items.some(problemaDe);
   // Mientras se guarda un cambio, esa línea queda bloqueada.
   const [ocupados, setOcupados] = useState({});
+  // La foto de la bolsa vacía se baja recién cuando alguien la abre.
+  const [seAbrio, setSeAbrio] = useState(false);
+  if (verCarrito && !seAbrio) setSeAbrio(true);
 
   const conEspera = async (id, accion) => {
     if (ocupados[id]) return;
@@ -102,7 +105,7 @@ export default function CartDrawer() {
 
         {items.length === 0 ? (
           <div className="relative flex flex-1 flex-col overflow-hidden bg-[#4d9a95]">
-            <img src="/calle/paradero-1100.webp" alt="" loading="lazy" className="absolute inset-x-0 bottom-0 h-3/5 w-full object-cover object-[78%_100%]" />
+            {seAbrio && <img src="/calle/paradero-1100.webp" alt="" className="absolute inset-x-0 bottom-0 h-3/5 w-full object-cover object-[78%_100%]" />}
             <div className="relative bg-linear-to-b from-[#3b8680] from-70% to-transparent px-6 pb-24 pt-12 text-cal">
               <p className="letrero text-5xl">{fallo ? 'La micro viene atrasada' : 'Aquí no ha subido nadie'}</p>
               <p role={fallo ? 'alert' : undefined} className="mt-3 text-lg font-medium leading-snug">{fallo ? 'No pudimos cargar tu bolsa. El servidor puede estar despertando.' : 'Tu bolsa está vacía.'}</p>

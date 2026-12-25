@@ -22,8 +22,10 @@ function Mural({ lineas, muro }) {
  */
 export default function ProductoImagen({ src, nombre, categoria = '', className = '', tamano = '80px', prioridad = false, mural }) {
   const [fallidas, setFallidas] = useState([]);
+  // La máscara del nombre pintado es otra descarga: espera a la foto, que solo se baja cuando está por verse.
+  const [cargada, setCargada] = useState(prioridad);
   const alFallar = (url) => () => setFallidas((antes) => [...antes, url]);
-  const carga = prioridad ? { fetchPriority: 'high' } : { loading: 'lazy' };
+  const carga = prioridad ? { fetchPriority: 'high', decoding: 'sync' } : { loading: 'lazy' };
 
   if (tieneFotoPropia(src) && !fallidas.includes(src)) {
     return <img src={src} alt={nombre} {...carga} onError={alFallar(src)} className={className} />;
@@ -39,10 +41,11 @@ export default function ProductoImagen({ src, nombre, categoria = '', className 
           src={foto.grande}
           alt={`${nombre} (imagen referencial)`}
           {...carga}
+          onLoad={() => setCargada(true)}
           onError={alFallar(foto.grande)}
           className={`${className} foto-referencial absolute inset-0 size-full! max-h-none! max-w-none! rounded-[inherit] object-cover!`}
         />
-        {murales[mural] && <Mural lineas={murales[mural]} muro={foto.muro} />}
+        {cargada && murales[mural] && <Mural lineas={murales[mural]} muro={foto.muro} />}
       </>
     );
   }
