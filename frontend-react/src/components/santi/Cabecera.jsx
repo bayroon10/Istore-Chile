@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RotateCw } from 'lucide-react';
+import useMedia from '../../hooks/useMedia';
 import { reintentarIA } from '../../lib/santi/charla';
 import { mensajesDe, useSanti } from '../../lib/santi/estado';
 import { describirPaso } from '../../lib/santi/pasos';
@@ -32,11 +33,12 @@ function useAnimo() {
   return { cara: 'atento', texto: 'Pregúntame lo que quieras' };
 }
 
-/** Cabecera del chat. Parte grande y se achica cuando empieza la conversación. */
+/** Cabecera del chat. Parte grande y se achica cuando empieza la conversación, o si la pantalla no da para las dos cosas. */
 export default function Cabecera({ children, amplia = false, viendo }) {
   const estado = useSanti();
   const { cara, texto } = useAnimo();
-  const grande = mensajesDe(estado).length === 0;
+  const cabe = useMedia('(min-width: 22rem) and (min-height: 30rem)');
+  const grande = cabe && mensajesDe(estado).length === 0;
   const Titulo = amplia ? 'h1' : 'h2';
 
   return (

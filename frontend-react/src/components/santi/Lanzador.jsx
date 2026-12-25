@@ -54,7 +54,7 @@ export default function Lanzador() {
         id="santi"
         aria-label="Chat con Santi"
         onKeyDown={(evento) => evento.key === 'Escape' && cerrar()}
-        className="santi-panel fixed inset-x-0 top-0 z-[90] flex h-dvh flex-col overflow-hidden bg-cemento sm:inset-x-auto sm:top-auto sm:right-5 sm:bottom-[calc(1.25rem+var(--bajo,0px))] sm:h-[min(47rem,calc(100dvh-var(--barra)-2rem))] sm:w-[27.5rem] sm:rounded-[14px] sm:border-4 sm:border-asfalto"
+        className="santi-panel fixed inset-x-0 top-0 z-[90] flex h-dvh flex-col overflow-hidden bg-cemento sm:inset-x-auto sm:top-auto sm:right-5 sm:bottom-[calc(1.25rem+var(--bajo,0px))] sm:h-[min(47rem,calc(100dvh-var(--barra)-2rem))] sm:w-[27.5rem] sm:rounded-[14px] sm:border-4 sm:border-asfalto bajita:bottom-0! bajita:h-dvh! bajita:rounded-none! bajita:border-y-0!"
       >
         <CargaDiferida alCerrar={cerrar}>
           <Panel viendo={viendo} alCerrar={cerrar} alAbrirProducto={alAbrirProducto} />
