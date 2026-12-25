@@ -63,6 +63,14 @@ Para comprar no hay que registrarse. Al confirmar, el servidor abre una cuenta s
 
 **Lo malo:** si alguien compra así y borra sus cookies, no puede volver a ver su pedido. La página lo avisa antes de salir.
 
+### El pedido avanza solo
+
+Como nadie despacha en una tienda de prueba, los pedidos se quedaban en «Pagado» para siempre. Ahora se preparan a los 2 minutos, salen a los 3 y llegan a los 5, y la página los va moviendo.
+
+No hay una tarea que los mueva, porque el servidor gratis se duerme. La etapa se calcula cuando alguien mira su pedido, con la hora en que lo pagó. Al navegador le digo cuándo viene la próxima, y pregunta justo ahí en vez de estar preguntando todo el rato.
+
+**Lo malo:** en el panel, un pedido se ve sin despachar hasta que su dueño lo mira. Con las claves de verdad de Stripe esto se apaga solo, porque ahí sí habría que despachar.
+
 ### Cada compra lleva una clave única
 
 El navegador inventa una clave (`Idempotency-Key`) por cada compra. Si se corta internet o alguien aprieta dos veces, llega la misma clave y el servidor devuelve el mismo pedido en vez de crear otro.

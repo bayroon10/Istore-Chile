@@ -1,3 +1,5 @@
+import { hora } from './formato.js';
+
 // Etapas de un pedido pagado, con el campo en que viene su fecha. Los pendientes y los cancelados no las tienen.
 const ETAPAS = [
   ['paid', 'Pagado', 'paid_at'],
@@ -22,6 +24,12 @@ export function etapasDe(pedido) {
     actual: i === actual,
     fecha: i <= actual ? pedido[campo] ?? null : null,
   }));
+}
+
+/** «Próxima parada: Preparando, a las 12:02», o null si el pedido no avanza solo. */
+export function proximaParada(pedido) {
+  const siguiente = etapasDe(pedido).find(({ pasada }) => !pasada);
+  return siguiente && pedido.next_stage_at ? `Próxima parada: ${siguiente.nombre}, a las ${hora(pedido.next_stage_at)}` : null;
 }
 
 /** «Envío por Starken a Calle 1, Valdivia» */

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import AccionesPedido from '../components/AccionesPedido';
 import CambiarContrasena from '../components/CambiarContrasena';
@@ -10,6 +10,7 @@ import GuardarCuenta from '../components/GuardarCuenta';
 import Paradero from '../components/Paradero';
 import Pedido from '../components/Pedido';
 import { useAuth } from '../hooks/useAuth';
+import useAvance from '../hooks/useAvance';
 import useCarga from '../hooks/useCarga';
 import { useCart } from '../hooks/useCart';
 import useSalir from '../hooks/useSalir';
@@ -32,6 +33,19 @@ function Panel({ user }) {
   const buscado = parametros.get('order_id');
   const formulario = useRef(null);
   const visita = user.is_guest;
+
+  // Si la persona cambió un pedido mientras llegaba la lista, esa lista ya está vieja.
+  const cambios = useRef(0);
+  const alCambiar = (nuevo) => {
+    cambios.current += 1;
+    cambiar((antes) => antes.map((otro) => (otro.id === nuevo.id ? nuevo : otro)));
+  };
+  const actualizar = useCallback(async () => {
+    const antes = cambios.current;
+    const nuevos = await cargar().catch(() => null);
+    if (nuevos && cambios.current === antes) cambiar(() => nuevos);
+  }, [cambiar]);
+  useAvance(historial, actualizar);
 
   const irAlFormulario = () => {
     formulario.current.closest('section').scrollIntoView();
@@ -75,7 +89,7 @@ function Panel({ user }) {
               <li key={pedido.id} ref={i > 0 && String(pedido.id) === buscado ? llevarA : null} className={String(pedido.id) === buscado ? 'bg-micro p-2 sm:p-3' : ''}>
                 {String(pedido.id) === buscado && <p className="px-3 pb-2 pt-1 text-lg font-bold">{DEL_ENLACE[pedido.status] ?? 'Este es el pedido que pagaste.'}</p>}
                 <Pedido pedido={pedido} detalle={<p className="wrap-anywhere pt-4 font-medium leading-snug">{adondeVa(pedido)}</p>}>
-                  <AccionesPedido pedido={pedido} alCambiar={(nuevo) => cambiar((antes) => antes.map((otro) => (otro.id === nuevo.id ? nuevo : otro)))} />
+                  <AccionesPedido pedido={pedido} alCambiar={alCambiar} />
                 </Pedido>
               </li>
             ))}

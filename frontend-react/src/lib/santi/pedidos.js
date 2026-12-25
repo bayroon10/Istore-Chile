@@ -1,5 +1,5 @@
 import { diaCorto, hora } from '../formato.js';
-import { seRetira } from '../seguimiento.js';
+import { proximaParada, seRetira } from '../seguimiento.js';
 
 // «¿En qué va mi pedido?» sin la IA: Santi le pregunta a la tienda y lo cuenta con sus palabras.
 
@@ -18,7 +18,7 @@ function comoVa(pedido) {
   const retira = seRetira(pedido);
   switch (status) {
     case 'pending': return plazo && new Date(plazo) > new Date() ? `está sin pagar. Te lo guardamos hasta las ${hora(plazo)}` : 'está sin pagar';
-    case 'paid': return `está pagado${desde(pedido.paid_at)}. Lo que sigue es prepararlo`;
+    case 'paid': return `está pagado${desde(pedido.paid_at)}${pedido.next_stage_at ? '' : '. Lo que sigue es prepararlo'}`;
     case 'processing': return `se está preparando${desde(pedido.processing_at)}`;
     case 'shipped': return `${retira ? 'está listo para retirar' : `va en camino por ${shipping.method}`}${desde(pedido.shipped_at)}`;
     case 'delivered': return `${retira ? 'ya lo retiraste' : 'ya se entregó'}${pedido.delivered_at ? ` ${momento(pedido.delivered_at)}` : ''}`;
@@ -33,8 +33,9 @@ export function contarPedidos(pedidos) {
   if (pedidos.length === 0) return { texto: 'Todavía no tienes pedidos en esta cuenta. Cuando compres algo, aquí te cuento en qué va.' };
   const [ultimo, ...otros] = pedidos;
   const lista = otros.map((pedido) => `- **${pedido.order_number}** ${comoVa(pedido)}.`).join('\n');
+  const proxima = proximaParada(ultimo);
   return {
-    texto: `Tu último pedido, **${ultimo.order_number}**, ${comoVa(ultimo)}.${lista && `\n\nLos anteriores:\n\n${lista}`}\n\nEs una tienda de prueba, así que nada viaja de verdad.`,
+    texto: `Tu último pedido, **${ultimo.order_number}**, ${comoVa(ultimo)}.${proxima ? ` ${proxima}.` : ''}${lista && `\n\nLos anteriores:\n\n${lista}`}\n\nEs una tienda de prueba, así que nada viaja de verdad.`,
     enlace,
   };
 }

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { diaCorto, formatearFecha, formatearPrecio, hora, unidades } from '../lib/formato';
-import { etapasDe } from '../lib/seguimiento';
+import { etapasDe, proximaParada } from '../lib/seguimiento';
 import Huellas from './Huellas';
 import ProductoImagen from './ProductoImagen';
 
@@ -20,6 +20,7 @@ function EnlaceOpinar({ item }) {
  */
 export default function Pedido({ pedido, detalle, children }) {
   const etapas = etapasDe(pedido);
+  const proxima = proximaParada(pedido);
 
   return (
     <article className="boleto px-5 py-9 sm:px-9">
@@ -39,7 +40,7 @@ export default function Pedido({ pedido, detalle, children }) {
           {pedido.refunded_at && <p className="mt-3 font-medium leading-snug">Devolvimos {formatearPrecio(pedido.total)} a la tarjeta el {diaCorto(pedido.refunded_at)} a las {hora(pedido.refunded_at)}.</p>}
         </>
       ) : (
-        <ol aria-label={`Estado: ${pedido.status_label}`} className="paradas mt-6">
+        <ol aria-label={`Estado: ${pedido.status_label}`} className="paradas mt-10" style={{ '--va': etapas.findIndex(({ actual }) => actual) }}>
           {etapas.map(({ estado, nombre, pasada, actual, fecha }) => (
             <li key={estado} data-pasada={pasada} aria-current={actual ? 'step' : undefined} className={`text-xs leading-tight sm:text-base ${actual ? 'font-extrabold' : 'font-medium text-humo'}`}>
               {nombre}
@@ -47,6 +48,13 @@ export default function Pedido({ pedido, detalle, children }) {
             </li>
           ))}
         </ol>
+      )}
+
+      {/* Queda siempre en la página, para que un lector de pantalla avise cuando cambia. */}
+      {etapas.length > 0 && 'next_stage_at' in pedido && (
+        <p role="status" className="mt-5 font-medium leading-snug empty:hidden">
+          {proxima && <><b>{proxima}.</b> Avanza solo, porque esta tienda no despacha de verdad.</>}
+        </p>
       )}
 
       {pedido.items?.length > 0 && (

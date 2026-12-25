@@ -247,3 +247,69 @@ test('si no llegan los pedidos, se avisa en vez de decir que no hay', async ({ p
   await page.getByRole('button', { name: 'Reintentar' }).click()
   await expect(page.getByRole('heading', { name: 'Pedido IST-20270101-0007' })).toBeVisible()
 })
+
+test.describe('un pedido pagado avanza solo', () => {
+  test.use({ timezoneId: 'America/Santiago' })
+
+  const a = (minuto) => `2027-01-04T15:0${minuto}:00Z`
+  const PARADAS = [
+    pedido('paid', { paid_at: a(0), next_stage_at: a(2) }),
+    pedido('processing', { paid_at: a(0), processing_at: a(2), next_stage_at: a(3) }),
+    pedido('shipped', { status_label: 'Enviado', paid_at: a(0), processing_at: a(2), shipped_at: a(3), next_stage_at: a(5) }),
+  ]
+  const recorrido = (page, etapa) => page.getByRole('list', { name: `Estado: ${etapa}` })
+  const volverALaPestana = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+  test('se mueve cuando le toca, aunque una consulta falle, y al volver a la pestaña', async ({ page }) => {
+    await page.clock.install({ time: new Date(a(0)) })
+    await abrirCuenta(page, PARADAS[0])
+    let va = 0
+    let consultas = 0
+    await page.route(/\/api\/orders\?/, (route) => {
+      consultas += 1
+      return va === null ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { data: [PARADAS[va]], meta: { current_page: 1, last_page: 1 } } })
+    })
+    await page.reload()
+    await expect(recorrido(page, 'Pagado')).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Próxima parada: Preparando, a las 12:02.' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Cancelar pedido' })).toBeVisible()
+    await page.clock.fastForward('01:30')
+    expect(consultas).toBe(1)
+
+    va = null
+    await page.clock.fastForward('00:40')
+    await expect.poll(() => consultas).toBe(2)
+    await expect(recorrido(page, 'Pagado')).toBeVisible()
+
+    va = 1
+    await page.clock.fastForward('00:11')
+    await expect(recorrido(page, 'En preparación')).toBeVisible()
+    await expect(page.getByText('Próxima parada: En camino, a las 12:03.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Cancelar pedido' })).toHaveCount(0)
+
+    va = 2
+    await volverALaPestana(page)
+    await expect(recorrido(page, 'Enviado').getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step')
+  })
+
+  test('una lista que venía en camino no tapa lo que se acaba de cancelar', async ({ page }) => {
+    await abrirCuenta(page, PARADAS[0], { cancel: () => ({ queda: pedido('cancelled', { refunded_at: a(1) }) }) })
+    await expect(recorrido(page, 'Pagado')).toBeVisible()
+    let soltar
+    const espera = new Promise((listo) => { soltar = listo })
+    await page.route(/\/api\/orders\?/, async (route) => {
+      await espera
+      return route.fulfill({ json: { data: [PARADAS[0]], meta: { current_page: 1, last_page: 1 } } })
+    })
+    const vieja = page.waitForResponse(/\/api\/orders\?/)
+    await volverALaPestana(page)
+
+    await page.getByRole('button', { name: 'Cancelar pedido' }).click()
+    await page.getByRole('button', { name: 'Sí, cancelar' }).click()
+    await expect(page.getByRole('article').getByText('Cancelado')).toBeVisible()
+    soltar()
+    await (await vieja).finished()
+    await page.waitForTimeout(300)
+    await expect(page.getByRole('article').getByText('Cancelado')).toBeVisible()
+  })
+})

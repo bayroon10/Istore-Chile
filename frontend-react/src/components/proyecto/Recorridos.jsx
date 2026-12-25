@@ -25,6 +25,7 @@ const RECORRIDOS = [
       ['Stripe', 'Procesa la tarjeta en modo de prueba. La tienda nunca ve el número.', 'CheckoutPago.jsx'],
       ['Confirmación', 'El pago se confirma con Stripe, nunca con lo que diga el navegador. Antes de marcar el pedido se comprueban el monto, la moneda y la firma de cada aviso.', 'StripeService.php'],
       ['n8n', 'Recibe un aviso firmado, sin datos personales, y escribe el mensaje para el equipo. Es opcional: si falla, la venta sigue igual.', 'AutomatizacionService.php'],
+      ['El recorrido', 'Como aquí nadie despacha, el pedido avanza solo. La etapa se calcula al mirarlo, porque el servidor gratis se duerme, y la página pregunta justo cuando le toca cambiar.', 'SimulatedDelivery.php'],
       ['Tu correo', 'Desde tu cuenta te mandas el detalle. No sale solo, a propósito: en una tienda de prueba muchos se registran con un correo inventado, que rebota o es de otra persona.', 'DetallePedido.php'],
     ],
   },
