@@ -21,6 +21,9 @@ class GeminiService
     /** Si el modelo deja de escribir por este tiempo, la respuesta se da por cortada. */
     private const STREAM_IDLE_TIMEOUT = 15;
 
+    /** Lo más que puede escribir en una respuesta, en tokens. Cuida la cuota si alguien pide un texto eterno. */
+    private const MAX_OUTPUT_TOKENS = 8192;
+
     private ?string $apiKey;
 
     /** Modelo que ya respondió: las firmas de una conversación pertenecen a un solo modelo. */
@@ -63,11 +66,12 @@ class GeminiService
      * @param array<int, array<string, mixed>> $contents
      * @param array<int, array<string, mixed>> $tools
      * @param array<string, mixed> $toolConfig
+     * @param string $instruction Lo que la tienda le indica al modelo, aparte de la conversación.
      * @return array<int, array<string, mixed>>|array{error: string}
      */
-    public function generateContent(array $contents, array $tools = [], array $toolConfig = []): array
+    public function generateContent(array $contents, array $tools = [], array $toolConfig = [], string $instruction = ''): array
     {
-        return $this->contentParts($contents, $tools, $toolConfig);
+        return $this->contentParts($contents, $tools, $toolConfig, $instruction);
     }
 
     /**
@@ -79,9 +83,9 @@ class GeminiService
      * @param callable(string): void $onText
      * @return array<int, array<string, mixed>>|array{error: string}
      */
-    public function streamContent(array $contents, array $tools, array $toolConfig, callable $onText): array
+    public function streamContent(array $contents, array $tools, array $toolConfig, callable $onText, string $instruction = ''): array
     {
-        return $this->contentParts($contents, $tools, $toolConfig, $onText);
+        return $this->contentParts($contents, $tools, $toolConfig, $instruction, $onText);
     }
 
     /**
@@ -90,7 +94,7 @@ class GeminiService
      * @param array<string, mixed> $toolConfig
      * @return array<int, array<string, mixed>>|array{error: string}
      */
-    private function contentParts(array $contents, array $tools, array $toolConfig, ?callable $onText = null): array
+    private function contentParts(array $contents, array $tools, array $toolConfig, string $instruction, ?callable $onText = null): array
     {
         if (!$this->apiKey) {
             Log::error('Gemini API request failed.', [
@@ -102,6 +106,10 @@ class GeminiService
         }
 
         $payload = ['contents' => $contents];
+
+        if ($instruction !== '') {
+            $payload['systemInstruction'] = ['parts' => [['text' => $instruction]]];
+        }
 
         if ($tools !== []) {
             $payload['tools'] = $tools;
@@ -132,6 +140,7 @@ class GeminiService
             $onText($text);
         };
         $payload['generationConfig'] = [
+            'maxOutputTokens' => self::MAX_OUTPUT_TOKENS,
             'thinkingConfig' => ['thinkingLevel' => config('services.gemini.thinking_level', 'low')],
         ];
 

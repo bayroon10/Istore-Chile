@@ -50,6 +50,9 @@ FORMATO
 Markdown simple: párrafos cortos, **negrita** para lo importante, listas, tablas para comparar y bloques de código con su lenguaje. Sin títulos, enlaces, imágenes ni HTML. Responde en dos a cinco frases y extiéndete solo si la pregunta lo necesita.
 TEXT;
 
+    /** Cuántas letras de la conversación anterior se le mandan al modelo, partiendo por lo más nuevo. */
+    private const HISTORY_LIMIT = 20000;
+
     /** Lo que se le dice al modelo cuando pide más consultas de las permitidas. */
     private const LIMIT_RESPONSE = [
         'ok' => false,
@@ -107,9 +110,10 @@ TEXT;
 
         try {
             $parts = $photo === null ? [] : [['inlineData' => ['mimeType' => $photo['mime'], 'data' => $photo['data']]]];
-            $parts[] = ['text' => $this->openPromptFor($message, $photo !== null, $viewing)];
+            $parts[] = ['text' => $message];
 
             return $this->converse(
+                $this->openInstruction($photo !== null, $viewing),
                 [...$this->turns($history), ['role' => 'user', 'parts' => $parts]],
                 new ToolContext($user, (string) Str::uuid(), $draftRequestId),
                 $emit,
@@ -134,7 +138,8 @@ TEXT;
     private function handleFunctionCalling(string $message, ToolContext $context, array $history): AgentResult
     {
         return $this->converse(
-            [...$this->turns($history), ['role' => 'user', 'parts' => [['text' => $this->promptFor($message)]]]],
+            self::SYSTEM_INSTRUCTION,
+            [...$this->turns($history), ['role' => 'user', 'parts' => [['text' => $message]]]],
             $context,
         );
     }
@@ -145,20 +150,31 @@ TEXT;
      */
     private function turns(array $history): array
     {
-        return array_map(fn (array $entry): array => [
-            'role' => $entry['role'] === 'bot' ? 'model' : 'user',
-            'parts' => [['text' => $entry['text']]],
-        ], $history);
+        $left = self::HISTORY_LIMIT;
+        $recent = [];
+
+        foreach (array_reverse($history) as ['role' => $role, 'text' => $text]) {
+            $left -= mb_strlen($text);
+            if ($left < 0) {
+                break;
+            }
+            array_unshift($recent, ['role' => $role === 'bot' ? 'model' : 'user', 'parts' => [['text' => $text]]]);
+        }
+
+        return $recent;
     }
 
     /**
      * El ciclo del agente: el modelo pide datos, el servidor los consulta y se los devuelve,
      * hasta que responde o se acaban las vueltas.
      *
+     * Las instrucciones van aparte de la conversación: así el modelo distingue lo que dice la tienda de lo que escribe
+     * la persona.
+     *
      * @param list<array<string, mixed>> $contents
      * @param (callable(string, array<string, mixed>): void)|null $emit
      */
-    private function converse(array $contents, ToolContext $context, ?callable $emit = null): AgentResult
+    private function converse(string $instruction, array $contents, ToolContext $context, ?callable $emit = null): AgentResult
     {
         $maxRounds = max(0, (int) config('santi.max_tool_rounds', 3));
         $maxCalls = max(0, (int) config('santi.max_tool_calls', 6));
@@ -170,14 +186,11 @@ TEXT;
         while (true) {
             // En vivo, la última vuelta obliga a responder con lo que ya se consultó.
             $mustAnswer = $emit !== null && ($rounds >= $maxRounds || $calls >= $maxCalls);
-            $request = [
-                $contents,
-                $this->executor->declarations(),
-                ['function_calling_config' => ['mode' => $mustAnswer ? 'NONE' : 'AUTO']],
-            ];
+            $tools = $this->executor->declarations();
+            $toolConfig = ['function_calling_config' => ['mode' => $mustAnswer ? 'NONE' : 'AUTO']];
             $parts = $emit === null
-                ? $this->gemini->generateContent(...$request)
-                : $this->gemini->streamContent(...[...$request, $this->relayText($emit, $said)]);
+                ? $this->gemini->generateContent($contents, $tools, $toolConfig, $instruction)
+                : $this->gemini->streamContent($contents, $tools, $toolConfig, $this->relayText($emit, $said), $instruction);
 
             $response = $this->parseModelResponse($parts);
             if ($response === null) {
@@ -379,7 +392,7 @@ TEXT;
         return self::SYSTEM_INSTRUCTION."\n\nMensaje del cliente:\n".$message;
     }
 
-    private function openPromptFor(string $message, bool $hasPhoto, ?string $viewing): string
+    private function openInstruction(bool $hasPhoto, ?string $viewing): string
     {
         $name = $viewing === null ? null : Product::query()->where('slug', $viewing)->where('is_active', true)->value('name');
 
@@ -388,7 +401,6 @@ TEXT;
             'Hoy es '.now('America/Santiago')->locale('es')->isoFormat('dddd D [de] MMMM [de] YYYY, HH:mm').' en Chile.',
             $name === null ? null : "La persona está mirando «{$name}» en la tienda. Si dice «este» o «esto», habla de ese producto.",
             $hasPhoto ? 'La persona adjuntó una foto: mírala para responder. Si muestra un producto, dilo solo si lo reconoces con seguridad.' : null,
-            "Mensaje de la persona:\n{$message}",
         ]));
     }
 

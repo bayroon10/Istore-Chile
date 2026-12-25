@@ -38,7 +38,7 @@ class GeminiServiceTest extends TestCase
         $tools = [['function_declarations' => [['name' => 'search_products']]]];
         $toolConfig = ['function_calling_config' => ['mode' => 'AUTO']];
 
-        $parts = app(GeminiService::class)->generateContent($contents, $tools, $toolConfig);
+        $parts = app(GeminiService::class)->generateContent($contents, $tools, $toolConfig, 'Eres Santi.');
 
         $this->assertSame([
             ['type' => 'text', 'text' => 'Hola'],
@@ -52,6 +52,7 @@ class GeminiServiceTest extends TestCase
         Http::assertSent(function (Request $request) use ($contents, $tools, $toolConfig): bool {
             return str_contains($request->url(), '/models/gemini-test-model:generateContent')
                 && $request['contents'] === $contents
+                && $request['systemInstruction'] === ['parts' => [['text' => 'Eres Santi.']]]
                 && $request['tools'] === $tools
                 && $request['toolConfig'] === $toolConfig;
         });

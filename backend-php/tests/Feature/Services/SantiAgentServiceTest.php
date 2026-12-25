@@ -23,8 +23,8 @@ final class SantiAgentServiceTest extends TestCase
         $requests = [];
         $gemini = Mockery::mock(GeminiService::class);
         $gemini->shouldReceive('generateContent')->once()->andReturnUsing(
-            function (array $contents, array $tools, array $toolConfig) use (&$requests): array {
-                $requests[] = compact('contents', 'tools', 'toolConfig');
+            function (array $contents, array $tools, array $toolConfig, string $instruction) use (&$requests): array {
+                $requests[] = compact('contents', 'tools', 'toolConfig', 'instruction');
 
                 return [['type' => 'text', 'text' => 'Claro, puedo ayudarte con eso.']];
             },
@@ -45,10 +45,9 @@ final class SantiAgentServiceTest extends TestCase
             'name',
         ));
         $this->assertSame(['function_calling_config' => ['mode' => 'AUTO']], $requests[0]['toolConfig']);
-        $prompt = $requests[0]['contents'][0]['parts'][0]['text'];
-        $this->assertStringContainsString('Santi', $prompt);
-        $this->assertStringNotContainsString('INVENTARIO REAL ACTUAL', $prompt);
-        $this->assertStringNotContainsString('Cable USB-C', $prompt);
+        $this->assertSame([['role' => 'user', 'parts' => [['text' => 'Necesito ayuda con un cargador.']]]], $requests[0]['contents']);
+        $this->assertStringContainsString('Santi', $requests[0]['instruction']);
+        $this->assertStringNotContainsString('Cable USB-C', $requests[0]['instruction']);
     }
 
     public function test_it_uses_server_tool_context_appends_function_responses_and_stores_bounded_drafts(): void
@@ -265,7 +264,7 @@ final class SantiAgentServiceTest extends TestCase
         $gemini->shouldReceive('generateContent')->once()->withArgs(function (array $contents): bool {
             $this->assertSame(['user', 'model', 'user'], array_column($contents, 'role'));
             $this->assertSame('Busco audífonos', $contents[0]['parts'][0]['text']);
-            $this->assertStringContainsString('¿Y el más barato?', $contents[2]['parts'][0]['text']);
+            $this->assertSame('¿Y el más barato?', $contents[2]['parts'][0]['text']);
 
             return true;
         })->andReturn([['type' => 'text', 'text' => 'El más barato es este.']]);
@@ -274,6 +273,27 @@ final class SantiAgentServiceTest extends TestCase
             ['role' => 'user', 'text' => 'Busco audífonos'],
             ['role' => 'bot', 'text' => 'Tenemos varios.'],
         ]);
+    }
+
+    public function test_a_very_long_conversation_keeps_only_the_latest_messages(): void
+    {
+        config(['santi.function_calling_enabled' => true]);
+        [$executor] = $this->executor();
+        $sent = [];
+        $gemini = Mockery::mock(GeminiService::class);
+        $gemini->shouldReceive('generateContent')->once()->andReturnUsing(function (array $contents) use (&$sent): array {
+            $sent = array_map(fn (array $turn): string => $turn['parts'][0]['text'][0], $contents);
+
+            return [['type' => 'text', 'text' => 'Dale.']];
+        });
+
+        // De 8.000 letras cada uno: caben los dos últimos.
+        (new SantiAgentService($gemini, $executor))->handle('Fin', null, null, array_map(
+            fn (string $letter): array => ['role' => 'user', 'text' => str_repeat($letter, 8000)],
+            ['a', 'b', 'c', 'd'],
+        ));
+
+        $this->assertSame(['c', 'd', 'F'], $sent);
     }
 
     public function test_it_uses_the_legacy_fallback_exactly_once_without_catalog_when_disabled(): void

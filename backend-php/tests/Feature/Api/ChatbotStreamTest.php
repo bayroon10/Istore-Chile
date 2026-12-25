@@ -13,7 +13,7 @@ final class ChatbotStreamTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @var list<array{contents: array<int, array<string, mixed>>, mode: string}> Lo que recibió el modelo en cada vuelta. */
+    /** @var list<array{contents: array<int, array<string, mixed>>, mode: string, instruction: string}> Lo que recibió el modelo en cada vuelta. */
     private array $requests = [];
 
     /**
@@ -26,9 +26,9 @@ final class ChatbotStreamTest extends TestCase
         $gemini = Mockery::mock(GeminiService::class);
         $gemini->shouldNotReceive('generateContent');
         $gemini->shouldReceive('streamContent')->times(count($answers))->andReturnUsing(
-            function (array $contents, array $tools, array $toolConfig, callable $onText) use ($answers): array {
+            function (array $contents, array $tools, array $toolConfig, callable $onText, string $instruction) use ($answers): array {
                 $answer = $answers[count($this->requests)];
-                $this->requests[] = ['contents' => $contents, 'mode' => $toolConfig['function_calling_config']['mode']];
+                $this->requests[] = ['contents' => $contents, 'mode' => $toolConfig['function_calling_config']['mode'], 'instruction' => $instruction];
 
                 foreach ($answer as $part) {
                     if (($part['type'] ?? null) === 'text') {
@@ -54,13 +54,6 @@ final class ChatbotStreamTest extends TestCase
 
             return [substr($event, 7), json_decode(substr($data, 6), true)];
         }, explode("\n\n", trim($response->streamedContent())));
-    }
-
-    private function prompt(int $round = 0): string
-    {
-        $turns = $this->requests[$round]['contents'];
-
-        return collect($turns)->last()['parts'][0]['text'];
     }
 
     private static function text(string $text): array
@@ -109,10 +102,10 @@ final class ChatbotStreamTest extends TestCase
         ]);
 
         $this->assertSame(['user', 'model', 'user'], array_column($this->requests[0]['contents'], 'role'));
-        $this->assertStringContainsString('Cualquier tema que te pregunten', $this->prompt());
-        $this->assertStringContainsString('miércoles 23 de diciembre de 2026, 16:20', $this->prompt());
-        $this->assertStringContainsString('«LG Gram 17»', $this->prompt());
-        $this->assertStringEndsWith('¿Cómo hago un kuchen?', $this->prompt());
+        $this->assertSame([['text' => '¿Cómo hago un kuchen?']], $this->requests[0]['contents'][2]['parts']);
+        foreach (['Cualquier tema que te pregunten', 'miércoles 23 de diciembre de 2026, 16:20', '«LG Gram 17»'] as $said) {
+            $this->assertStringContainsString($said, $this->requests[0]['instruction']);
+        }
     }
 
     public function test_it_sends_a_real_photo_to_the_model_and_rejects_anything_else(): void
@@ -124,7 +117,8 @@ final class ChatbotStreamTest extends TestCase
 
         $parts = $this->requests[0]['contents'][0]['parts'];
         $this->assertSame(['mimeType' => 'image/png', 'data' => $pixel], $parts[0]['inlineData']);
-        $this->assertStringContainsString('adjuntó una foto', $parts[1]['text']);
+        $this->assertSame('¿Qué es esto?', $parts[1]['text']);
+        $this->assertStringContainsString('adjuntó una foto', $this->requests[0]['instruction']);
 
         foreach (['no es base64 !!', base64_encode('<?php echo 1;')] as $fake) {
             $this->postJson('/api/chatbot/stream', ['message' => 'Hola', 'photo' => $fake])
