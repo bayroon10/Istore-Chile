@@ -132,9 +132,14 @@ export default function Conversacion({ amplia = false, viendo, alAbrirProducto, 
       </div>
 
       {hayMasAbajo && turnos.length > 0 && (
-        <button onClick={() => caja.current.scrollTo({ top: caja.current.scrollHeight, behavior: desplazar() })} aria-label="Ir al final" className="absolute bottom-36 left-1/2 flex size-11 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full bg-asfalto text-micro shadow-lg hover:bg-micro hover:text-asfalto">
-          <ArrowDown aria-hidden="true" className="size-5" strokeWidth={2.75} />
-        </button>
+        // A la derecha, para no tapar el texto de «Agregar todo a la bolsa».
+        <div className="pointer-events-none absolute inset-x-0 bottom-36 px-3 sm:px-4">
+          <div className={`flex justify-end ${ancho}`}>
+            <button onClick={() => caja.current.scrollTo({ top: caja.current.scrollHeight, behavior: desplazar() })} aria-label="Ir al final" className="pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full bg-asfalto text-micro ring-4 ring-cemento hover:bg-micro hover:text-asfalto">
+              <ArrowDown aria-hidden="true" className="size-5" strokeWidth={2.75} />
+            </button>
+          </div>
+        </div>
       )}
 
       <div className={santi.modoVoz ? '' : `px-3 pb-2 sm:px-4 ${amplia ? 'sm:pb-4' : ''}`}>
