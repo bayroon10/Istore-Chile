@@ -252,7 +252,8 @@ class OrderService
         return Order::where('user_id', $user->id)
             ->notDraft()
             ->with(['items'])
-            ->orderBy('created_at', 'desc')
+            ->latest()
+            ->orderByDesc('id')
             ->paginate($perPage);
     }
 
@@ -280,7 +281,8 @@ class OrderService
     {
         $query = Order::notDraft()
             ->with(['items', 'user'])
-            ->orderBy('created_at', 'desc');
+            ->latest()
+            ->orderByDesc('id');
 
         if ($status) {
             $query->where('status', $status);

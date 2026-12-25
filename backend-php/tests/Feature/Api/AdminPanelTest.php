@@ -100,6 +100,19 @@ class AdminPanelTest extends TestCase
         }
     }
 
+    public function test_orders_of_the_same_second_are_not_repeated_between_pages(): void
+    {
+        $this->freezeSecond();
+        foreach (range(1, 5) as $number) {
+            Order::create(['user_id' => auth()->id(), 'status' => 'paid', 'subtotal' => $number, 'total' => $number]);
+        }
+
+        foreach (['/api/orders', '/api/admin/orders'] as $address) {
+            $totals = array_merge(...array_map(fn (int $page): array => $this->getJson("{$address}?per_page=2&page={$page}")->json('data.*.total'), [1, 2, 3]));
+            $this->assertSame([5, 4, 3, 2, 1], $totals);
+        }
+    }
+
     public function test_the_inventory_is_downloaded_in_excel(): void
     {
         $product = Product::factory()->create(['name' => 'Micrófono Ñandú', 'price' => 45990, 'stock' => 0]);
