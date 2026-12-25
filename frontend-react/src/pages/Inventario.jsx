@@ -9,7 +9,7 @@ import FormularioProducto from '../components/terminal/FormularioProducto';
 import { useCargaDelPanel, usePanel } from '../hooks/usePanel';
 import useTituloPagina from '../hooks/useTituloPagina';
 import { avisar } from '../lib/aviso';
-import { normalizar } from '../lib/catalogo';
+import { normalizar } from '../lib/texto';
 import { colorDeCategoria } from '../lib/categorias';
 import { formatearPrecio } from '../lib/formato';
 import { POCO_STOCK, traerTodo } from '../lib/terminal';

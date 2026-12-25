@@ -6,7 +6,7 @@ import Pedido from '../components/Pedido';
 import Espera from '../components/terminal/Espera';
 import { useCargaDelPanel, usePanel } from '../hooks/usePanel';
 import useTituloPagina from '../hooks/useTituloPagina';
-import { normalizar } from '../lib/catalogo';
+import { normalizar } from '../lib/texto';
 import { ESTADOS, traerTodo } from '../lib/terminal';
 
 const FILTROS = [

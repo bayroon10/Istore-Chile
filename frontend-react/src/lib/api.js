@@ -4,7 +4,7 @@
  * llega junto con ella y hay que devolver su valor en cada cambio, para que otra página no pueda hacerlo por la persona.
  */
 
-import { mensajeDeError, SIN_CONEXION, SIN_COOKIES } from './errores';
+import { mensajeDeError, SIN_CONEXION, SIN_COOKIES } from './errores.js';
 
 const API_BASE = '/api';
 const CSRF_COOKIE_URL = '/sanctum/csrf-cookie';

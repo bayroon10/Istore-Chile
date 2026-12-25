@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:e2e": "playwright test",
+    "santi": "node evaluacion/evaluar.mjs",
     "catalogo": "node scripts/actualizar-catalogo.mjs",
     "tarjetas": "node scripts/tarjetas.mjs"
   },

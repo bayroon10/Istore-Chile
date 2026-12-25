@@ -2,7 +2,7 @@ import { productosNombrados } from '../catalogo.js';
 import { conversar } from './conexion.js';
 import { nombrados } from './entender.js';
 import { alguienMira, cambiar, cambiarCharlas, escribirEn, leer, mensajesDe } from './estado.js';
-import { responderAlInstante, responderConSetup, responderLocal } from './local.js';
+import { enTema, responderAlInstante, responderConSetup, responderLocal } from './local.js';
 
 // Pregunta y respuesta: primero lo que se sabe al tiro, después la IA y, si ella falla, lo que Santi sabe por su cuenta.
 
@@ -75,12 +75,6 @@ function productosDe(texto, pasos) {
   return [...new Set(slugs)].slice(0, 4);
 }
 
-/** De qué producto se venía hablando: el último que mostró Santi o, si no, el que está abierto. */
-function productoEnTema(previos, viendo) {
-  const { productos = [], tabla = [] } = previos.findLast((m) => m.productos?.length > 0 || m.tabla?.length > 0) ?? {};
-  return productos.length === 1 ? productos[0] : viendo ?? productos[0] ?? tabla[0];
-}
-
 async function consultarIA({ pregunta, foto, viendo, previos }, maquina, senal) {
   const pasos = [];
   const alPaso = (datos) => {
@@ -122,7 +116,7 @@ async function responder(id, { pregunta, foto, viendo }) {
   if (!respuesta && !senal.aborted) {
     respuesta = foto
       ? { texto: 'Para mirar fotos necesito la IA, y ahora no está disponible. Cuéntame qué aparece y te ayudo igual.' }
-      : await responderLocal(pregunta, { anteriores, slug: productoEnTema(previos, viendo), senal }).catch(() => ({ texto: 'Algo falló y no pude responder. ¿Me lo preguntas de otra forma?' }));
+      : await responderLocal(pregunta, { anteriores, ...enTema(previos, viendo), senal }).catch(() => ({ texto: 'Algo falló y no pude responder. ¿Me lo preguntas de otra forma?' }));
     respuesta = { ...respuesta, local: true };
   }
 

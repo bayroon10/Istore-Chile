@@ -1,10 +1,10 @@
 import copia from '../data/catalogo.json' with { type: 'json' };
+import { precioMaximo } from './montos.js';
+import { limpiar, normalizar } from './texto.js';
 import { tipoDeProducto } from './tiposProducto.js';
 
 // Copia del catálogo que viaja con el sitio. Se muestra mientras responde el servidor, que puede
 // tardar cerca de un minuto en despertar. Se actualiza con `npm run catalogo`.
-
-export const normalizar = (texto = '') => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** Alterna las categorías: el más nuevo de cada una, después el segundo de cada una, y así. */
 export function intercalar(lista) {
@@ -62,42 +62,51 @@ export function productosNombrados(texto, maximo = 3) {
     .map(({ p }) => p);
 }
 
-// Cómo pide la gente cada tipo de producto. El texto llega sin tildes y en minúsculas.
+// Cómo pide la gente cada tipo de producto. El texto llega limpio, y lo que calza con una fila ya no cuenta para las
+// siguientes: en «soporte para monitor» se pide un brazo y no un monitor.
 const PEDIDOS = [
+  [/brazo|soporte (para|de) (el |los |mi |mis |dos |2 )?(monitor|pantalla)(es|s)?/, ['brazo']],
   [/audifono|auricular|headset/, ['audifonos', 'buds']],
   [/\bbuds\b|in-? ?ear/, ['buds']],
+  [/interfaz de audio|tarjeta de sonido/, ['interfaz']],
   [/microfono/, ['microfono', 'inalambrico']],
   [/notebook|laptop|portatil|computador|macbook/, ['laptop']],
+  [/(monitor|pantalla)(es|s)? curv/, ['curvo']],
   [/monitor|pantalla/, ['monitor', 'curvo']],
   [/teclado/, ['teclado']],
   [/mouse|raton/, ['mouse']],
   [/camara|webcam/, ['camara']],
-  [/tarjeta (de video|grafica)|grafica|\bgpu\b/, ['gpu']],
+  [/tarjeta (de video|grafica)|(?<!disenadora )\bgrafica\b|\bgpu\b/, ['gpu']],
   [/procesador|\bcpu\b/, ['cpu']],
   [/memoria|\bram\b/, ['ram']],
   [/\bssd\b|disco|almacenamiento/, ['ssd']],
   [/fuente/, ['fuente']],
   [/placa/, ['placa']],
   [/disipador|\bcooler\b/, ['disipador']],
-  [/interfaz de audio|tarjeta de sonido/, ['interfaz']],
   [/tableta/, ['tableta']],
-  [/brazo|soporte (para|de) (monitor|pantalla)/, ['brazo']],
   [/botonera/, ['botonera']],
 ];
 
-const PALABRAS_COMUNES = new Set(['para', 'tienen', 'tienes', 'stock', 'quiero', 'busco', 'necesito', 'algo', 'menos', 'hasta', 'barato', 'cuanto', 'cuesta', 'precio', 'mas', 'pro', 'ultra', 'los', 'las', 'del', 'una', 'uno', 'que', 'con', 'por', 'hay', 'gen', 'plus', 'tech', 'usb', 'core', 'mil', 'laptop', 'notebook', 'monitor', 'mouse', 'keyboard', 'caro', 'mejor', 'economico', 'comprar', 'recomiendas', 'recomienda']);
+// En «audífonos con micrófono» o «un mouse para mi notebook» solo se pide lo primero.
+const COMPLEMENTO = /\b(con|para (mi|el|la|los|las|un|una|mis|tu)|del|de (la|los|las|mi|un|una))\b/;
 
-/** "menos de 500 mil", "hasta $300.000" o "bajo 1,5 millones" → precio máximo en pesos. */
-export function precioMaximo(texto) {
-  const calce = texto.match(/(?:menos de|hasta|bajo|maximo|max)\s*\$?\s*(\d[\d.]*(?:,\d+)?)\s*(mil\b|lucas?\b|k\b|millon(?:es)?\b|palos?\b)?/);
-  if (!calce) return Infinity;
-  const numero = Number(calce[1].replace(/\./g, '').replace(',', '.'));
-  if (/^(millon|palo)/.test(calce[2] ?? '')) return numero * 1_000_000;
-  return calce[2] ? numero * 1000 : numero;
+/** Tipos de producto que pide una frase, en orden: «un mouse para mi notebook» → ['mouse']. */
+export function tiposEnFrase(frase) {
+  const texto = limpiar(frase);
+  let resto = texto;
+  const pedidos = PEDIDOS.flatMap(([patron, tipos]) => {
+    const lugar = resto.search(patron);
+    if (lugar < 0) return [];
+    resto = resto.replace(patron, (todo) => '#'.repeat(todo.length));
+    return [{ lugar, tipos }];
+  }).sort((a, b) => a.lugar - b.lugar);
+  if (pedidos.length === 0) return [];
+  const desde = pedidos[0].lugar;
+  const corte = resto.slice(desde).search(COMPLEMENTO);
+  return pedidos.filter(({ lugar }) => corte < 0 || lugar < desde + corte).flatMap(({ tipos }) => tipos);
 }
 
-/** Tipos de producto que menciona una frase: "un mouse" → ['mouse']. */
-export const tiposEnFrase = (frase) => PEDIDOS.filter(([patron]) => patron.test(normalizar(frase))).flatMap(([, tipos]) => tipos);
+const PALABRAS_COMUNES = new Set(['para', 'tienen', 'tienes', 'stock', 'quiero', 'busco', 'necesito', 'algo', 'menos', 'hasta', 'barato', 'cuanto', 'cuesta', 'precio', 'mas', 'pro', 'ultra', 'los', 'las', 'del', 'una', 'uno', 'que', 'con', 'por', 'hay', 'gen', 'plus', 'tech', 'usb', 'core', 'mil', 'laptop', 'notebook', 'monitor', 'mouse', 'keyboard', 'caro', 'mejor', 'economico', 'comprar', 'recomiendas', 'recomienda']);
 
 /** Busca en la copia lo que pide una frase. Es el respaldo de Santi cuando la IA no responde. */
 export function buscarEnFrase(frase, { maximo = 3, tipos = tiposEnFrase(frase) } = {}) {

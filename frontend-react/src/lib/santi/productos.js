@@ -1,9 +1,11 @@
 import copia from '../../data/catalogo.json' with { type: 'json' };
 import fichas from '../../data/fichas.json' with { type: 'json' };
-import { normalizar, productoDeCopia, productosParecidos } from '../catalogo.js';
+import { productoDeCopia, productosParecidos } from '../catalogo.js';
 import { formatearPrecio } from '../formato.js';
+import { normalizar } from '../texto.js';
 import { tipoDeProducto } from '../tiposProducto.js';
 import { USOS } from '../usos.js';
+import { gramosDe } from './rasgos.js';
 
 // Respuestas sobre productos armadas con las fichas de la tienda, sin inventar nada.
 
@@ -26,6 +28,18 @@ export function contar(p) {
 export function precioDe(p) {
   const antes = rebaja(p) ? ` Antes costaba ${formatearPrecio(p.compare_price)}: ahorras ${formatearPrecio(p.compare_price - p.price)}.` : '';
   return { texto: `${negrita(p)} cuesta **${formatearPrecio(p.price)}**.${antes}`, productos: [p.slug] };
+}
+
+/** ¿Está en oferta? Lo que se ahorra, o que ahora no. */
+export function ofertaDe(p) {
+  if (!rebaja(p)) return { texto: `Ahora ${negrita(p)} no está en oferta. Cuesta ${formatearPrecio(p.price)}.`, productos: [p.slug] };
+  return { texto: `Sí: ${negrita(p)} tiene ${rebaja(p)} % de descuento. Antes costaba ${formatearPrecio(p.compare_price)}, ahora ${formatearPrecio(p.price)}: ahorras **${formatearPrecio(p.compare_price - p.price)}**.`, productos: [p.slug] };
+}
+
+/** Lo que cuestan varios productos juntos. */
+export function sumar(productos) {
+  const total = productos.reduce((suma, { price }) => suma + price, 0);
+  return { texto: `${enLista(productos.map((p) => `${negrita(p)} (${formatearPrecio(p.price)})`))} suman **${formatearPrecio(total)}**.`, productos: productos.map(({ slug }) => slug) };
 }
 
 /** Lo malo del producto, que en las tiendas nunca aparece. */
@@ -55,7 +69,7 @@ export function sirvePara(p, usos) {
 // Con qué palabras se pregunta por cada dato de la ficha.
 const DATOS = [
   [/\bpesa|\bpeso\b|livian|gramos|kilos/, ['Peso']],
-  [/bateria|autonomia|cuanto dura|horas|cargar|\bcarga\b/, ['Batería', 'Carga rápida', 'Carga']],
+  [/bateria|autonomia|\bduran?\b|horas|cargar|\bcarga\b/, ['Batería', 'Carga rápida', 'Carga']],
   [/refresco|hertz|\bhz\b/, ['Refresco', 'Pantalla']],
   [/pantalla|pulgadas|resolucion/, ['Pantalla', 'Área activa']],
   [/cancela|ruido|\banc\b/, ['Cancelación de ruido', 'Tipo']],
@@ -81,6 +95,42 @@ const DATOS = [
 // Cosas que un producto tiene o no tiene: se contestan con un sí o con lo que dice la ficha.
 const TIENE = /\b(?:tiene|tienen|trae|traen|viene con|vienen con|incluye|incluyen)\b.*?\b(hdmi|bluetooth|usb-? ?c|thunderbolt|display ?port|ldac|aptx|jack|lector|oled|rgb|cancelacion|microfono|teclado numerico|receptor|xlr)\b/;
 
+// Dudas que ya responde la advertencia de la ficha: lo que se pregunta y cómo lo dice la advertencia.
+const DUDAS = [
+  [/android/, /android/],
+  [/\bps ?5\b|play ?station|la play\b/, /ps5|playstation/],
+  [/xbox/, /xbox/],
+  [/notebook|laptop|portatil/, /notebook/],
+  [/(cuant[oa]s|dos|2|tres|3|segund[oa]|mas de un[oa]?) (monitor|pantalla)/, /monitor externo/],
+  [/(mas|agreg|ampli|aument|cambi)\w* .{0,14}(ram|memoria|disco|almacenamiento)|se puede ampliar/, /soldad|ampliar/],
+  [/zurd|diestr/, /diestr/],
+  [/calient|temperatura/, /calient|entibia/],
+  [/bulla|ruidos|suena|silencios/, /suena|ventiladores/],
+  [/gabinete|cabe|que tan alto/, /gabinete|mm de alto/],
+  [/cuanto ocupa|cabe en|escritorio/, /escritorio|de ancho/],
+  [/mochila|pliega|doblan?/, /pliegan|mochila/],
+  [/disipador/, /disipador/],
+];
+
+/** La advertencia de la ficha, cuando responde justo lo que se pregunta. */
+export function dudaDe(p, texto) {
+  const { ojo } = fichaDe(p);
+  const responde = DUDAS.some(([pregunta, respuesta]) => pregunta.test(texto) && respuesta.test(normalizar(ojo)));
+  return responde ? { texto: `De ${negrita(p)} hay que saber esto: ${minuscula(ojo)}`, productos: [p.slug] } : null;
+}
+
+/** «¿Es táctil?» o «¿son inalámbricos?»: la línea de la ficha que lo confirma, o null si no lo dice. */
+export function confirmar(p, rasgos) {
+  const linea = rasgos.length > 0 && rasgos.every((rasgo) => rasgo.linea(p)) && rasgos[0].linea(p);
+  return linea ? { texto: `Sí. ${negrita(p)} trae, en ${minuscula(linea[0])}: ${linea[1]}.`, productos: [p.slug] } : null;
+}
+
+/** Cuando la ficha no trae lo que preguntan, se dice y se muestra lo que sí trae. */
+export const noLoDice = (p) => ({
+  texto: `La ficha de ${negrita(p)} no trae ese dato y prefiero no inventarlo. Esto es lo que sí dice:\n\n${fichaDe(p).specs.map(([nombre, valor]) => `- **${nombre}:** ${valor}`).join('\n')}`,
+  productos: [p.slug],
+});
+
 /** Un dato puntual de la ficha: peso, batería, puertos… */
 export function datoDe(p, texto) {
   const pedido = DATOS.find(([patron]) => patron.test(texto));
@@ -89,9 +139,7 @@ export function datoDe(p, texto) {
   const escrito = buscado && fichaDe(p).specs.find(([, valor]) => normalizar(valor).includes(buscado));
   if (escrito) return { texto: `Sí. ${negrita(p)} trae, en ${minuscula(escrito[0])}: ${escrito[1]}.`, productos: [p.slug] };
   const hallados = pedido[1].map((nombre) => [nombre, especificacion(p, nombre)]).filter(([, valor]) => valor).slice(0, 3);
-  if (hallados.length === 0) {
-    return { texto: `La ficha de ${negrita(p)} no trae ese dato y prefiero no inventarlo. Esto es lo que sí dice:\n\n${fichaDe(p).specs.map(([nombre, valor]) => `- **${nombre}:** ${valor}`).join('\n')}`, productos: [p.slug] };
-  }
+  if (hallados.length === 0) return noLoDice(p);
   const inicio = buscado ? `Su ficha no menciona ${buscado.toUpperCase()}. Lo que trae ${negrita(p)}:` : `De ${negrita(p)}:`;
   return { texto: `${inicio}\n\n${hallados.map(([nombre, valor]) => `- **${nombre}:** ${valor}`).join('\n')}`, productos: [p.slug] };
 }
@@ -116,7 +164,26 @@ export function parejasDe(p, tipos) {
   };
 }
 
-export function comparar(productos) {
+/** El mismo dato en varios productos: «¿cuál pesa menos?». */
+export function compararDato(productos, texto) {
+  if (/barat|economic|\bcar[oa]s?\b|precio|cuestan?\b|\bvalen?\b|\bsalen?\b/.test(texto)) {
+    const orden = [...productos].sort((a, b) => a.price - b.price);
+    return { texto: `Del más económico al más caro:\n\n${orden.map((p) => `- ${negrita(p)}: ${formatearPrecio(p.price)}`).join('\n')}`, productos: orden.map(({ slug }) => slug) };
+  }
+  const nombres = DATOS.find(([patron]) => patron.test(texto))?.[1] ?? [];
+  const filas = productos.map((p) => [p, nombres.map((nombre) => especificacion(p, nombre)).find(Boolean)]);
+  if (!filas.some(([, valor]) => valor)) return null;
+  return { texto: `Esto dice la ficha de cada uno:\n\n${filas.map(([p, valor]) => `- ${negrita(p)}: ${valor ? minuscula(valor) : 'no lo dice'}`).join('\n')}`, productos: productos.map(({ slug }) => slug) };
+}
+
+/** «¿Con cuál me quedo?»: el primero que sirva para lo que se viene hablando. */
+export function elegir(productos, usos) {
+  const p = productos.find((otro) => usos.every((uso) => fichaDe(otro)?.usos.includes(uso))) ?? productos[0];
+  return { texto: `Yo me quedo con ${negrita(p)}, a ${formatearPrecio(p.price)}. ${fichaDe(p).frase}\n\n**Ojo:** ${fichaDe(p).ojo}`, productos: [p.slug] };
+}
+
+/** Los productos lado a lado. Si se dice para qué, y solo uno sirve para eso, lo dice primero. */
+export function comparar(productos, usos = []) {
   const [barato, ...resto] = [...productos].sort((a, b) => a.price - b.price);
   const caro = resto.at(-1);
   const diferencia = caro.price - barato.price;
@@ -124,7 +191,9 @@ export function comparar(productos) {
     ? `${negrita(barato)} y ${negrita(caro)} cuestan lo mismo: ${formatearPrecio(barato.price)}.`
     : `${negrita(barato)} es el más económico, a ${formatearPrecio(barato.price)}. ${negrita(caro)} cuesta ${formatearPrecio(diferencia)} más.`;
   const eleccion = productos.map((p) => `- **${p.name}:** ${fichaDe(p).frase}`).join('\n');
-  return { texto: `${precios}\n\n${eleccion}`, tabla: productos.map(({ slug }) => slug) };
+  const sirven = usos.length > 0 ? productos.filter((p) => usos.every((uso) => fichaDe(p).usos.includes(uso))) : [];
+  const conviene = sirven.length === 1 ? `Para ${verbosDe(usos)}, ${negrita(sirven[0])}. ` : '';
+  return { texto: `${conviene}${precios}\n\n${eleccion}`, tabla: productos.map(({ slug }) => slug) };
 }
 
 /** Filas para mirar productos lado a lado: solo los datos que comparten al menos dos. */
@@ -206,7 +275,7 @@ const PARTIR_POR = {
  * Recomienda hasta tres productos. Ordena por lo bien que calzan con el uso; los usos de cada
  * ficha van del más propio al menos propio. Si se piden varios tipos, muestra uno de cada uno.
  */
-export function recomendar({ tipos = [], usos = [], tope = Infinity, sentido = 0, palabra }) {
+export function recomendar({ tipos = [], usos = [], tope = Infinity, piso = 0, sentido = 0, rasgos = [], liviano = false, palabra }) {
   const calce = (p) => usos.reduce((suma, uso) => {
     const lugar = fichaDe(p)?.usos.indexOf(uso) ?? -1;
     return suma + (lugar < 0 ? 0 : 10 - lugar);
@@ -214,9 +283,10 @@ export function recomendar({ tipos = [], usos = [], tope = Infinity, sentido = 0
   const cumplen = (p) => usos.every((uso) => fichaDe(p)?.usos.includes(uso));
   // Lo que se pidió con nombre propio, como 4K, y que el producto destaca en su resumen.
   const destaca = (p) => Boolean(palabra) && normalizar(`${p.name} ${fichaDe(p)?.frase}`).includes(palabra);
-  const candidatos = copia.filter((p) => p.stock > 0 && p.price <= tope && (tipos.length === 0 || tipos.includes(tipoDe(p))) && (usos.length === 0 || calce(p) > 0));
+  const candidatos = copia.filter((p) => p.stock > 0 && p.price <= tope && p.price >= piso && (tipos.length === 0 || tipos.includes(tipoDe(p))) && (usos.length === 0 || calce(p) > 0) && rasgos.every(({ linea }) => linea(p)));
   // Con presupuesto conviene aprovecharlo; sin él, partir por lo más económico.
   const porPrecio = (a, b) => (a.price - b.price) * (sentido || (tope < Infinity ? -1 : 1));
+  if (liviano) return candidatos.sort((a, b) => gramosDe(a) - gramosDe(b)).slice(0, 3);
   const orden = sentido
     ? candidatos.sort(porPrecio)
     : candidatos.sort((a, b) => cumplen(b) - cumplen(a) || destaca(b) - destaca(a) || calce(b) - calce(a) || porPrecio(a, b));
@@ -229,13 +299,14 @@ export function recomendar({ tipos = [], usos = [], tope = Infinity, sentido = 0
 }
 
 /** Presenta una recomendación con la razón de cada producto. */
-export function presentar(productos, { usos = [], tope = Infinity, sentido = 0 }) {
-  const para = usos.length > 0 ? ` para ${verbosDe(usos)}` : '';
-  const hasta = tope < Infinity ? ` hasta ${formatearPrecio(tope)}` : '';
+export function presentar(productos, { usos = [], tope = Infinity, piso = 0, sentido = 0, rasgos = [], liviano = false }) {
+  const para = `${usos.length > 0 ? ` para ${verbosDe(usos)}` : ''}${rasgos.map(({ nombre }) => ` ${nombre}`).join('')}`;
+  const hasta = `${piso > 0 ? ` desde ${formatearPrecio(piso)}` : ''}${tope < Infinity ? ` hasta ${formatearPrecio(tope)}` : ''}`;
+  const peso = (p) => (liviano && gramosDe(p) < Infinity ? ` Pesa ${minuscula(especificacion(p, 'Peso'))}.` : '');
   const orden = sentido > 0 ? 'del más económico al más caro' : 'del más caro al más económico';
   const titulo = productos.length === 1 ? `Esto es lo que tengo${para}${hasta}:` : sentido ? `Estos son${para}${hasta}, ${orden}:` : `Yo miraría estos${para}${hasta}:`;
   return {
-    texto: `${titulo}\n\n${productos.map((p) => `- ${negrita(p)}, a ${formatearPrecio(p.price)}. ${fichaDe(p)?.frase ?? ''}`).join('\n')}`,
+    texto: `${titulo}\n\n${productos.map((p) => `- ${negrita(p)}, a ${formatearPrecio(p.price)}. ${fichaDe(p)?.frase ?? ''}${peso(p)}`).join('\n')}`,
     productos: productos.map(({ slug }) => slug),
   };
 }

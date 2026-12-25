@@ -8,7 +8,7 @@ const RESPUESTAS = [
   ['un teclado por 50 mil', /Con \$50\.000 no alcanza/, ['keychron']],
   ['monitor 4k para diseñar', /para diseñar/, ['benq', 'lg-ultragear']],
   ['¿qué tarjeta de video me conviene para jugar en 4k?', /para jugar/, ['nvidia-geforce-rtx-4090']],
-  ['necesito un notebook liviano para la u hasta 1,5 millones', /para estudiar hasta \$1\.500\.000/, ['macbook-air', 'microsoft-surface', 'lg-gram']],
+  ['necesito un notebook liviano para la u hasta 1,5 millones', /para estudiar hasta \$1\.500\.000/, ['microsoft-surface', 'lg-gram', 'macbook-air']],
   ['un notebook oled', /Yo miraría estos/, ['acer-swift']],
   ['un teclado mecánico', /Yo miraría estos/, ['keychron', 'das-keyboard']],
   ['cual es el notebook mas barato', /del más económico al más caro/, ['acer-swift', 'framework', 'lg-gram']],

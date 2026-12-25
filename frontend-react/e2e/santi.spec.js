@@ -194,7 +194,7 @@ test('se puede conversar por voz: escucha, responde hablando y vuelve a escuchar
 
   await expect.poll(() => page.evaluate(() => window.escuchas)).toBe(3)
   const leido = await page.evaluate(() => window.leido)
-  expect(leido[0]).toContain('709970 pesos')
+  expect(leido[0]).toContain('539970 pesos')
   expect(leido[1]).toContain('De nada')
   await expect(page.getByText('Te escucho…')).toBeVisible()
 

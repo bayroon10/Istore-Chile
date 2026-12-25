@@ -1,17 +1,11 @@
 import { formatearPrecio } from '../formato.js';
-import { limpiar } from './entender.js';
+import { enCifras, numero } from '../montos.js';
+import { limpiar } from '../texto.js';
 
 // Cuentas, fechas y conversiones que Santi resuelve solo.
 
-const NUMERO = String.raw`\$? ?(\d[\d.]*(?:,\d+)?)(?: ?(mil|lucas?|k|millon(?:es)?|palos?)\b)?`;
+const NUMERO = String.raw`\$? ?(\d[\d.]*(?:,\d+)?)`;
 const formato = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 6 });
-
-/** «1.299.990» → 1299990, «2,5» → 2.5, «800 mil» → 800000. */
-function valor(cifras, escala = '') {
-  const numero = Number(cifras.replace(/\.(?=\d{3}(?!\d))/g, '').replace(',', '.'));
-  if (/^(millon|palo)/.test(escala)) return numero * 1_000_000;
-  return escala ? numero * 1000 : numero;
-}
 
 const PALABRAS = [
   [/raiz (?:cuadrada )?de/g, '√'],
@@ -39,7 +33,7 @@ export function resolver(expresion) {
       i += 1;
       return piezas[i - 1] === ')' ? dentro : NaN;
     }
-    return /^\d/.test(pieza ?? '') ? valor(pieza) : NaN;
+    return /^\d/.test(pieza ?? '') ? numero(pieza) : NaN;
   };
   const potencia = () => {
     const izquierda = base();
@@ -67,36 +61,45 @@ export function resolver(expresion) {
   return i === piezas.length && Number.isFinite(resultado) ? resultado : null;
 }
 
-/** «15% de 299.990», «899.990 en 12 cuotas», «IVA de 100.000» o «(12 + 8) x 3». */
+const PARTES = { 'la mitad': 1 / 2, 'un tercio': 1 / 3, 'la tercera parte': 1 / 3, 'un cuarto': 1 / 4, 'la cuarta parte': 1 / 4, 'el doble': 2, 'el triple': 3 };
+
+/** «15% de 299.990», «la mitad de 1 millón», «899.990 en 12 cuotas», «IVA de 100.000» o «(12 + 8) x 3». */
 export function calcular(pregunta) {
-  const texto = pregunta.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!=]/g, ' ').replace(/\bun (millon|palo)/g, '1 $1').replace(/\s+/g, ' ').trim();
+  const texto = enCifras(pregunta).replace(/[¿?¡!=]/g, ' ').replace(/\s+/g, ' ').trim();
 
   const directo = texto.match(new RegExp(String.raw`(\d+(?:[.,]\d+)?) ?(?:%|por ciento)(?: de descuento| menos)?(?: de| a| en| sobre| para)? (?:los |un |una |el |la )?${NUMERO}`));
   const alReves = texto.match(new RegExp(String.raw`^(?:cuanto (?:es|son|sale|salen|queda|quedan|seria) )?${NUMERO} (?:con|menos|-) (?:un |el )?(\d+(?:[.,]\d+)?) ?(?:%|por ciento)(?: de descuento| menos)?$`));
-  const porcentaje = directo?.slice(1) ?? (alReves && [alReves[3], alReves[1], alReves[2]]);
+  const porcentaje = directo?.slice(1) ?? (alReves && [alReves[2], alReves[1]]);
   if (porcentaje) {
-    const [tanto, cifras, escala] = porcentaje;
-    const monto = valor(cifras, escala);
-    const parte = monto * Number(tanto.replace(',', '.')) / 100;
+    const [tanto, cifras] = porcentaje;
+    const monto = numero(cifras);
+    const parte = monto * numero(tanto) / 100;
     if (alReves || /descuent|rebaj|menos/.test(texto)) return `Con ${tanto} % de descuento, ${formato.format(monto)} queda en **${formato.format(monto - parte)}**. Ahorras ${formato.format(parte)}.`;
     return `El ${tanto} % de ${formato.format(monto)} es **${formato.format(parte)}**.`;
   }
 
   const cuotas = texto.match(new RegExp(String.raw`${NUMERO} (?:en|a) (\d{1,2}) cuotas`));
   if (cuotas) {
-    const [, cifras, escala, cantidad] = cuotas;
-    return `${formatearPrecio(valor(cifras, escala))} en ${cantidad} cuotas sin interés son **${formatearPrecio(Math.ceil(valor(cifras, escala) / cantidad))} al mes**. Con interés sale más: depende de tu tarjeta.`;
+    const [, cifras, cantidad] = cuotas;
+    return `${formatearPrecio(numero(cifras))} en ${cantidad} cuotas sin interés son **${formatearPrecio(Math.ceil(numero(cifras) / cantidad))} al mes**. Con interés sale más: depende de tu tarjeta.`;
+  }
+
+  const pedazo = texto.match(new RegExp(String.raw`(${Object.keys(PARTES).join('|')}) de ${NUMERO}`));
+  if (pedazo) {
+    const [, parte, cifras] = pedazo;
+    const resultado = numero(cifras) * PARTES[parte];
+    return `${parte.charAt(0).toUpperCase()}${parte.slice(1)} de ${formato.format(numero(cifras))} es **${formato.format(Math.round(resultado * 100) / 100)}**.`;
   }
 
   const iva = /\biva\b/.test(texto) && texto.match(new RegExp(NUMERO));
   if (iva) {
-    const monto = valor(iva[1], iva[2]);
+    const monto = numero(iva[1]);
     return `El IVA (19 %) de ${formatearPrecio(monto)} es **${formatearPrecio(Math.round(monto * 0.19))}**, y el total con IVA, ${formatearPrecio(Math.round(monto * 1.19))}.`;
   }
 
   const expresion = PALABRAS
     .reduce((frase, [patron, signo]) => frase.replace(patron, signo), texto.replace(/^(cuanto (es|son|da|seria)|calcula(me)?|resuelve|resultado de|y)\b/, ''))
-    .replace(new RegExp(NUMERO, 'g'), (todo, cifras, escala) => (escala ? String(valor(cifras, escala)) : todo.replace('$', '')))
+    .replaceAll('$', '')
     .trim();
   if (!/\d/.test(expresion) || !/[-+*/^√]/.test(expresion.replace(/^-/, ''))) return null;
   const resultado = resolver(expresion);
@@ -161,7 +164,7 @@ export function convertir(pregunta) {
   const de = UNIDADES.find(([, patron]) => patron.test(origen));
   const a = UNIDADES.find(([, patron]) => patron.test(destino));
   if (!de || !a || de === a || de[2] !== a[2]) return null;
-  const cantidad = valor(cifras);
+  const cantidad = numero(cifras);
   const resultado = de[2] !== 'temperatura' ? cantidad * de[3] / a[3] : a[0] === '°F' ? cantidad * 1.8 + 32 : (cantidad - 32) / 1.8;
   return `${formato.format(cantidad)} ${de[0]} son **${formato.format(Math.round(resultado * 100) / 100)} ${a[0]}**.`;
 }

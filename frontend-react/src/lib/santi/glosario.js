@@ -1,4 +1,4 @@
-import { limpiar } from './entender.js';
+import { limpiar } from '../texto.js';
 
 // Términos de tecnología explicados en simple. `tipo` permite ofrecer productos relacionados.
 // El patrón se busca en texto sin tildes y en minúsculas.

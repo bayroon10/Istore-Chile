@@ -1,16 +1,14 @@
 import copia from '../../data/catalogo.json' with { type: 'json' };
-import { normalizar, productosNombrados } from '../catalogo.js';
+import { productosNombrados, tiposEnFrase } from '../catalogo.js';
+import { limpiar, normalizar } from '../texto.js';
+import { tipoDeProducto } from '../tiposProducto.js';
 
-// Reconoce en una pregunta de qué producto, uso o dato se está hablando. Todos los patrones
-// trabajan sobre texto sin tildes y en minúsculas.
-
-/** Texto sin tildes ni signos, para comparar con los patrones. */
-export const limpiar = (texto) => normalizar(texto).replace(/[¿?¡!,;:«»()]/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim();
+// Reconoce en una pregunta de qué producto o uso se está hablando. Todos los patrones trabajan sobre texto limpio.
 
 /** Cómo llama la gente a cada producto. */
 const APODOS = [
-  ['macbook-pro-16-m3-max-macbook1', /mac ?book(?! air)|m3 max/],
-  ['macbook-air-15-m2-macbook2', /mac ?book(?! pro)/],
+  ['macbook-pro-16-m3-max-macbook1', /mac ?book(?! air)|m3 max|\b(el|un|los|del|al) mac\b(?! air)/],
+  ['macbook-air-15-m2-macbook2', /mac ?book(?! pro)|\b(el|un|los|del|al) mac\b(?! pro)/],
   ['dell-xps-15-oled-dell1', /\bxps\b|\bdell\b/],
   ['asus-rog-zephyrus-g16-asus1', /zephyrus|\bg16\b/],
   ['lenovo-thinkpad-x1-carbon-lenovo1', /think ?pad|x1 carbon|\blenovo\b/],
@@ -59,15 +57,25 @@ const APODOS = [
   ['elgato-wave3-plus-elgato3', /\bwave ?3\b/],
 ];
 
-/** Productos que nombra una pregunta, por su nombre completo o su apodo, en el orden en que aparecen. */
+// Palabras de los nombres que no alcanzan para saber cuál es.
+const SIN_MARCA = new Set(['de', 'pro', 'ultra', 'laptop', 'monitor', 'mouse', 'keyboard', 'mic', 'headset', 'usb', 'core', 'x', '4k', 'oled']);
+const palabrasDe = (p) => normalizar(p.name).split(/[^a-z0-9]+/).filter((palabra) => palabra.length > 1 && !SIN_MARCA.has(palabra));
+
+/** «La placa Asus» o «el SSD Samsung»: con el tipo y la marca alcanza, si calza un solo producto. */
+function porTipoYMarca(texto) {
+  const tipos = tiposEnFrase(texto);
+  const calzan = copia.filter((p) => tipos.includes(tipoDeProducto(p.name, p.category?.name)) && palabrasDe(p).some((palabra) => texto.split(' ').includes(palabra)));
+  if (calzan.length !== 1) return [];
+  return [[calzan[0].slug, Math.min(...palabrasDe(calzan[0]).map((palabra) => texto.indexOf(palabra)).filter((lugar) => lugar >= 0))]];
+}
+
+/** Productos que nombra una pregunta, por su nombre, su apodo o su tipo y marca, en el orden en que aparecen. */
 export function nombrados(pregunta, maximo = 3) {
   const texto = limpiar(pregunta);
   const lugares = new Map();
   productosNombrados(pregunta, maximo).forEach((p) => lugares.set(p.slug, normalizar(pregunta).indexOf(normalizar(p.name))));
-  APODOS.forEach(([slug, apodo]) => {
-    const lugar = texto.search(apodo);
-    if (lugar >= 0 && !lugares.has(slug)) lugares.set(slug, lugar);
-  });
+  const porApodo = APODOS.map(([slug, apodo]) => [slug, texto.search(apodo)]).filter(([, lugar]) => lugar >= 0);
+  [...porApodo, ...porTipoYMarca(texto)].forEach(([slug, lugar]) => { if (!lugares.has(slug)) lugares.set(slug, lugar); });
   return [...lugares]
     .sort((a, b) => a[1] - b[1])
     .map(([slug]) => copia.find((p) => p.slug === slug))

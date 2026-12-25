@@ -1,5 +1,4 @@
-import { normalizar } from '../catalogo.js';
-import { limpiar } from './entender.js';
+import { limpiar, normalizar } from '../texto.js';
 
 // Respaldo para las preguntas de cultura general cuando no hay IA: el resumen de Wikipedia,
 // siempre citado. Se envían solo las palabras de la búsqueda.
