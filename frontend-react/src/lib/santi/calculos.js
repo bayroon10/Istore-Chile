@@ -164,14 +164,14 @@ const UNIDADES = [
   ['MB', /^(mb|megas?|megabytes?)$/, 'datos', 1],
   ['GB', /^(gb|gigas?|gigabytes?)$/, 'datos', 1000],
   ['TB', /^(tb|teras?|terabytes?)$/, 'datos', 1_000_000],
-  ['°C', /^(c|°c|celsius|grados celsius)$/, 'temperatura'],
+  ['°C', /^(c|°c|celsius|grados( celsius)?)$/, 'temperatura'],
   ['°F', /^(f|°f|fahrenheit|grados fahrenheit)$/, 'temperatura'],
 ];
 
 /** «27 pulgadas en cm», «¿cuántos gigas son 2 teras?». */
 export function convertir(pregunta) {
   const texto = limpiar(pregunta);
-  const calce = texto.match(/(\d[\d.]*(?:,\d+)?) ?(grados celsius|grados fahrenheit|°?[a-z]+) (?:a|en|son cuant[oa]s|cuant[oa]s) (grados celsius|grados fahrenheit|°?[a-z]+)/)
+  const calce = texto.match(/(\d[\d.]*(?:,\d+)?) ?(grados celsius|grados fahrenheit|°?[a-z]+) (?:(?:(?:a|en|son) )?cuant[oa]s|a|en) (grados celsius|grados fahrenheit|°?[a-z]+)/)
     ?? texto.match(/cuant[oa]s (?<destino>[a-z]+) (?:son|hay en|tienen?) (?<cifras>\d[\d.]*(?:,\d+)?) ?(?<origen>[a-z]+)/);
   if (!calce) return null;
   const [cifras, origen, destino] = calce.groups ? [calce.groups.cifras, calce.groups.origen, calce.groups.destino] : calce.slice(1);

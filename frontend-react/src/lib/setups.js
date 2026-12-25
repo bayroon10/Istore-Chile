@@ -6,24 +6,36 @@ import { enCifras, montoEnFrase } from './montos.js';
 import { limpiar } from './texto.js';
 import { tipoDeProducto } from './tiposProducto.js';
 
+// La placa del catálogo es para Intel, así que el procesador también debe serlo.
+const PC = { nombre: 'de PC por partes', piezas: ['cpu', 'placa', 'ram', 'ssd', 'fuente', 'disipador', 'gpu'], excluir: /ryzen/i, minimo: 6, nota: 'No incluye el gabinete, porque no hay en el catálogo.' };
+const ARMAR_PC = String.raw`\barm\w* (?:(?:un|el|mi|tu|otro|buen) )*(?:pc|computador|torre)\b`;
+
 // Arma un conjunto de productos para un uso y un presupuesto, con los precios del catálogo.
 // Las piezas van por prioridad: si el dinero no alcanza, se quitan desde el final. La de `siAlcanza` solo entra si sobra.
 const USOS = [
+  // «Ármame un PC gamer» pide el computador, y para jugar no puede faltar la tarjeta de video.
+  { ...PC, id: 'pc-gamer', uso: 'gamer', nombre: 'de PC gamer por partes', patron: new RegExp(`${ARMAR_PC}.*(gamer|gaming|jugar|juegos)`), minimo: 7 },
+  { ...PC, id: 'pc-armado', patron: new RegExp(ARMAR_PC) },
   { id: 'streaming', uso: 'streaming', nombre: 'para streaming', patron: /stream|twitch|youtube|podcast|contenido/, piezas: ['microfono', 'camara', 'audifonos', 'botonera'] },
   { id: 'gamer', uso: 'gamer', nombre: 'gamer', patron: /gamer|gaming|jugar|juegos/, piezas: ['mouse', 'teclado', 'audifonos', 'monitor'], siAlcanza: 'laptop' },
   { id: 'musica', uso: 'musica', nombre: 'para hacer música', patron: /musica|grabar|produccion|estudio en casa|home studio/, piezas: ['interfaz', 'microfono', 'audifonos'] },
   { id: 'diseno', uso: 'diseno', nombre: 'para diseñar', patron: /disen|dibuj|ilustra|editar/, piezas: ['tableta', 'mouse', 'monitor'], siAlcanza: 'laptop' },
   { id: 'trabajo', uso: 'oficina', nombre: 'para trabajar', patron: /oficina|trabaj|programar|home office|teletrabajo|estudiar|escritorio/, piezas: ['mouse', 'teclado', 'monitor', 'brazo'], siAlcanza: 'laptop' },
-  // La placa del catálogo es para Intel, así que el procesador también debe serlo.
-  { id: 'pc', nombre: 'de PC por partes', patron: /\bpc\b|computador|torre/, piezas: ['cpu', 'placa', 'ram', 'ssd', 'fuente', 'disipador', 'gpu'], excluir: /ryzen/i, minimo: 6, nota: 'No incluye el gabinete, porque no hay en el catálogo.' },
+  { ...PC, id: 'pc', patron: /\bpc\b|computador|torre/ },
 ];
 
-const PIDE_SETUP = /set ?up|\barm(a|ame|ar|arme|emos)\b|\bkit\b|\bpack\b|\bcombo\b|equipar|todo lo necesario/;
+const PIDE_SETUP = /set ?up|\barm(a|as|ame|an|ar|arme|emos|amos|enme)\b|\bkit\b|\bpack\b|\bcombo\b|equipar|todo lo necesario/;
+// Sin un uso, «¿el setup de la foto es real?» o «un pack de limpieza» no piden que se arme uno.
+const LO_QUIERE = /\b(arm\w+|equipar|quiero|necesito|busco|dame|haz(me)?|recomiend\w*|ayud\w*|gustaria)\b|^(un |una )?(set ?up|kit|pack|combo)( completo)?$/;
 // «Quiero armar un PC, ¿qué procesador me conviene?» pide una sola pieza.
 const PIDE_UNA_PIEZA = /\b(que|cual)\b.*\b(conviene|recomiendas?|sirve|compro|elijo|pongo|uso)\b/;
-/** ¿La frase pide armar un conjunto de cosas? */
-const pideSetup = (frase) => PIDE_SETUP.test(limpiar(frase)) && !(PIDE_UNA_PIEZA.test(limpiar(frase)) && tiposEnFrase(frase).length > 0);
 const usoDe = (frase) => USOS.find(({ patron }) => patron.test(limpiar(frase)));
+
+/** ¿La frase pide armar un conjunto de cosas? */
+function pideSetup(frase) {
+  const texto = limpiar(frase);
+  return PIDE_SETUP.test(texto) && Boolean(usoDe(frase) || LO_QUIERE.test(texto)) && !(PIDE_UNA_PIEZA.test(texto) && tiposEnFrase(frase).length > 0);
+}
 
 // «Ármame un setup gamer, ya tengo monitor»: esa pieza no va.
 const LO_QUE_SOBRA = /\b(?:sin|ya tengo|tengo (?:el|la|mi|un|una|unos)|no (?:quiero|necesito)|menos (?:el|la|los)|saca(?:le|r)?|quita(?:le|r)?)\b(.*?)(?= pero\b| con\b|$)/;
@@ -99,7 +111,7 @@ function armar(pedido, tope, sin = []) {
   }
   const basico = probar(minimo, 'todos', null);
   return {
-    text: `Con ${formatearPrecio(tope)} no alcanza para un setup ${nombre}. Lo mínimo del catálogo parte en ${formatearPrecio(total(basico))}.`,
+    text: `Con ${formatearPrecio(tope)} no alcanza para un setup ${nombre}. Lo mínimo del catálogo parte en ${formatearPrecio(total(basico))}.${nota ? ` ${nota}` : ''}`,
     minimo: { productos: basico, total: total(basico) },
   };
 }

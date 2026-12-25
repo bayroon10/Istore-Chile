@@ -29,6 +29,7 @@ export const PREGUNTAS = {
     ['busco un micrófono para grabar un podcast con dos personas', { tipos: ['microfono', 'inalambrico', 'interfaz'], uso: 'podcast' }],
     ['audífonos para salir a trotar', { tipos: ['buds'], uso: 'deporte' }],
     ['tengo 299.990 para audífonos', { tipos: AUDIFONOS, tope: 299_990 }],
+    ['ármame un pc gamer con 3 millones', { dice: /PC gamer por partes con 7 productos/ }],
     ['un monitor hasta 699.990', { tipos: ['monitor', 'curvo'], tope: 699_990 }],
     ['vi un teclado a 139.990 pesos, tienes uno así?', { tipos: ['teclado'], tope: 139_990 }],
     ['notebook para editar video en premiere, máximo 2 millones y medio', { tipos: ['laptop'], uso: 'video', tope: 2_500_000, alguno: ['asus-rog-zephyrus', 'samsung-galaxy-book3', 'dell-xps'] }],
@@ -176,6 +177,7 @@ export const PREGUNTAS = {
     ['cuánto sale la rtx 4090 en 12 cuotas', { dice: /158\.33[34]/, muestra: ['nvidia-geforce-rtx-4090'] }],
     ['la 4090 tiene iva incluido?', { dice: /1\.899\.990/, noDice: /\b(777|4\.090)\b/ }],
     ['cuánto es el iva de 299.990', { dice: /56\.998/, nada: true }],
+    ['1,51 kg a libras', { dice: /3,33/, nada: true }],
     ['me haces un 10% de descuento en 2 teclados?', { noDice: /\b1,8\b/, tipos: ['teclado'] }],
   ],
 

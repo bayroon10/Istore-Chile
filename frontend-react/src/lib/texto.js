@@ -30,7 +30,8 @@ const corregir = (palabra) => (palabra.length < 6 || COSAS.includes(palabra) ? p
 
 /** Sin tildes, signos, abreviaturas ni errores de tipeo en lo que se pide. */
 export function limpiar(texto) {
-  const simple = normalizar(texto).replace(/[¿?¡!,;:«»()]/g, ' ').replace(/\.(?!\d)/g, ' ');
+  // La coma de «1,51 kg» se queda: es parte del número.
+  const simple = normalizar(texto).replace(/[¿?¡!;:«»()]|,(?!\d)|(?<!\d),/g, ' ').replace(/\.(?!\d)/g, ' ');
   return ABREVIADO.reduce((frase, [patron, entero]) => frase.replace(patron, entero), simple)
     .split(/\s+/).filter(Boolean).map(corregir).join(' ');
 }

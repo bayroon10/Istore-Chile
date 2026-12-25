@@ -57,6 +57,9 @@ test('lo que se puede calcular se responde al instante y sin error', () => {
   expect(ahora('(12 + 8) x 3')).toContain('60')
   expect(ahora('300 mil con 15% de descuento')).toContain('255.000')
   expect(ahora('¿cuánto es 1 TB en GB?')).toMatch(/1\.0(00|24)/)
+  expect(ahora('1,51 kg a libras')).toContain('**3,33 libras**')
+  expect(ahora('¿un monitor de 27 pulgadas a cuántos cm equivale?')).toContain('**68,58 centímetros**')
+  expect(ahora('30 grados en fahrenheit')).toContain('**86 °F**')
   expect(ahora('un teclado mecánico')).toBeFalsy()
   expect(ahora('¿qué hora es?')).toMatch(/Son las \*\*\d{2}:\d{2}\*\*/)
 })
@@ -107,12 +110,17 @@ test('un setup se ajusta conversando y se suelta al hablar de otra cosa', () => 
   expect(lleva('setup gamer con 2 millones, ya tengo monitor')).not.toMatch(/ultragear|odyssey/)
   expect(lleva('setup gamer con 2 millones', '¿cuántas pulgadas tiene el monitor?', '¿y sin el monitor?')).not.toMatch(/ultragear|odyssey/)
   expect(lleva('setup gamer con 2 millones', '¿y sin el monitor?', 'ya tengo teclado')).not.toMatch(/ultragear|odyssey|keychron|das-keyboard/)
+  // «Un PC gamer» es el computador, y para jugar no puede faltar la tarjeta de video.
+  expect(lleva('ármame un PC gamer con 3 millones')).toMatch(/intel-core.*maximus.*radeon/)
+  expect(setup('¿me armas un PC gamer con 2 millones?').texto).toMatch(/no alcanza .* No incluye el gabinete/)
+
   // Si no alcanza, muestra con qué partiría.
   expect(setup('setup para streaming con 400 mil')).toMatchObject({ texto: expect.stringContaining('no alcanza'), setup: { total: 409_980 } })
 
   expect(setup('setup gamer con 1 millón', 'busco un notebook para la u', 'tengo 1.400.000')).toBeFalsy()
   expect(setup('setup gamer con 1 millón', 'tengo 200 mil para unos audífonos')).toBeFalsy()
   expect(setup('setup gamer con 1 millón', '¿me sirve para jugar?')).toBeFalsy()
+  for (const pregunta of ['¿el setup de la foto es real?', '¿cómo subo una foto de mi setup?', 'un pack de limpieza']) expect(setup(pregunta), pregunta).toBeFalsy()
 })
 
 test('entiende a qué se refiere una pregunta que sigue a otra', async () => {
