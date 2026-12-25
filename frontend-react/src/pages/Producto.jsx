@@ -32,6 +32,7 @@ function CargarProducto({ slug }) {
 
   useEffect(() => {
     let vigente = true;
+    const probarDeNuevo = () => setIntento((n) => n + 1);
 
     api.get(`/products/${encodeURIComponent(slug)}`)
       .then(({ data }) => {
@@ -39,11 +40,14 @@ function CargarProducto({ slug }) {
         if (vigente) setResultado(data.is_active === false ? { estado: 'inexistente' } : { estado: 'listo', producto: data });
       })
       .catch((error) => {
-        if (vigente) setResultado({ estado: error.status === 404 ? 'inexistente' : 'error' });
+        if (!vigente) return;
+        setResultado({ estado: error.status === 404 ? 'inexistente' : 'error' });
+        window.addEventListener('online', probarDeNuevo);
       });
 
     return () => {
       vigente = false;
+      window.removeEventListener('online', probarDeNuevo);
     };
   }, [slug, intento]);
 

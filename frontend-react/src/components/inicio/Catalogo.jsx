@@ -73,12 +73,14 @@ export default function Catalogo() {
   // Primera página de cada filtro. Si el servidor no responde, se reintenta solo.
   useEffect(() => {
     let vigente = true;
+    let respondio = false;
     let espera;
 
     const cargar = async (intento) => {
       try {
         const { data, meta } = await api.get(rutaProductos(1, debouncedSearch, categoriaActiva, orden, ofertas));
         if (!vigente) return;
+        respondio = true;
         setProductos(variado ? intercalar(data) : data);
         setTotal(meta.total ?? null);
         setHayOtraPagina(meta.current_page < meta.last_page);
@@ -101,8 +103,15 @@ export default function Catalogo() {
     const demora = setTimeout(() => vigente && setSinServidor(true), 4000);
     cargar(0).finally(() => clearTimeout(demora));
 
+    const alVolverInternet = () => {
+      clearTimeout(espera);
+      if (!respondio) cargar(0);
+    };
+    window.addEventListener('online', alVolverInternet);
+
     return () => {
       vigente = false;
+      window.removeEventListener('online', alVolverInternet);
       clearTimeout(espera);
       clearTimeout(demora);
     };

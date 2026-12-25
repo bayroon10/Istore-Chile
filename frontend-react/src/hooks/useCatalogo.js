@@ -20,11 +20,14 @@ export default function useCatalogo() {
 
   useEffect(() => {
     let vigente = true;
-    pedirCatalogo()
+    const pedir = () => pedirCatalogo()
       .then((productos) => vigente && setEstado({ productos, alDia: true, fallo: false }))
       .catch(() => vigente && setEstado((previo) => ({ ...previo, fallo: true })));
+    pedir();
+    window.addEventListener('online', pedir);
     return () => {
       vigente = false;
+      window.removeEventListener('online', pedir);
     };
   }, []);
 

@@ -15,6 +15,7 @@ const DATOS = [
 const NAVEGADOR = [
   ['Cookies de sesión', 'Una reconoce tu cuenta y la otra (XSRF-TOKEN) evita que otro sitio envíe formularios en tu nombre. Se crean al registrarte, al entrar o al recuperar tu contraseña, no al mirar la tienda, y duran un día desde tu última visita.'],
   ['Conversaciones con Santi', 'Se guardan las últimas 30 en el almacenamiento local (istore_santi), con una versión reducida de las fotos que enviaste. Las puedes borrar de a una, o todas juntas, en la página de Santi.'],
+  ['La tienda misma', 'Tu navegador deja guardado el código de la tienda y las fotos que ya viste (istore-codigo e istore-fotos), para poder abrirla sin internet. Ahí no hay nada tuyo: tu cuenta, tu bolsa y tus pedidos se piden siempre al servidor.'],
   ['Almacenamiento local', 'También guarda el código al azar de tu bolsa (istore_session_id), tus favoritos (istore_favoritos) y los productos que comparas (istore_comparar).'],
 ];
 

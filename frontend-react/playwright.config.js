@@ -10,6 +10,8 @@ export default defineConfig({
     actionTimeout: 10_000,
     baseURL: 'http://127.0.0.1:4173',
     channel: process.env.PW_CHANNEL || undefined,
+    // Guardada en el navegador, la tienda contestaría antes que la API simulada. La prueba de eso los permite.
+    serviceWorkers: 'block',
   },
   webServer: {
     command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',

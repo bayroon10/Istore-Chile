@@ -5,8 +5,12 @@ import App from './App.jsx'
 import { AuthProvider } from './contexts/AuthContext'
 import { CartProvider } from './contexts/CartContext'
 import { prepararAvisos } from './lib/aviso'
+import { esperarOferta } from './lib/instalar'
+import { guardarLaTienda } from './lib/sinInternet'
 
 prepararAvisos()
+esperarOferta()
+guardarLaTienda()
 
 // Con startTransition, React arma la tienda por partes y no traba el celular mientras tanto.
 startTransition(() => {

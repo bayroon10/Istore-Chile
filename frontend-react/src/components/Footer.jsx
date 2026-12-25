@@ -1,5 +1,6 @@
 import { ArrowUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import BotonInstalar from './BotonInstalar';
 import { desplazar } from '../lib/movimiento';
 import { tocarTimbre } from '../lib/sonidos';
 
@@ -45,6 +46,7 @@ export default function Footer() {
             <span aria-hidden="true" className="timbre-boton flex items-center justify-center"><ArrowUp className="size-5 text-cal" strokeWidth={3} /></span>
             <span className="text-lg font-extrabold">Volver arriba</span>
           </button>
+          <BotonInstalar className="mt-6" />
         </div>
         {COLUMNAS.map(([titulo, enlaces]) => (
           <nav key={titulo} aria-label={titulo}>

@@ -22,11 +22,16 @@ export function AuthProvider({ children }) {
     if (api.getXsrfToken() === null) return undefined;
 
     let vigente = true;
-    api.get('/cliente/perfil')
+    const buscar = () => api.get('/cliente/perfil')
       .then((data) => vigente && setUser(data.user))
-      .catch(() => {})
+      // Sin estado no hubo respuesta: se busca de nuevo cuando vuelva internet.
+      .catch(({ status }) => vigente && !status && window.addEventListener('online', buscar, { once: true }))
       .finally(() => vigente && setLoading(false));
-    return () => { vigente = false; };
+    buscar();
+    return () => {
+      vigente = false;
+      window.removeEventListener('online', buscar);
+    };
   }, []);
 
   useEffect(() => {

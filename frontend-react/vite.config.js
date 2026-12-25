@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import paginasPropias from './scripts/paginas.mjs'
+import sinInternet from './scripts/sin-internet.mjs'
 
 // En producción, vercel.json lleva /api y /sanctum al backend. En local lo hace este proxy.
 function proxyLocal(mode) {
@@ -11,6 +12,6 @@ function proxyLocal(mode) {
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => ({
-  plugins: [react(), paginasPropias()],
+  plugins: [react(), paginasPropias(), sinInternet()],
   server: command === 'serve' ? { proxy: proxyLocal(mode) } : {},
 }))
