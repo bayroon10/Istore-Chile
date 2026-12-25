@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { MAXIMO_COMPARAR, useComparados } from '../hooks/useLista';
 
-const PAGINAS_CON_PRODUCTOS = /^\/(tienda|favoritos|producto\/.+)?$/;
+const PAGINAS_CON_PRODUCTOS = /^\/(tienda|favoritos|producto\/.+)?\/?$/;
 
 /** Aparece al elegir productos para comparar y lleva a la página del comparador. */
 export default function BarraComparar() {

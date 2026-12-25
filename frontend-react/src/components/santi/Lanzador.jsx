@@ -11,13 +11,14 @@ const Panel = lazy(() => import('./Panel'));
 /** Botón flotante de Santi. Abre el chat y recibe las preguntas que llegan desde otras páginas. */
 export default function Lanzador() {
   const { charlas, avance, sinLeer } = useSanti();
-  const { pathname } = useLocation();
+  // Con una barra al final es la misma página: /santi/ y /santi.
+  const ruta = useLocation().pathname.replace(/\/$/, '');
   const [abierto, setAbierto] = useState(false);
   const enCelular = useMedia('(max-width: 39.99rem)');
   const boton = useRef(null);
-  const enPagina = pathname === '/santi';
-  const enTerminal = /^\/(admin|panel)/.test(pathname);
-  const viendo = pathname.match(/^\/producto\/([a-z0-9-]+)$/)?.[1];
+  const enPagina = ruta === '/santi';
+  const enTerminal = /^\/(admin|panel)/.test(ruta);
+  const viendo = ruta.match(/^\/producto\/([a-z0-9-]+)$/)?.[1];
 
   useEffect(() => alAbrirSanti((pregunta) => {
     if (!enPagina) setAbierto(true);

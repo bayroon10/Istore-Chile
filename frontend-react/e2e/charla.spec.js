@@ -62,6 +62,26 @@ test('la respuesta en vivo muestra qué consultó Santi, el texto con formato y 
   expect(recibidos).toEqual([{ message: '¿Me sirven para el metro?', history: [], viewing: SONY }])
 })
 
+test('con una barra al final de la dirección, Santi sabe igual en qué página está', async ({ page }) => {
+  const mirando = []
+  await simularApi(page, {
+    enVivo: ({ viewing }) => {
+      mirando.push(viewing)
+      return conTexto('Sí, te sirven.')
+    },
+  })
+  await page.goto(`/producto/${SONY}/`)
+  await abrir(page).click()
+  await preguntar(page, '¿Me sirven para el metro?')
+  await expect(chat(page).getByText('Sí, te sirven.')).toBeVisible()
+  expect(mirando).toEqual([SONY])
+
+  // En su página, el botón flotante taparía el de enviar.
+  await page.goto('/santi/')
+  await expect(page.getByRole('button', { name: 'Enviar mensaje' })).toBeVisible()
+  await expect(abrir(page)).toHaveCount(0)
+})
+
 test('Santi cuenta en qué va un pedido sin ofrecer de nuevo lo que ya se compró', async ({ page }) => {
   await simularApi(page, {
     enVivo: () => [

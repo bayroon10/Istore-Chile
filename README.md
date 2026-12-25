@@ -74,7 +74,7 @@ Sin las claves de Stripe y Gemini también abre, pero no se puede pagar y Santi 
 
 ## Pruebas
 
-Son 398 del servidor y 260 de la tienda. También revisan que cada pantalla sirva con lector de pantalla y en un celular chico. GitHub Actions las corre en cada pull request.
+Son 398 del servidor y 261 de la tienda. También revisan que cada pantalla sirva con lector de pantalla y en un celular chico. GitHub Actions las corre en cada pull request.
 
 Santi tiene la suya: `npm run santi` le hace 267 preguntas y revisa que acierte y que no invente precios. En un examen aparte, con 66 que no usé para corregirlo, responde bien 53 sin la IA. Las [13 malas](https://istore-chile.vercel.app/proyecto#prueba) también se pueden ver.
 
