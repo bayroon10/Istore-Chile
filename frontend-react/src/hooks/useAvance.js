@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 // También es la pausa entre intentos si el servidor no contesta o si el reloj del equipo anda adelantado.
 const ESPERA_MINIMA = 10_000;
+// Con el reloj muy atrasado la cuenta da años, y con un número tan grande el navegador no espera nada.
+const ESPERA_MAXIMA = 5 * 60_000;
 
 /** Llama a `actualizar` cuando a algún pedido le toca pasar a otra etapa, y cada vez que la persona vuelve a la pestaña. */
 export default function useAvance(pedidos, actualizar) {
@@ -13,7 +15,7 @@ export default function useAvance(pedidos, actualizar) {
     const espera = setTimeout(async () => {
       await actualizar();
       setIntento((n) => n + 1);
-    }, Math.max(ESPERA_MINIMA, Math.min(...faltan)));
+    }, Math.min(ESPERA_MAXIMA, Math.max(ESPERA_MINIMA, Math.min(...faltan))));
     return () => clearTimeout(espera);
   }, [pedidos, actualizar, intento]);
 

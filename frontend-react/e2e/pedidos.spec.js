@@ -292,6 +292,20 @@ test.describe('un pedido pagado avanza solo', () => {
     await expect(recorrido(page, 'Enviado').getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step')
   })
 
+  test('con el reloj del equipo muy atrasado no se queda preguntando sin parar', async ({ page }) => {
+    await page.clock.install({ time: new Date('2020-01-01T12:00:00Z') })
+    await abrirCuenta(page, PARADAS[0])
+    await expect(recorrido(page, 'Pagado')).toBeVisible()
+    let consultas = 0
+    await page.route(/\/api\/orders\?/, (route) => {
+      consultas += 1
+      return route.fulfill({ json: { data: [PARADAS[0]], meta: { current_page: 1, last_page: 1 } } })
+    })
+    await page.clock.runFor('00:20')
+    await page.waitForTimeout(300)
+    expect(consultas).toBe(0)
+  })
+
   test('una lista que venía en camino no tapa lo que se acaba de cancelar', async ({ page }) => {
     await abrirCuenta(page, PARADAS[0], { cancel: () => ({ queda: pedido('cancelled', { refunded_at: a(1) }) }) })
     await expect(recorrido(page, 'Pagado')).toBeVisible()
