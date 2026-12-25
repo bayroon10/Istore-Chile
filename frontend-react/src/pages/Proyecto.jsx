@@ -1,4 +1,5 @@
 import Footer from '../components/Footer';
+import PruebaDeSanti from '../components/proyecto/PruebaDeSanti';
 import Pruebalo from '../components/proyecto/Pruebalo';
 import PuertasAdentro from '../components/proyecto/PuertasAdentro';
 import Radiografia from '../components/proyecto/Radiografia';
@@ -7,9 +8,10 @@ import useTituloPagina from '../hooks/useTituloPagina';
 
 const HOYOS = [
   ['El catálogo aparecía vacío', 'Las tarjetas empezaban invisibles y la animación terminaba antes de que llegaran los datos. Ahora la animación es solo CSS y ningún producto puede quedar oculto.'],
-  ['Registrarse daba error al primer intento', 'Navegar gastaba el mismo límite de intentos que crear una cuenta. Ahora cada acción tiene su propio límite.'],
+  ['Dos compras a la vez, y una fallaba', 'El número del pedido se sacaba contando los del día, así que dos compras al mismo tiempo sacaban el mismo. De doce a la vez pasaban una o dos. Ahora lo pone la base de datos, que nunca lo repite, y pasan las doce.'],
+  ['En el celular partía en blanco', 'Había que esperar todo el código para ver algo: 3,7 segundos en un celular lento simulado. Ahora la primera pantalla viene escrita en el HTML y aparece en 1,3.'],
   ['Santi se quedaba callado', 'El servidor esperaba la respuesta completa de la IA antes de contestar. Ahora la reenvía por partes, y se lee mientras se escribe.'],
-  ['Guardar un producto fallaba', 'El formulario del panel iba por su cuenta y no mandaba el token de seguridad. Ahora todas las peticiones pasan por el mismo lugar.'],
+  ['Santi no sabía quién eras', 'El chat se atendía sin mirar la sesión, y le pedía entrar a quien ya había entrado. Ahora reconoce tu cuenta, y por eso puede decirte en qué va un pedido.'],
   ['El stock no volvía', 'Un pedido sin pagar se quedaba con sus unidades para siempre. Ahora se anula después de una hora: primero el cobro en Stripe, para que nadie pague algo que ya no se le guarda, y después las unidades vuelven a la tienda.'],
   ['Todo dependía de la IA', 'Lo que se puede calcular con certeza ya no pasa por ella: es inmediato, gratis y no se equivoca al sumar.'],
 ];
@@ -47,6 +49,7 @@ export default function Proyecto() {
 
         <Recorridos />
         <Pruebalo />
+        <PruebaDeSanti />
         <PuertasAdentro />
 
         <section aria-labelledby="hoyos" className="mx-auto max-w-[100rem] px-4 py-20 sm:px-6 lg:px-12 lg:py-28">

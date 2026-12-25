@@ -763,6 +763,19 @@ label.tira:has(:focus-visible) {
 
 .nota::before { left: calc(50% - 2.75rem); rotate: -2deg; }
 
+/* La prueba de Santi: los renglones parten después del encabezado y miden lo mismo que cada línea de texto. */
+.cuaderno {
+  background: linear-gradient(to right, transparent 2.1rem, #e59a93 2.1rem calc(2.1rem + 2px), transparent 0) var(--color-papel);
+  padding: 1.75rem 1.35rem 1.75rem 2.9rem;
+  rotate: none;
+}
+
+.renglones {
+  margin: 0 -1.35rem 0 -2.9rem;
+  background: repeating-linear-gradient(transparent 0 calc(1.75rem - 1px), #b7cbe4 0 1.75rem);
+  padding: 0 1.35rem 0 2.9rem;
+}
+
 /* El renglón del cuaderno mide lo mismo que cada línea de texto. */
 li:nth-child(3n + 2) > .nota {
   rotate: 0.8deg;

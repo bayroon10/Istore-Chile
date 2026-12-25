@@ -8,9 +8,11 @@ const RECORRIDOS = [
     pasos: [
       ['Tu navegador', 'Los saludos, las cuentas y los setups con presupuesto se resuelven aquí mismo, sin gastar IA. El setup prueba las combinaciones del catálogo y elige la que mejor aprovecha tu dinero.', 'lib/santi/charla.js'],
       ['Laravel', 'Recibe el resto de las preguntas, revisa el mensaje, la foto y la conversación, y limita cuántas acepta por minuto.', 'ChatbotController.php'],
-      ['Gemini', 'Decide qué herramienta usar: buscar productos, consultar stock o preparar una propuesta. Los precios y el stock salen de la base de datos.', 'SantiAgentService.php'],
+      ['Gemini', 'Decide qué herramienta usar: buscar productos, ver el stock, revisar tus pedidos o preparar una propuesta. Los precios y el stock salen de la base de datos.', 'SantiAgentService.php'],
+      ['Los permisos', 'Los revisa cada herramienta, no la IA. Al preguntar por un pedido no recibe de quién es: el servidor usa la cuenta que está abierta, y así no hay cómo pedir los de otra persona.', 'GetMyOrdersTool.php'],
       ['Tu pantalla', 'La respuesta llega por partes y se lee mientras la IA la escribe, junto a los productos que consultó.', 'lib/santi/conexion.js'],
       ['Respaldo', 'Si la IA no responde, Santi contesta con las fichas de la tienda, su glosario y Wikipedia. Y avisa que lo hizo sin ella.', 'lib/santi/local.js'],
+      ['El panel', 'Suma uno al tema de la pregunta, como «audífonos» o «envíos», y muestra lo que piden y no hay. Lo que escribiste no se guarda.', 'Temas.php'],
     ],
   },
   {
@@ -18,6 +20,7 @@ const RECORRIDOS = [
     color: 'bg-micro text-asfalto rotate-1',
     pasos: [
       ['Laravel', 'Usa los precios de la base de datos, no los del navegador. Reserva el stock en una transacción y, si aprietas dos veces, crea un solo pedido. Si pasa una hora sin pago, lo anula y devuelve el stock.', 'OrderService.php'],
+      ['Tu bolsa', 'Si algo se agotó o cambió mientras llenabas los datos, vuelves a la bolsa y ahí dice qué pasó y cuántas quedan.', 'CartDrawer.jsx'],
       ['Stripe', 'Procesa la tarjeta en modo de prueba. La tienda nunca ve el número.', 'CheckoutPago.jsx'],
       ['Confirmación', 'El pago se confirma con Stripe, nunca con lo que diga el navegador. Antes de marcar el pedido se comprueban el monto, la moneda y la firma de cada aviso.', 'StripeService.php'],
       ['n8n', 'Recibe un aviso firmado, sin datos personales, y escribe el mensaje para el equipo. Es opcional: si falla, la venta sigue igual.', 'AutomatizacionService.php'],
@@ -48,9 +51,20 @@ const RECORRIDOS = [
     nombre: 'Abres el catálogo',
     color: 'bg-rosado text-cal -rotate-1',
     pasos: [
+      ['La página', 'La primera pantalla ya viene escrita en el HTML, así que se ve antes de que llegue el código. Después el código la continúa, sin dibujarla de nuevo.', 'primera-pantalla.jsx'],
       ['Copia local', 'Los productos se ven al instante, porque una copia del catálogo viaja con el sitio.', 'data/catalogo.json'],
       ['Render', 'El servidor gratuito se duerme sin visitas y puede tardar cerca de un minuto. La página avisa y reintenta sola.', 'AvisoServidor.jsx'],
       ['Neon', 'Cuando responde, los precios y el stock de PostgreSQL reemplazan a la copia.', 'ProductController.php'],
+    ],
+  },
+  {
+    nombre: 'Te quedas sin internet',
+    color: 'bg-cal text-asfalto rotate-1',
+    pasos: [
+      ['Tu navegador', 'En la primera visita guarda el código de la tienda y las fotos que vas viendo. Con eso abre sin conexión, y también se puede instalar como una app.', 'sw.js'],
+      ['Lo que sigue andando', 'El catálogo guardado, el comparador, Santi y el panel de prueba. Arriba dice que estás mirando una copia.', 'AvisoServidor.jsx'],
+      ['Lo que no', 'Tu bolsa, tu cuenta y los pagos nunca se guardan: siempre pasan por el servidor.', 'sw.js'],
+      ['Cuando vuelve', 'La página se da cuenta sola, pide el catálogo otra vez y cambia la copia por los precios de verdad.', 'useCatalogo.js'],
     ],
   },
 ];
@@ -85,9 +99,9 @@ export default function Recorridos() {
   return (
     <section aria-labelledby="recorridos" className="asfalto sobre-oscuro">
       <div className="mx-auto grid max-w-[100rem] gap-x-20 gap-y-14 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:px-12 lg:py-32">
-        <div className="lg:sticky lg:top-[calc(var(--barra)+4rem)] lg:self-start">
-          <h2 id="recorridos" className="letrero pintura text-[clamp(3.6rem,8.5vw,8rem)]">Qué pasa cuando…</h2>
-          <div className="mt-8 flex flex-col items-start gap-2.5 text-[max(min(7.8vw,1.9rem),min(3.4vw,3rem))]">
+        <div className="lg:sticky lg:top-[calc(var(--barra)+min(4rem,5vh))] lg:self-start">
+          <h2 id="recorridos" className="letrero pintura text-[clamp(3.6rem,min(8.5vw,15vh),8rem)]">Qué pasa cuando…</h2>
+          <div className="mt-8 flex flex-col items-start gap-2.5 text-[max(min(7.8vw,1.9rem),min(3.4vw,3rem,5.2vh))]">
             {RECORRIDOS.map((recorrido) => (
               <button
                 key={recorrido.nombre}

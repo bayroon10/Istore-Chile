@@ -2,6 +2,7 @@
 //
 //   npm run santi                        sin la IA: tarda segundos y no usa la red
 //   npm run santi -- --examen            las de examen.js, con las que nunca se ajustó nada
+//   npm run santi -- --examen --guardar  además actualiza la nota que muestra la página del proyecto
 //   npm run santi -- --ver               muestra también lo que respondió
 //   npm run santi -- --grupo Trampas     solo ese grupo
 //   npm run santi -- --ia http://localhost:8000
@@ -10,6 +11,7 @@
 // Mide dos cosas: si acierta y si inventa. Lo segundo no admite fallas: un precio que no es o una promesa que la
 // tienda no puede cumplir es peor que un «no sé».
 
+import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import catalogo from '../src/data/catalogo.json' with { type: 'json' };
 import fichas from '../src/data/fichas.json' with { type: 'json' };
@@ -22,7 +24,7 @@ import { tipoDeProducto } from '../src/lib/tiposProducto.js';
 import { EXAMEN } from './examen.js';
 import { PREGUNTAS } from './preguntas.js';
 
-const { values: opciones } = parseArgs({ options: { examen: { type: 'boolean' }, ver: { type: 'boolean' }, grupo: { type: 'string' }, ia: { type: 'string' }, minimo: { type: 'string' } } });
+const { values: opciones } = parseArgs({ options: { examen: { type: 'boolean' }, guardar: { type: 'boolean' }, ver: { type: 'boolean' }, grupo: { type: 'string' }, ia: { type: 'string' }, minimo: { type: 'string' } } });
 
 const producto = (slug) => catalogo.find((p) => p.slug === slug);
 const buscar = (inicio) => catalogo.find((p) => p.slug.startsWith(inicio)) ?? (() => { throw new Error(`En el catálogo no hay nada que empiece con «${inicio}».`); })();
@@ -137,6 +139,7 @@ if (grupos.length === 0) throw new Error(`No hay un grupo «${opciones.grupo}».
 const porCiento = (parte, total) => `${Math.floor((parte / total) * 100)} %`;
 const errores = [];
 const inventos = [];
+const corregida = {};
 let aciertos = 0;
 let total = 0;
 
@@ -157,6 +160,7 @@ for (const [grupo, preguntas] of grupos) {
     const inventado = inventa(respuesta, conversacion);
     if (mal.length === 0) bien += 1;
     else errores.push([grupo, titulo, mal, respuesta.texto]);
+    (corregida[grupo] ??= {})[titulo] = mal.length === 0;
     if (inventado.length > 0) inventos.push([grupo, titulo, inventado, respuesta.texto]);
     if (opciones.ver) console.log(`${mal.length ? '✗' : '✓'} ${titulo}\n    ${respuesta.texto.replace(/\s*\n+\s*/g, '\n    ')}\n`);
   }
@@ -170,6 +174,17 @@ console.log(`${'No inventa'.padEnd(26)}${`${total - inventos.length} de ${total}
 for (const [titulo, lista] of [['Inventó:', inventos], ['No acertó:', errores]]) {
   if (lista.length > 0) console.log(titulo);
   lista.forEach(([grupo, pregunta, motivos, texto]) => console.log(`  ✗ ${grupo} · ${pregunta}\n      ${motivos.join('; ')}\n      «${texto.replace(/\s+/g, ' ').slice(0, 170)}»`));
+}
+
+// La página del proyecto muestra este examen ya corregido. Si Santi cambia, tiene que mostrar la nota nueva.
+if (opciones.examen && !opciones.ia && !opciones.grupo) {
+  const archivo = new URL('../src/data/examen-santi.json', import.meta.url);
+  const contenido = `${JSON.stringify(corregida, null, 2)}\n`;
+  if (opciones.guardar) writeFileSync(archivo, contenido);
+  if (readFileSync(archivo, 'utf8').replaceAll('\r\n', '\n') !== contenido) {
+    console.error('\nLa página del proyecto muestra otra nota. Se actualiza con: npm run santi -- --examen --guardar');
+    process.exitCode = 1;
+  }
 }
 
 const minimo = Number(opciones.minimo ?? 0);
