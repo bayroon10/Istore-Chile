@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { AuthContext } from '../hooks/useAuth';
 import api from '../lib/api';
+import { olvidar } from '../lib/santi/estado';
 
 // Lo que guardaba la versión anterior de la tienda: una clave de acceso que cualquier código de la página podía leer.
 const DE_ANTES = ['token_istore', 'cliente_token', 'role_istore', 'usuario_istore', 'istore_logged_in'];
@@ -16,6 +17,7 @@ export function AuthProvider({ children }) {
 
   const cambiarCuenta = useCallback((nueva) => {
     consulta.current += 1;
+    if (!nueva) olvidar();
     setUser(nueva);
     setLoading(false);
     setTurno((n) => n + 1);
@@ -27,6 +29,7 @@ export function AuthProvider({ children }) {
     // El aviso no trae datos de la cuenta. Solo el servidor sabe quién sigue dentro.
     const buscar = async (aviso) => {
       const numero = ++consulta.current;
+      if (aviso?.data === 'salida') olvidar();
       try {
         const { user } = await api.get('/cliente/perfil');
         if (numero === consulta.current) setUser(user);

@@ -2,7 +2,7 @@ import { productosDeCopia, productosNombrados } from '../catalogo.js';
 import { menosMovimiento } from '../movimiento.js';
 import { conversar } from './conexion.js';
 import { nombrados } from './entender.js';
-import { alguienMira, cambiar, cambiarCharlas, escribirEn, leer, mensajesDe } from './estado.js';
+import { alguienMira, cambiar, cambiarCharlas, escribirEn, fotos, leer, mensajesDe } from './estado.js';
 import { enTema, responderAlInstante, responderConSetup, responderLocal } from './local.js';
 
 // Pregunta y respuesta: primero lo que se sabe al tiro, después la IA y, si ella falla, lo que Santi sabe por su cuenta.
@@ -18,9 +18,8 @@ export function pausarIA() {
   cambiar({ sinIA: true });
 }
 
-let corte = null;
 let enCurso = null;
-export const detener = () => corte?.abort(new DOMException('Detenido', 'AbortError'));
+export const detener = () => leer().avance?.corte.abort(new DOMException('Detenido', 'AbortError'));
 
 export function borrar(id) {
   const { avance, charlas, actual } = leer();
@@ -66,9 +65,6 @@ function maquinaDeEscribir(alMostrar) {
   };
 }
 
-// Las fotos completas no se guardan: solo su miniatura. Sirven para repetir la pregunta en esta visita.
-const fotos = new Map();
-
 /** Productos que nombra la IA. Los apodos solo cuentan si ella misma los consultó en la tienda. */
 function productosDe(texto, pasos) {
   // Los que nombra al hablar de un pedido ya los compró: no hay que ofrecerlos de nuevo.
@@ -87,6 +83,7 @@ function contado({ texto, foto, setup }) {
 async function consultarIA({ pregunta, foto, viendo, previos }, maquina, senal) {
   const pasos = [];
   const alPaso = (datos) => {
+    if (senal.aborted) return;
     pasos[datos.id] = { ...pasos[datos.id], ...datos, listo: Boolean(datos.productos) || datos.listo };
     cambiar({ avance: { ...leer().avance, pasos: [...pasos] } });
   };
@@ -112,10 +109,10 @@ async function consultarIA({ pregunta, foto, viendo, previos }, maquina, senal) 
 async function responder(id, { pregunta, foto, viendo }) {
   const previos = leer().charlas.find((c) => c.id === id).mensajes.slice(0, -1);
   const anteriores = previos.filter(({ de }) => de === 'persona').map(({ texto }) => texto);
-  corte = new AbortController();
+  const corte = new AbortController();
   const { signal: senal } = corte;
   const maquina = maquinaDeEscribir((texto) => leer().avance && cambiar({ avance: { ...leer().avance, texto } }));
-  cambiar({ avance: { charla: id, pasos: [], texto: '' } });
+  cambiar({ avance: { charla: id, pasos: [], texto: '', corte } });
 
   let respuesta = foto ? null : responderAlInstante(pregunta) ?? responderConSetup(pregunta, anteriores);
   if (!respuesta && !leer().sinIA) {
@@ -125,7 +122,7 @@ async function responder(id, { pregunta, foto, viendo }) {
       if (!senal.aborted) {
         maquina.borrar();
         pausarIA();
-        cambiar({ avance: { charla: id, pasos: [], texto: '' } });
+        cambiar({ avance: { charla: id, pasos: [], texto: '', corte } });
       }
     }
   }
@@ -141,9 +138,9 @@ async function responder(id, { pregunta, foto, viendo }) {
     await Promise.race([maquina.terminar(), new Promise((listo) => senal.addEventListener('abort', listo))]);
   }
   maquina.parar();
+  if (!leer().avance) return null;
   if (senal.aborted) respuesta = { texto: maquina.escrito(), pasos: leer().avance.pasos.filter(Boolean), detenida: true };
 
-  corte = null;
   const mensaje = { id: crypto.randomUUID(), de: 'santi', ...respuesta };
   escribirEn(id, [...(leer().charlas.find((c) => c.id === id)?.mensajes ?? []), mensaje]);
   cambiar({ avance: null, sinLeer: !alguienMira() });

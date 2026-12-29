@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer'
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
-import { simularApi } from './api-simulada.js'
+import { entrar, simularApi } from './api-simulada.js'
 
 const abrir = (page) => page.getByRole('button', { name: /Abrir asistente de compras Santi/ })
 const chat = (page) => page.getByRole('region', { name: 'Chat con Santi' })
@@ -125,6 +125,37 @@ test('si se recarga a mitad de una respuesta, queda lo que alcanzó a llegar', a
   await page.reload()
   await expect(chat(page).getByText(/Primera parte\. y sigue/)).toBeVisible()
   await expect(chat(page).getByText('Detuviste la respuesta')).toBeVisible()
+})
+
+test('al salir se borran las conversaciones en ambas pestañas, incluso a mitad de una respuesta', async ({ page, context }) => {
+  await simularApi(page, { enVivo: () => conTexto('Tu pedido va en camino.') })
+  await entrar(page)
+  await page.route('**/api/orders?*', (route) => route.fulfill({ json: { data: [] } }))
+  await page.route('**/api/logout', (route) => route.fulfill({ status: 204 }))
+  await page.goto('/mi-cuenta')
+  await abrir(page).click()
+  await preguntar(page, '¿dónde está mi pedido?')
+  await expect(chat(page).getByText('Tu pedido va en camino.')).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  const otra = await context.newPage()
+  await simularApi(otra)
+  await entrar(otra)
+  await responderDeAPoco(otra, ['Tu compra ', 'llega mañana.'], 800)
+  await otra.goto('/santi')
+  await expect(chat(otra).getByText('Tu pedido va en camino.')).toBeVisible()
+  await preguntar(otra, '¿y cuándo llega?')
+  await expect(chat(otra).getByText('Tu compra', { exact: true })).toBeVisible()
+  await otra.route('**/api/cliente/perfil', (route) => route.fulfill({ status: 401, json: {} }))
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tu cuenta' })).toBeVisible()
+  await abrir(page).click()
+  await expect(chat(page).getByRole('log')).toBeEmpty()
+  await expect(chat(otra).getByRole('log')).toBeEmpty()
+  await otra.waitForTimeout(1000)
+  expect(await otra.evaluate(() => localStorage.getItem('istore_santi'))).toBeNull()
+  await otra.goto('/privacidad')
+  await expect(otra.getByText(/Se borran al cerrar la sesión/)).toBeVisible()
 })
 
 test('si se cierra el chat, la respuesta sigue llegando y el botón avisa', async ({ page }) => {

@@ -14,7 +14,7 @@ const DATOS = [
 
 const NAVEGADOR = [
   ['Cookies de sesión', 'Una reconoce tu cuenta y la otra (XSRF-TOKEN) evita que otro sitio envíe formularios en tu nombre. Se crean al registrarte, al entrar, al recuperar tu contraseña o al confirmar un pedido sin cuenta, no al mirar la tienda, y duran un día desde tu última visita.'],
-  ['Conversaciones con Santi', 'Se guardan las últimas 30 en el almacenamiento local (istore_santi), con una versión reducida de las fotos que enviaste. Las puedes borrar de a una, o todas juntas, en la página de Santi.'],
+  ['Conversaciones con Santi', 'Se guardan las últimas 30 en el almacenamiento local (istore_santi), con una versión reducida de las fotos que enviaste. Se borran al cerrar la sesión. También las puedes borrar de a una, o todas juntas, en la página de Santi.'],
   ['La tienda misma', 'Tu navegador deja guardado el código de la tienda y las fotos que ya viste (istore-codigo e istore-fotos), para poder abrirla sin internet. Ahí no hay nada tuyo: tu cuenta, tu bolsa y tus pedidos se piden siempre al servidor.'],
   ['Almacenamiento local', 'También guarda el código al azar de tu bolsa (istore_session_id), tus favoritos (istore_favoritos) y los productos que comparas (istore_comparar).'],
 ];
@@ -56,7 +56,7 @@ export default function Privacidad() {
   return (
     <>
       <article>
-        <Encabezado titulo="Política de Privacidad">Última actualización: 25 de diciembre de 2026</Encabezado>
+        <Encabezado titulo="Política de Privacidad">Última actualización: 29 de diciembre de 2026</Encabezado>
 
         <div className="solera">
           <div className="mx-auto grid max-w-[110rem] gap-x-16 gap-y-3 px-4 py-10 sm:px-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:px-12">

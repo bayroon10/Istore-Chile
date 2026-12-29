@@ -23,7 +23,7 @@ const guardadas = leerGuardado();
 let estado = {
   charlas: guardadas,
   actual: Date.now() - (guardadas[0]?.fecha ?? 0) < VIGENCIA_MS ? guardadas[0].id : null,
-  // Lo que Santi está haciendo ahora: { charla, pasos, texto }.
+  // Lo que Santi está haciendo ahora: { charla, pasos, texto, corte }.
   avance: null,
   sinIA: false,
   sinLeer: false,
@@ -43,6 +43,16 @@ export const mensajesDe = ({ charlas, actual }) => charlas.find((c) => c.id === 
 export function cambiar(parte) {
   estado = { ...estado, ...parte };
   oyentes.forEach((avisar) => avisar());
+}
+
+// Las fotos completas solo se usan para repetir la pregunta en esta visita.
+export const fotos = new Map();
+
+export function olvidar() {
+  estado.avance?.corte.abort();
+  fotos.clear();
+  cambiar({ charlas: [], actual: null, avance: null, sinLeer: false });
+  localStorage.removeItem(CLAVE);
 }
 
 /** Guarda las conversaciones en el navegador. Si no cabe todo, queda la mitad más nueva, y así hasta que quepa. */
