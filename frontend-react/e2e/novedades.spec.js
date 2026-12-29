@@ -55,9 +55,13 @@ test('el comparador recuerda lo elegido aunque se entre sin los productos en la 
 })
 
 test('el buscador se abre con Ctrl + K y se maneja con el teclado', async ({ page }) => {
+  // Lo aprieta justo cuando aparece el primer producto. En un equipo lento, un Ctrl + K tan temprano se perdía.
+  await page.addInitScript(() => new MutationObserver((_, vigia) => {
+    if (!document.querySelector('[data-stagger]')) return
+    vigia.disconnect()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))
+  }).observe(document, { childList: true, subtree: true }))
   await page.goto('/')
-  await expect(page.locator('[data-stagger]').first()).toBeVisible()
-  await page.keyboard.press('Control+k')
   await campo(page).fill('macbook')
   await campo(page).press('ArrowDown')
   await expect(buscador(page).getByRole('status')).toHaveText(/^MacBook Pro 16.* 2 de \d$/)

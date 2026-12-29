@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { buscarEnFrase, filtrarCopia } from '../lib/catalogo';
@@ -22,7 +22,8 @@ export default function Buscador({ abierto, alCerrar, alAbrir }) {
   const consulta = texto.trim();
   const resultados = consulta ? buscar(consulta) : [];
 
-  useEffect(() => {
+  // Escucha desde que la tienda aparece. Con useEffect, en un equipo lento podía tardar un segundo más.
+  useLayoutEffect(() => {
     const atajo = (evento) => {
       if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'k') {
         evento.preventDefault();
