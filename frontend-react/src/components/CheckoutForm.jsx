@@ -111,6 +111,15 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
         }, { 'Idempotency-Key': claveCheckout });
         actual = { id: data.id, numero: data.order_number, total: Number(data.total), clientSecret: client_secret };
         setPedido(actual);
+        if (client_secret === null) {
+          window.location.href = `/mi-cuenta?order_id=${actual.id}`;
+          return;
+        }
+        if (actual.total !== totalAPagar) {
+          await avisar({ title: 'El total cambió', text: `Ahora son ${formatearPrecio(actual.total)}. Confirma de nuevo para pagar.`, icon: 'info' });
+          setCargando(false);
+          return;
+        }
       }
 
       // 2. Confirmar pago con Stripe

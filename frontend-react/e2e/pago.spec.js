@@ -4,7 +4,7 @@ import { entrar, producto, simularApi, simularStripe, VISITA } from './api-simul
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 /** Responde como OrderController::checkout, incluida la validación de Idempotency-Key. */
-async function abrirCheckout(page, { rechazos = 0, fallasDelServidor = 0 } = {}) {
+async function abrirCheckout(page, { rechazos = 0, fallasDelServidor = 0, total = 104500, secreto = 'pi_1_secret_2' } = {}) {
   const pedidos = []
   await simularApi(page)
   await simularStripe(page, { rechazos })
@@ -18,7 +18,7 @@ async function abrirCheckout(page, { rechazos = 0, fallasDelServidor = 0 } = {})
     if (pedidos.length <= fallasDelServidor) return route.fulfill({ status: 400, json: { error: 'No se pudo procesar la solicitud' } })
     return route.fulfill({
       status: 201,
-      json: { message: 'Orden creada exitosamente.', client_secret: 'pi_1_secret_2', data: { id: 7, order_number: 'IST-7', total: 104500 } },
+      json: { message: 'Orden creada exitosamente.', client_secret: secreto, data: { id: 7, order_number: 'IST-7', total } },
     })
   })
 
@@ -42,6 +42,26 @@ test('el pago crea el pedido, lo cobra con envío incluido y lleva a la cuenta',
   await expect(page).toHaveURL('/mi-cuenta?order_id=7')
   expect(pedidos).toHaveLength(1)
   expect(pedidos[0].cuerpo).toMatchObject({ shipping_name: 'Ana Prueba', shipping_method: 'Chilexpress' })
+})
+
+test('si cambia el total, se confirma el nuevo sin crear otro pedido', async ({ page }) => {
+  const pedidos = await abrirCheckout(page, { total: '110000' })
+  await page.getByRole('button', { name: 'Confirmar — $104.500' }).click()
+  await expect(page.getByRole('dialog', { name: 'El total cambió' })).toContainText('$110.000')
+  expect(await page.evaluate(() => window.cobros)).toEqual([])
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirmar — $110.000' }).click()
+  await expect(page.getByText('¡Pago Exitoso!')).toBeVisible()
+  expect(await page.evaluate(() => window.cobros)).toHaveLength(1)
+  expect(pedidos).toHaveLength(1)
+})
+
+test('si el pedido ya estaba pagado, se abre la cuenta sin cobrar', async ({ page }) => {
+  await abrirCheckout(page, { secreto: null })
+  await page.evaluate(() => window.addEventListener('pagehide', () => sessionStorage.setItem('cobros', JSON.stringify(window.cobros))))
+  await page.getByRole('button', { name: /confirmar/i }).click()
+  await expect(page).toHaveURL('/mi-cuenta?order_id=7')
+  expect(await page.evaluate(() => sessionStorage.getItem('cobros'))).toBe('[]')
 })
 
 test('se paga sin crear una cuenta y sin escribir nada', async ({ page }) => {
