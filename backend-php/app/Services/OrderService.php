@@ -422,7 +422,12 @@ class OrderService
         $expired = 0;
         foreach ($overdue as $order) {
             try {
-                $this->cancelUnpaid($order);
+                $current = $order->fresh();
+                if (! $current?->payUntil()?->isPast()) {
+                    continue;
+                }
+
+                $this->cancelUnpaid($current);
                 $expired++;
             } catch (Throwable $exception) {
                 // Pasa al final de la fila, para que uno con problemas no detenga a los demás.

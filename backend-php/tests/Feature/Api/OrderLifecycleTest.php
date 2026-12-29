@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\OrderService;
 use App\Services\StripeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -537,6 +538,32 @@ class OrderLifecycleTest extends TestCase
         );
         $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 5]);
         $this->assertTrue($failing->refresh()->updated_at->gt(now()->subMinute()), 'El que falló debe pasar al final de la fila.');
+    }
+
+    public function test_an_order_resumed_while_the_previous_one_expires_keeps_its_charge_and_stock(): void
+    {
+        $stripe = FakeStripe::install();
+        [, $first] = $this->pendingOrder(quantity: 1, stock: 3);
+        $this->travel(1)->minutes();
+        [$user, $second, $product] = $this->pendingOrder(quantity: 1, stock: 3);
+        foreach (['pi_1', 'pi_2'] as $id) {
+            $stripe->charges[$id] = ['id' => $id, 'object' => 'payment_intent', 'status' => 'requires_payment_method', 'client_secret' => "{$id}_secret"];
+        }
+        $this->travel(Order::PAYMENT_WINDOW_MINUTES + 1)->minutes();
+        $orders = app(OrderService::class);
+        Order::updated(function (Order $order) use ($orders, $first, $user, $second): void {
+            if ($order->is($first) && $order->isCancelled()) {
+                $orders->resumePayment($user, $second->id);
+            }
+        });
+
+        $this->assertSame(1, $orders->expireUnpaidOrders());
+
+        $this->assertSame('cancelled', $first->refresh()->status);
+        $this->assertSame('pending', $second->refresh()->status);
+        $this->assertTrue($second->payUntil()->isFuture());
+        $this->assertSame('requires_payment_method', $stripe->charges['pi_2']['status']);
+        $this->assertSame(3, $product->refresh()->stock);
     }
 
     public function test_resuming_a_payment_returns_its_secret_and_renews_the_deadline(): void
