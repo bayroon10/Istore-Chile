@@ -17,25 +17,7 @@ final class DraftSubtotalPropertyTest extends TestCase
     use WithSantiGenerators;
 
     /**
-     * Keep this property test isolated from any database URL loaded by .env.testing.
-     */
-    public function createApplication()
-    {
-        $app = parent::createApplication();
-
-        $app['config']->set([
-            'database.default' => 'sqlite',
-            'database.connections.sqlite.url' => null,
-            'database.connections.sqlite.database' => ':memory:',
-        ]);
-
-        return $app;
-    }
-
-    /**
-     * Property 5: Persisted draft totals derive solely from catalog prices and requested quantities.
-     *
-     * **Validates: Requirements 4.4, 4.6, 6.5, 7.1**
+     * Persisted draft totals derive solely from catalog prices and requested quantities.
      */
     public function test_stored_subtotal_and_total_use_catalog_prices_and_quantities_not_model_amounts(): void
     {

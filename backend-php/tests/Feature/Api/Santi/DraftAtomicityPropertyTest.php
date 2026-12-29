@@ -16,25 +16,7 @@ final class DraftAtomicityPropertyTest extends TestCase
     use WithSantiGenerators;
 
     /**
-     * Keep this property test isolated from any database URL loaded by .env.testing.
-     */
-    public function createApplication()
-    {
-        $app = parent::createApplication();
-
-        $app['config']->set([
-            'database.default' => 'sqlite',
-            'database.connections.sqlite.url' => null,
-            'database.connections.sqlite.database' => ':memory:',
-        ]);
-
-        return $app;
-    }
-
-    /**
-     * Property 6: Draft persistence is atomic when an order item cannot be persisted.
-     *
-     * **Validates: Requirements 4.9, 4.10, 4.17**
+     * Draft persistence is atomic when an order item cannot be persisted.
      */
     public function test_second_order_item_failure_rolls_back_every_draft_record(): void
     {

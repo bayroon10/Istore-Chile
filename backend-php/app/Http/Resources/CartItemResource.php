@@ -15,7 +15,7 @@ class CartItemResource extends JsonResource
             'quantity'      => $this->quantity,
             'subtotal'      => $this->product->price * $this->quantity,
             'product_name'  => $this->product->name,
-            'product_image' => $this->product->primaryImage?->url,
+            'product_image' => $this->product->primaryImage?->image_url,
 
             // Datos del producto (para renderizar en el frontend sin fetch extra)
             'product' => [
@@ -26,7 +26,7 @@ class CartItemResource extends JsonResource
                 'compare_price' => $this->product->compare_price,
                 'stock'         => $this->product->stock,
                 'is_active'     => $this->product->is_active,
-                'image'         => $this->product->primaryImage?->url,
+                'image'         => $this->product->primaryImage?->image_url,
                 'category'      => $this->product->category?->name,
             ],
         ];

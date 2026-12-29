@@ -32,7 +32,8 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // Un día desde la última visita.
+    'lifetime' => (int) env('SESSION_LIFETIME', 1440),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
@@ -156,7 +157,8 @@ return [
     |
     */
 
-    'domain' => env('SESSION_DOMAIN') ?: null,
+    // La cookie es solo de la tienda. Los navegadores rechazan el dominio compartido .vercel.app.
+    'domain' => null,
 
     /*
     |--------------------------------------------------------------------------

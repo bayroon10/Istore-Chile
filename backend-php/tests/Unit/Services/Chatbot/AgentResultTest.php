@@ -8,7 +8,6 @@ use PHPUnit\Framework\TestCase;
 
 final class AgentResultTest extends TestCase
 {
-    /** Validates: Requirements 7.2, 9.1 */
     public function test_it_serializes_a_normal_reply_without_optional_fields(): void
     {
         $result = new AgentResult('Hola, ¿en qué te ayudo?', AgentResult::RESULT_TYPE_OK);
@@ -19,7 +18,6 @@ final class AgentResultTest extends TestCase
         ], $result->toArray());
     }
 
-    /** Validates: Requirements 7.2, 9.1 */
     public function test_it_serializes_safe_retry_with_draft_metadata(): void
     {
         $draft = [
@@ -44,7 +42,6 @@ final class AgentResultTest extends TestCase
         ], $result->toArray());
     }
 
-    /** Validates: Requirements 8.2 */
     public function test_it_rejects_an_unsupported_result_type(): void
     {
         $this->expectException(InvalidArgumentException::class);

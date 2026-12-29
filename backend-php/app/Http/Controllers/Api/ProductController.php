@@ -2,19 +2,22 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\StockChangedException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use App\Services\CloudinaryService;
 use Illuminate\Support\Arr;
 
 class ProductController extends Controller
 {
+    /** En pesos. Es también lo más que Stripe cobra de una vez. */
+    private const MAX_PRICE = 99_999_999;
+
+    private const MAX_STOCK = 1_000_000;
+
     protected CloudinaryService $cloudinary;
 
     public function __construct(CloudinaryService $cloudinary)
@@ -23,59 +26,43 @@ class ProductController extends Controller
     }
 
     /**
-     * Display a listing of the resource.
+     * GET /api/products: los que están a la venta.
+     *
+     * Filtros: ?search=cable, ?category=audio (slug o id), ?on_sale=1, ?sort=price_asc|price_desc, ?per_page=12
      */
     public function index(Request $request)
     {
-        try {
-            Log::debug('Product listing request started.', [
-                'has_search_filter' => $request->has('search'),
-                'has_category_filter' => $request->has('category'),
-            ]);
+        $filters = $request->validate([
+            'search' => 'nullable|string|max:100',
+            'category' => 'nullable|string|max:255',
+            'sort' => 'nullable|string',
+        ]);
 
-            $query = Product::query()
-                ->with(['category', 'images', 'primaryImage'])
-                ->where('is_active', true);
+        $query = Product::query()
+            ->with(['category', 'images', 'primaryImage'])
+            ->where('is_active', true);
 
-            // Búsqueda por nombre (Database Agnostic: Case Insensitive en MySQL/Postgres)
-            if ($request->has('search')) {
-                $query->whereRaw('LOWER(name) LIKE ?', ['%' . strtolower($request->search) . '%']);
-            }
-
-            // Filtro por categoría (ID o Slug)
-            if ($request->has('category')) {
-                $category = $request->category;
-                $query->whereHas('category', function ($q) use ($category) {
-                    if (is_numeric($category)) {
-                        $q->where('id', $category);
-                    } else {
-                        $q->where('slug', $category);
-                    }
-                });
-            }
-
-            $perPage = max(1, min((int) $request->get('per_page', 12), 100));
-            $products = $query->latest()->paginate($perPage);
-
-            Log::debug('Product listing pagination completed.', [
-                'total_products' => $products->total(),
-                'items_count' => count($products->items()),
-            ]);
-
-            return ProductResource::collection($products);
-        } catch (\Throwable $e) {
-            Log::channel('stderr')->error('Product listing failed.', [
-                'exception_class' => $e::class,
-                'exception_message' => $e->getMessage(),
-                'file' => basename($e->getFile()),
-                'line' => $e->getLine(),
-            ]);
-
-            return response()->json([
-                'error' => 'Internal Server Error',
-                'message' => 'No se pudo procesar la solicitud',
-            ], 500);
+        if (isset($filters['search'])) {
+            $query->matching($filters['search']);
         }
+
+        if (isset($filters['category'])) {
+            $category = $filters['category'];
+            $query->whereHas('category', fn ($query) => $query->where(preg_match('/^\d{1,18}$/D', $category) ? 'id' : 'slug', $category));
+        }
+
+        if ($request->boolean('on_sale')) {
+            $query->whereColumn('compare_price', '>', 'price');
+        }
+
+        match ($filters['sort'] ?? null) {
+            'price_asc' => $query->orderBy('price'),
+            'price_desc' => $query->orderByDesc('price'),
+            default => $query->latest(),
+        };
+
+        // El id desempata: sin él, dos páginas podrían repetir u omitir productos.
+        return ProductResource::collection($query->orderByDesc('id')->paginate(max(1, min($request->integer('per_page', 12), 100))));
     }
 
     /**
@@ -85,18 +72,16 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'price' => 'required|numeric|min:0',
-            'compare_price' => 'nullable|numeric|min:0',
-            'stock' => 'required|integer|min:0',
+            'category_id' => 'required|integer|exists:categories,id',
+            'price' => 'required|integer|between:1,'.self::MAX_PRICE,
+            'compare_price' => 'nullable|integer|between:1,'.self::MAX_PRICE,
+            'stock' => 'required|integer|between:0,'.self::MAX_STOCK,
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ]);
 
         return DB::transaction(function () use ($request, $validated) {
             $data = Arr::only($validated, ['name', 'category_id', 'price', 'compare_price', 'stock', 'description']);
-            $data['slug'] = Str::slug($request->name) . '-' . uniqid();
-
             $product = Product::create($data);
 
             if ($request->hasFile('image')) {
@@ -118,11 +103,7 @@ class ProductController extends Controller
     public function show(string $idOrSlug)
     {
         $product = Product::with(['category', 'images', 'primaryImage'])
-            ->when(
-                is_numeric($idOrSlug),
-                fn ($query) => $query->where('id', $idOrSlug),
-                fn ($query) => $query->where('slug', $idOrSlug)
-            )
+            ->idOrSlug($idOrSlug)
             ->firstOrFail();
 
         return new ProductResource($product);
@@ -133,24 +114,24 @@ class ProductController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $product = Product::findOrFail($id);
-
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
-            'category_id' => 'sometimes|required|exists:categories,id',
-            'price' => 'sometimes|required|numeric|min:0',
-            'compare_price' => 'nullable|numeric|min:0',
-            'stock' => 'sometimes|required|integer|min:0',
+            'category_id' => 'sometimes|required|integer|exists:categories,id',
+            'price' => 'sometimes|required|integer|between:1,'.self::MAX_PRICE,
+            'compare_price' => 'nullable|integer|between:1,'.self::MAX_PRICE,
+            'stock' => 'sometimes|required|integer|between:0,'.self::MAX_STOCK,
+            'stock_seen' => 'sometimes|required|integer|min:0',
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ]);
 
-        return DB::transaction(function () use ($request, $product, $validated) {
-            $data = Arr::only($validated, ['name', 'category_id', 'price', 'compare_price', 'stock', 'description']);
-            
-            if (isset($data['name'])) {
-                $data['slug'] = Str::slug($data['name']) . '-' . $product->id;
+        return DB::transaction(function () use ($request, $id, $validated) {
+            $product = Product::query()->lockForUpdate()->findOrFail($id);
+            if (isset($validated['stock_seen']) && (int) $validated['stock_seen'] !== $product->stock) {
+                throw new StockChangedException($product->stock);
             }
+
+            $data = Arr::only($validated, ['name', 'category_id', 'price', 'compare_price', 'stock', 'description']);
 
             $product->update($data);
 
@@ -185,10 +166,8 @@ class ProductController extends Controller
             }
         }
         
-        // Soft delete visual o hard delete si se prefiere
-        // El usuario pidió limpieza, así que borraremos el registro
         $product->delete();
 
-        return response()->json(['message' => 'Product deleted successfully']);
+        return response()->json(['message' => 'Producto borrado.']);
     }
 }

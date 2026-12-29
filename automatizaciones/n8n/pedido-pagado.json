@@ -1,0 +1,207 @@
+{
+  "id": "istorePedidoPagado",
+  "name": "iStore: pedido pagado",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "istore",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "a1",
+      "name": "Aviso de la tienda",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "istore"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Acepta solo mensajes firmados por la tienda y enviados hace menos de 5 minutos.\nconst { createHmac, timingSafeEqual } = require('crypto');\nconst { headers } = $input.first().json;\nconst cuerpo = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\nconst hora = String(headers['x-istore-hora'] ?? '');\nconst firma = Buffer.from(String(headers['x-istore-firma'] ?? ''));\nconst esperada = Buffer.from(createHmac('sha256', $env.N8N_WEBHOOK_SECRET).update(hora + '.' + cuerpo).digest('hex'));\nconst reciente = Math.abs(Date.now() / 1000 - Number(hora)) < 300;\nconst valido = reciente && firma.length === esperada.length && timingSafeEqual(firma, esperada);\n\nreturn [{ json: valido ? { valido, ...JSON.parse(cuerpo) } : { valido } }];"
+      },
+      "id": "a2",
+      "name": "Comprobar firma",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a3",
+      "name": "¿Es de la tienda?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"recibido\": true }",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "a4",
+      "name": "Aceptar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"recibido\": false }",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "a5",
+      "name": "Rechazar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { pedido, total, productos } = $input.first().json.datos;\nconst pesos = '$' + String(total).replace(/\\B(?=(\\d{3})+$)/g, '.');\nconst lineas = productos.map(({ nombre, cantidad }) => '- ' + cantidad + ' x ' + nombre);\n\nreturn [{ json: { pedido, texto: ['Pedido pagado: ' + pedido, 'Total: ' + pesos, ...lineas].join('\\n') } }];"
+      },
+      "id": "a6",
+      "name": "Escribir el mensaje",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a7",
+      "name": "Enviar por Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "disabled": true,
+      "notesInFlow": true,
+      "notes": "Agrega tu credencial y el chat, y actívalo."
+    }
+  ],
+  "connections": {
+    "Aviso de la tienda": {
+      "main": [
+        [
+          {
+            "node": "Comprobar firma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comprobar firma": {
+      "main": [
+        [
+          {
+            "node": "¿Es de la tienda?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es de la tienda?": {
+      "main": [
+        [
+          {
+            "node": "Aceptar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rechazar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aceptar": {
+      "main": [
+        [
+          {
+            "node": "Escribir el mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir el mensaje": {
+      "main": [
+        [
+          {
+            "node": "Enviar por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

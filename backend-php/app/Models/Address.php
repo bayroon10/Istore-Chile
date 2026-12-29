@@ -23,9 +23,7 @@ class Address extends Model
         'is_default' => 'boolean',
     ];
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     public function user(): BelongsTo
     {

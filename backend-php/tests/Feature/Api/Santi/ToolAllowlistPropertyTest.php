@@ -19,14 +19,13 @@ final class ToolAllowlistPropertyTest extends TestCase
         'check_stock',
         'search_products',
         'create_draft_order',
+        'get_my_orders',
     ];
 
     private const PROPERTY_SEED = 7_203_2026;
 
     /**
-     * Property 3: The tool allowlist is inviolable.
-     *
-     * **Validates: Requirements 1.6, 6.4, 6.10**
+     * The tool allowlist is inviolable.
      */
     public function test_unapproved_tool_names_are_rejected_without_handlers_or_database_writes(): void
     {

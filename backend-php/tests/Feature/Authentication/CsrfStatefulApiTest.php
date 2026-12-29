@@ -3,10 +3,10 @@
 namespace Tests\Feature\Authentication;
 
 use App\Models\User;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+use Tests\Support\CheckedCsrf;
 use Tests\TestCase;
 
 class CsrfStatefulApiTest extends TestCase
@@ -23,7 +23,7 @@ class CsrfStatefulApiTest extends TestCase
 
         config([
             'sanctum.stateful' => ['localhost:5173', '127.0.0.1:5173', 'istore-chile.vercel.app'],
-            'sanctum.middleware.validate_csrf_token' => CsrfValidationForFeatureTests::class,
+            'sanctum.middleware.validate_csrf_token' => CheckedCsrf::class,
         ]);
     }
 
@@ -39,19 +39,17 @@ class CsrfStatefulApiTest extends TestCase
         self::assertFalse($response->getCookie('XSRF-TOKEN', false)->isHttpOnly());
     }
 
-    public function test_vercel_stateful_login_without_csrf_is_rejected_before_issuing_a_token(): void
+    public function test_vercel_stateful_login_without_csrf_is_rejected(): void
     {
         $user = User::factory()->create();
 
         $this->postJson('/api/login', $this->credentialsFor($user), ['Origin' => self::VERCEL_ORIGIN])
-            ->assertStatus(419)
-            ->assertCookieMissing('token_istore');
+            ->assertStatus(419);
 
-        $this->assertDatabaseCount('personal_access_tokens', 0);
         $this->assertGuest();
     }
 
-    public function test_local_stateful_admin_login_with_valid_csrf_issues_a_token_and_creates_a_session(): void
+    public function test_local_stateful_admin_login_with_valid_csrf_creates_a_session(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
         ['session' => $session, 'xsrf' => $xsrf] = $this->csrfCookies();
@@ -64,16 +62,15 @@ class CsrfStatefulApiTest extends TestCase
             ]);
 
         $response->assertOk()->assertJsonPath('usuario', $user->name)
-            ->assertJsonStructure(['token', 'role'])->assertCookie('token_istore')
+            ->assertJsonPath('role', 'admin')
             ->assertCookie(config('session.cookie'));
-        $this->assertDatabaseCount('personal_access_tokens', 1);
 
         $this->sessionRequest($this->sessionFrom($response))
             ->assertOk()
             ->assertJsonPath('user.id', $user->id);
     }
 
-    public function test_vercel_stateful_customer_login_with_valid_csrf_issues_a_token_and_creates_a_session(): void
+    public function test_vercel_stateful_customer_login_with_valid_csrf_creates_a_session(): void
     {
         $user = User::factory()->create();
         ['session' => $session, 'xsrf' => $xsrf] = $this->csrfCookies(self::VERCEL_ORIGIN);
@@ -86,16 +83,14 @@ class CsrfStatefulApiTest extends TestCase
             ]);
 
         $response->assertOk()->assertJsonPath('user.id', $user->id)
-            ->assertJsonStructure(['token', 'user'])->assertCookie('token_istore')
             ->assertCookie(config('session.cookie'));
-        $this->assertDatabaseCount('personal_access_tokens', 1);
 
         $this->sessionRequest($this->sessionFrom($response), self::VERCEL_ORIGIN)
             ->assertOk()
             ->assertJsonPath('user.id', $user->id);
     }
 
-    public function test_local_stateful_customer_registration_with_valid_csrf_issues_a_token_and_creates_a_session(): void
+    public function test_local_stateful_customer_registration_with_valid_csrf_creates_a_session(): void
     {
         ['session' => $session, 'xsrf' => $xsrf] = $this->csrfCookies();
         $credentials = [
@@ -112,9 +107,7 @@ class CsrfStatefulApiTest extends TestCase
             ]);
 
         $response->assertCreated()->assertJsonPath('user.email', $credentials['email'])
-            ->assertJsonStructure(['token', 'user'])->assertCookie('token_istore')
             ->assertCookie(config('session.cookie'));
-        $this->assertDatabaseCount('personal_access_tokens', 1);
 
         $this->sessionRequest($this->sessionFrom($response))
             ->assertOk()
@@ -138,16 +131,6 @@ class CsrfStatefulApiTest extends TestCase
             ->assertJsonPath('user.id', $user->id);
     }
 
-    public function test_a_token_istore_cookie_without_an_authorization_header_does_not_authenticate(): void
-    {
-        $user = User::factory()->create();
-        $token = $user->createToken('customer_token')->plainTextToken;
-
-        $this->withUnencryptedCookies(['token_istore' => $token])
-            ->getJson('/api/cliente/perfil')
-            ->assertUnauthorized();
-    }
-
     /**
      * Regresión: logout() lanzaba 500 en flujo stateful porque
      * currentAccessToken() retorna TransientToken (sin delete()).
@@ -158,7 +141,7 @@ class CsrfStatefulApiTest extends TestCase
      * cachea el usuario en memoria dentro del mismo proceso PHP, lo que hace
      * que assertar 401 post-logout sea un falso negativo en tests (pero correcto
      * en producción, verificado con curl). Los asserts cubren los efectos reales
-     * del bug: 200 en lugar de 500, sesión regenerada, cookie token_istore limpiada.
+     * del bug: 200 en lugar de 500 y sesión regenerada.
      *
      * @see ClienteAuthController::logout()
      */
@@ -202,13 +185,6 @@ class CsrfStatefulApiTest extends TestCase
             $sessionAfterLogin,
             $sessionAfterLogout,
             'session()->invalidate() debe haber rotado el ID de sesión.'
-        );
-
-        // El cookie token_istore debe ser eliminado
-        $tokenCookie = $logoutResponse->getCookie('token_istore', false);
-        self::assertTrue(
-            is_null($tokenCookie) || $tokenCookie->isCleared(),
-            'El cookie token_istore debe ser eliminado (cleared) en el logout.'
         );
     }
 
@@ -304,13 +280,5 @@ class CsrfStatefulApiTest extends TestCase
     private function credentialsFor(User $user): array
     {
         return ['email' => $user->email, 'password' => 'password'];
-    }
-}
-
-class CsrfValidationForFeatureTests extends ValidateCsrfToken
-{
-    protected function runningUnitTests(): bool
-    {
-        return false;
     }
 }

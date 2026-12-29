@@ -9,6 +9,7 @@ use App\Services\Chatbot\ToolContext;
 use App\Services\Chatbot\ToolContract;
 use App\Services\Chatbot\ToolExecutor;
 use App\Services\Chatbot\ToolResult;
+use App\Services\Chatbot\Tools\GetMyOrdersTool;
 use App\Services\GeminiService;
 use Illuminate\Support\Str;
 use Mockery;
@@ -17,15 +18,14 @@ use Tests\TestCase;
 
 final class SantiAgentServiceTest extends TestCase
 {
-    /** Validates: Requirements 1.1, 1.4, 3.11, 7.6, 7.7, 9.1 */
     public function test_it_auto_resolves_and_returns_usable_final_text_without_catalog_preload(): void
     {
         config(['santi.function_calling_enabled' => true]);
         $requests = [];
         $gemini = Mockery::mock(GeminiService::class);
         $gemini->shouldReceive('generateContent')->once()->andReturnUsing(
-            function (array $contents, array $tools, array $toolConfig) use (&$requests): array {
-                $requests[] = compact('contents', 'tools', 'toolConfig');
+            function (array $contents, array $tools, array $toolConfig, string $instruction) use (&$requests): array {
+                $requests[] = compact('contents', 'tools', 'toolConfig', 'instruction');
 
                 return [['type' => 'text', 'text' => 'Claro, puedo ayudarte con eso.']];
             },
@@ -41,18 +41,16 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertSame('Claro, puedo ayudarte con eso.', $result->reply);
         $this->assertNotNull($result->draftRequestId);
         $this->assertTrue(Str::isUuid($result->draftRequestId));
-        $this->assertSame(['check_stock', 'search_products', 'create_draft_order'], array_column(
+        $this->assertSame(['check_stock', 'search_products', 'create_draft_order', 'get_my_orders'], array_column(
             $requests[0]['tools'][0]['function_declarations'],
             'name',
         ));
         $this->assertSame(['function_calling_config' => ['mode' => 'AUTO']], $requests[0]['toolConfig']);
-        $prompt = $requests[0]['contents'][0]['parts'][0]['text'];
-        $this->assertStringContainsString('Santi', $prompt);
-        $this->assertStringNotContainsString('INVENTARIO REAL ACTUAL', $prompt);
-        $this->assertStringNotContainsString('Cable USB-C', $prompt);
+        $this->assertSame([['role' => 'user', 'parts' => [['text' => 'Necesito ayuda con un cargador.']]]], $requests[0]['contents']);
+        $this->assertStringContainsString('Santi', $requests[0]['instruction']);
+        $this->assertStringNotContainsString('Cable USB-C', $requests[0]['instruction']);
     }
 
-    /** Validates: Requirements 1.2, 1.3, 5.6, 6.7, 7.2, 8.4 */
     public function test_it_uses_server_tool_context_appends_function_responses_and_stores_bounded_drafts(): void
     {
         config(['santi.function_calling_enabled' => true, 'santi.max_tool_rounds' => 3, 'santi.max_tool_calls' => 6]);
@@ -106,7 +104,6 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertArrayNotHasKey('internal_note', $functionResponse['data']);
     }
 
-    /** Validates: Requirements 4.14, 6.2, 6.6, 8.9 */
     public function test_it_ignores_model_supplied_draft_request_ids(): void
     {
         config(['santi.function_calling_enabled' => true]);
@@ -146,7 +143,6 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertSame('VALIDATION_ERROR', $response['error_code']);
     }
 
-    /** Validates: Requirements 1.7, 8.2 */
     public function test_it_returns_safe_retry_before_executing_a_tool_call_that_exceeds_the_limit(): void
     {
         config(['santi.function_calling_enabled' => true, 'santi.max_tool_rounds' => 3, 'santi.max_tool_calls' => 1]);
@@ -165,7 +161,6 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertTrue(Str::isUuid($result->draftRequestId));
     }
 
-    /** Validates: Requirements 1.5, 8.2 */
     public function test_it_returns_safe_retry_without_executing_a_follow_up_tool_call_after_the_configured_number_of_tool_rounds(): void
     {
         config(['santi.function_calling_enabled' => true, 'santi.max_tool_rounds' => 1, 'santi.max_tool_calls' => 6]);
@@ -182,7 +177,6 @@ final class SantiAgentServiceTest extends TestCase
         $this->assertSame(1, $stockTool->calls);
     }
 
-    /** Validates: Requirements 1.3, 1.4, 1.5 */
     public function test_it_returns_final_text_after_the_last_allowed_tool_round(): void
     {
         config(['santi.function_calling_enabled' => true, 'santi.max_tool_rounds' => 1, 'santi.max_tool_calls' => 6]);
@@ -202,7 +196,6 @@ final class SantiAgentServiceTest extends TestCase
 
     /**
      * @param array<int, array<string, mixed>> $response
-     * Validates: Requirements 8.2, 8.3
      */
     #[DataProvider('unsafeModelResponses')]
     public function test_it_safely_retries_for_dependency_and_malformed_model_responses(array $response): void
@@ -233,7 +226,77 @@ final class SantiAgentServiceTest extends TestCase
         ];
     }
 
-    /** Validates: Requirements 8.2, 9.1 */
+    public function test_it_returns_the_signature_and_id_of_each_tool_call_to_gemini(): void
+    {
+        config(['santi.function_calling_enabled' => true]);
+        [$executor] = $this->executor();
+        $requests = [];
+        $gemini = Mockery::mock(GeminiService::class);
+        $gemini->shouldReceive('generateContent')->twice()->andReturnUsing(
+            function (array $contents) use (&$requests): array {
+                $requests[] = $contents;
+
+                return count($requests) === 1
+                    ? [
+                        ['type' => 'function_call', 'name' => 'check_stock', 'args' => ['product_identifier' => 'a'], 'id' => 'c1', 'thought_signature' => 'firma'],
+                        ['type' => 'function_call', 'name' => 'check_stock', 'args' => [], 'id' => 'c2'],
+                    ]
+                    : [['type' => 'text', 'text' => 'Quedan 10 unidades.']];
+            },
+        );
+
+        $result = (new SantiAgentService($gemini, $executor))->handle('¿Hay stock?', null, null);
+
+        $this->assertSame('Quedan 10 unidades.', $result->reply);
+        [, $modelTurn, $toolTurn] = json_decode(json_encode($requests[1]), false);
+        $this->assertSame('model', $modelTurn->role);
+        $this->assertSame('firma', $modelTurn->parts[0]->thoughtSignature);
+        $this->assertObjectNotHasProperty('thoughtSignature', $modelTurn->parts[1]);
+        $this->assertIsObject($modelTurn->parts[1]->functionCall->args);
+        $this->assertSame('user', $toolTurn->role);
+        $this->assertSame(['c1', 'c2'], array_map(fn ($part) => $part->functionResponse->id, $toolTurn->parts));
+    }
+
+    public function test_it_sends_the_previous_messages_before_the_new_one(): void
+    {
+        config(['santi.function_calling_enabled' => true]);
+        [$executor] = $this->executor();
+        $gemini = Mockery::mock(GeminiService::class);
+        $gemini->shouldReceive('generateContent')->once()->withArgs(function (array $contents): bool {
+            $this->assertSame(['user', 'model', 'user'], array_column($contents, 'role'));
+            $this->assertSame('Busco audífonos', $contents[0]['parts'][0]['text']);
+            $this->assertSame('¿Y el más barato?', $contents[2]['parts'][0]['text']);
+
+            return true;
+        })->andReturn([['type' => 'text', 'text' => 'El más barato es este.']]);
+
+        (new SantiAgentService($gemini, $executor))->handle('¿Y el más barato?', null, null, [
+            ['role' => 'user', 'text' => 'Busco audífonos'],
+            ['role' => 'bot', 'text' => 'Tenemos varios.'],
+        ]);
+    }
+
+    public function test_a_very_long_conversation_keeps_only_the_latest_messages(): void
+    {
+        config(['santi.function_calling_enabled' => true]);
+        [$executor] = $this->executor();
+        $sent = [];
+        $gemini = Mockery::mock(GeminiService::class);
+        $gemini->shouldReceive('generateContent')->once()->andReturnUsing(function (array $contents) use (&$sent): array {
+            $sent = array_map(fn (array $turn): string => $turn['parts'][0]['text'][0], $contents);
+
+            return [['type' => 'text', 'text' => 'Dale.']];
+        });
+
+        // De 8.000 letras cada uno: caben los dos últimos.
+        (new SantiAgentService($gemini, $executor))->handle('Fin', null, null, array_map(
+            fn (string $letter): array => ['role' => 'user', 'text' => str_repeat($letter, 8000)],
+            ['a', 'b', 'c', 'd'],
+        ));
+
+        $this->assertSame(['c', 'd', 'F'], $sent);
+    }
+
     public function test_it_uses_the_legacy_fallback_exactly_once_without_catalog_when_disabled(): void
     {
         config(['santi.function_calling_enabled' => false]);
@@ -368,7 +431,7 @@ final class SantiAgentServiceTest extends TestCase
             requiresAuth: true,
         );
 
-        return [new ToolExecutor([$stock, $search, $draft]), $stock, $search, $draft];
+        return [new ToolExecutor([$stock, $search, $draft, new GetMyOrdersTool()]), $stock, $search, $draft];
     }
 }
 

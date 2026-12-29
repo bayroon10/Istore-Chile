@@ -6,25 +6,24 @@ use App\Services\Chatbot\ToolContext;
 use App\Services\Chatbot\ToolContract;
 use App\Services\Chatbot\ToolExecutor;
 use App\Services\Chatbot\ToolResult;
+use App\Services\Chatbot\Tools\GetMyOrdersTool;
 use Closure;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 final class ToolExecutorTest extends TestCase
 {
-    /** Validates: Requirements 1.2, 1.6, 5.1, 5.2, 6.1, 6.2, 6.3, 6.4, 6.6, 8.5, 8.6 */
-    public function test_it_declares_exactly_the_three_approved_tools(): void
+    public function test_it_declares_exactly_the_approved_tools(): void
     {
         $declarations = (new ToolExecutor())->declarations();
 
-        $this->assertSame(['check_stock', 'search_products', 'create_draft_order'], array_column(
+        $this->assertSame(['check_stock', 'search_products', 'create_draft_order', 'get_my_orders'], array_column(
             $declarations[0]['function_declarations'],
             'name',
         ));
-        $this->assertSame([0, 1, 2], array_keys($declarations[0]['function_declarations']));
+        $this->assertSame([0, 1, 2, 3], array_keys($declarations[0]['function_declarations']));
     }
 
-    /** Validates: Requirements 1.6, 6.4 */
     public function test_it_rejects_an_unknown_tool_without_invoking_a_handler(): void
     {
         [$executor, $stock] = $this->executor();
@@ -35,7 +34,6 @@ final class ToolExecutorTest extends TestCase
         $this->assertSame(0, $stock->calls);
     }
 
-    /** Validates: Requirements 4.15, 4.16, 9.2, 9.3 */
     public function test_it_rejects_known_payment_or_order_operation_names_before_execution(): void
     {
         [$executor, $stock] = $this->executor();
@@ -46,7 +44,6 @@ final class ToolExecutorTest extends TestCase
         $this->assertSame(0, $stock->calls);
     }
 
-    /** Validates: Requirements 6.2, 6.3, 6.6 */
     public function test_it_rejects_undeclared_keys_at_top_level_and_inside_items(): void
     {
         [$executor, $stock, $search, $draft] = $this->executor();
@@ -63,7 +60,6 @@ final class ToolExecutorTest extends TestCase
         $this->assertSame(0, $draft->calls);
     }
 
-    /** Validates: Requirements 6.2, 6.3, 6.6 */
     public function test_it_recursively_rejects_dangerous_content_before_schema_or_handler_execution(): void
     {
         [$executor, $stock, $search, $draft] = $this->executor();
@@ -82,7 +78,6 @@ final class ToolExecutorTest extends TestCase
         $this->assertSame(0, $draft->calls);
     }
 
-    /** Validates: Requirements 5.2, 5.3, 6.2, 6.3 */
     public function test_it_uses_laravel_validation_and_requires_authentication_before_mutating_handlers(): void
     {
         [$executor, $stock, $search, $draft] = $this->executor();
@@ -99,7 +94,6 @@ final class ToolExecutorTest extends TestCase
         $this->assertSame(0, $draft->calls);
     }
 
-    /** Validates: Requirements 6.3, 8.1, 8.5, 8.6 */
     public function test_it_sanitizes_handler_failures_and_writes_only_structured_safe_log_fields(): void
     {
         [$executor, $stock] = $this->executor(handler: static function (): ToolResult {
@@ -168,7 +162,7 @@ final class ToolExecutorTest extends TestCase
             ],
         );
 
-        return [new ToolExecutor([$stock, $search, $draft]), $stock, $search, $draft];
+        return [new ToolExecutor([$stock, $search, $draft, new GetMyOrdersTool()]), $stock, $search, $draft];
     }
 
     private function context(?\App\Models\User $user = null): ToolContext

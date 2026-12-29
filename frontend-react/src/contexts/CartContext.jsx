@@ -1,119 +1,82 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useAuth } from '../hooks/useAuth';
+import { CartContext } from '../hooks/useCart';
 import api from '../lib/api';
-import { useAuth } from './AuthContext';
 
-const CartContext = createContext(null);
+const VACIA = { data: { items: [], total_items: 0, total_price: 0 } };
+
+/** Pide la bolsa. Quien no ha entrado a una cuenta ni ha agregado nada la tiene vacía: no hace falta preguntar. */
+const traerBolsa = async () => (api.getXsrfToken() === null && api.getSessionId() === null ? VACIA : api.get('/cart'));
 
 export function CartProvider({ children }) {
-  const { user, token, isAuthenticated } = useAuth();
+  const { turno } = useAuth();
   const [cart, setCart] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [fallo, setFallo] = useState(false);
   const [verCarrito, setVerCarrito] = useState(false);
+  // Lo que se tocó para abrir la bolsa: al cerrarla, el teclado vuelve ahí.
+  const seAbrioDesde = useRef(null);
+  const pedidas = useRef(0);
+  const mostrada = useRef(0);
+  const cambios = useRef(null);
 
-  const abrirCarrito = useCallback(() => setVerCarrito(true), []);
+  const abrirCarrito = useCallback(() => {
+    seAbrioDesde.current = document.activeElement;
+    setVerCarrito(true);
+  }, []);
   const cerrarCarrito = useCallback(() => setVerCarrito(false), []);
-  const toggleCarrito = useCallback(() => setVerCarrito(prev => !prev), []);
 
-  // -------------------------------------------------------
-  // Cargar el carrito al montar o cuando cambia el usuario
-  // -------------------------------------------------------
-  const fetchCart = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await api.get('/cart');
-      setCart(data.data);
-    } catch (err) {
-      // Error manejado para producción
-      setCart({ items: [], total_items: 0, total_price: 0 });
-    } finally {
-      setLoading(false);
-    }
+  // Cada respuesta trae la bolsa completa. Si llegan desordenadas, no se vuelve a mostrar una más antigua.
+  const alLlegar = useCallback(() => {
+    pedidas.current += 1;
+    const numero = pedidas.current;
+    return ({ data }) => {
+      if (numero < mostrada.current) return;
+      mostrada.current = numero;
+      setCart(data);
+    };
   }, []);
 
-  useEffect(() => {
-    fetchCart();
-  }, [fetchCart, user]); // Recargar cuando cambia el usuario (login/logout)
+  const refreshCart = useCallback(async () => {
+    // Si algo va en camino a la bolsa, preguntar ahora podría traer la de antes y taparlo.
+    await cambios.current;
+    return traerBolsa().then(alLlegar()).then(() => setFallo(false), () => setFallo(true));
+  }, [alLlegar]);
 
-  // -------------------------------------------------------
-  // Sync del carrito guest → user (post-login)
-  // -------------------------------------------------------
-  useEffect(() => {
-    if (isAuthenticated) {
-      const sessionId = localStorage.getItem('istore_session_id');
-      if (sessionId) {
-        api.post('/cart/sync', { session_id: sessionId })
-          .then(data => setCart(data.data))
-          .catch(() => {}); // Si falla, no bloqueamos nada
-      }
-    }
-  }, [isAuthenticated]);
+  // Al abrir la tienda y cada vez que alguien entra a su cuenta o sale de ella.
+  useEffect(() => { refreshCart(); }, [refreshCart, turno]);
 
-  // -------------------------------------------------------
-  // Acciones del carrito
-  // -------------------------------------------------------
-  const addItem = useCallback(async (productId, quantity = 1) => {
+  const cambiar = useCallback(async (peticion) => {
+    cambios.current = Promise.allSettled([cambios.current, peticion]).then(() => null);
     try {
-      const data = await api.post('/cart/items', { product_id: productId, quantity });
-      setCart(data.data);
+      await peticion.then(alLlegar());
       return { success: true };
     } catch (err) {
       return { success: false, error: err.message };
     }
-  }, []);
+  }, [alLlegar]);
 
-  const updateQuantity = useCallback(async (productId, quantity) => {
-    try {
-      const data = await api.put(`/cart/items/${productId}`, { quantity });
-      setCart(data.data);
-      return { success: true };
-    } catch (err) {
-      return { success: false, error: err.message };
-    }
-  }, []);
+  // Va también el slug: si el producto sale de la copia del catálogo, su número puede ser de otra base de datos.
+  const addItem = useCallback(({ id, slug }, quantity = 1) => cambiar(api.post('/cart/items', { product_id: id, product_slug: slug, quantity })), [cambiar]);
+  const updateQuantity = useCallback((productId, quantity) => cambiar(api.put(`/cart/items/${productId}`, { quantity })), [cambiar]);
+  const removeItem = useCallback((productId) => cambiar(api.delete(`/cart/items/${productId}`)), [cambiar]);
 
-  const removeItem = useCallback(async (productId) => {
-    try {
-      const data = await api.delete(`/cart/items/${productId}`);
-      setCart(data.data);
-      return { success: true };
-    } catch (err) {
-      return { success: false, error: err.message };
-    }
-  }, []);
-
-  const clearCart = useCallback(async () => {
-    try {
-      const data = await api.delete('/cart');
-      setCart(data.data);
-      return { success: true };
-    } catch (err) {
-      return { success: false, error: err.message };
-    }
-  }, []);
-
-  // -------------------------------------------------------
-  // Valores expuestos
-  // -------------------------------------------------------
   const value = {
-    cart,
-    loading,
     items: cart?.items || [],
     totalItems: cart?.total_items || 0,
     totalPrice: cart?.total_price || 0,
+    // No se pudo cargar: puede tener productos aunque no se vean.
+    fallo: fallo && !cart?.items.length,
 
-    // Estado visual del drawer global
+    // La ventana de la bolsa
     verCarrito,
-    setVerCarrito,
     abrirCarrito,
     cerrarCarrito,
-    toggleCarrito,
+    seAbrioDesde,
 
-    // Acciones
     addItem,
     updateQuantity,
     removeItem,
-    clearCart,
-    refreshCart: fetchCart,
+    refreshCart,
   };
 
   return (
@@ -121,12 +84,4 @@ export function CartProvider({ children }) {
       {children}
     </CartContext.Provider>
   );
-}
-
-export function useCart() {
-  const context = useContext(CartContext);
-  if (!context) {
-    throw new Error('useCart debe usarse dentro de un CartProvider');
-  }
-  return context;
 }

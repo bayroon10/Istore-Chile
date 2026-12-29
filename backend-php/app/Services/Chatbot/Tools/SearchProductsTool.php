@@ -6,12 +6,25 @@ use App\Models\Product;
 use App\Services\Chatbot\ToolContext;
 use App\Services\Chatbot\ToolContract;
 use App\Services\Chatbot\ToolResult;
+use App\Services\Fichas;
+use Illuminate\Support\Str;
 
 final class SearchProductsTool implements ToolContract
 {
     private const RETURN_LIMIT = 20;
 
     private const FETCH_LIMIT = self::RETURN_LIMIT + 1;
+
+    /** Con más resultados que estos no van las fichas técnicas: serían demasiado texto para el modelo. */
+    private const SHEET_LIMIT = 12;
+
+    /** Palabras que usan los clientes y que no aparecen en los nombres del catálogo. */
+    private const CATEGORY_SYNONYMS = [
+        'audio' => 'aud[ií]fono|auricular|micr[oó]fono|parlante',
+        'laptop' => 'notebook|port[aá]til|computador',
+        'perif' => 'mouse|rat[oó]n|teclado|monitor|pantalla|webcam|c[aá]mara|tableta',
+        'componente' => 'procesador|cpu|gpu|tarjeta|memoria|ram|ssd|disco|placa|fuente|ventilador',
+    ];
 
     public function name(): string
     {
@@ -23,13 +36,13 @@ final class SearchProductsTool implements ToolContract
     {
         return [
             'name' => $this->name(),
-            'description' => 'Busca productos activos del catálogo por texto y filtros opcionales. Úsala para recomendar productos.',
+            'description' => 'Busca productos activos del catálogo por texto y filtros opcionales. Úsala para recomendar, comparar o explicar productos: con pocos resultados incluye la ficha técnica de cada uno.',
             'parameters' => [
                 'type' => 'object',
                 'properties' => [
                     'query' => [
                         'type' => 'string',
-                        'description' => 'Texto a buscar en nombre de producto y nombre de categoría. Entre 1 y 100 caracteres.',
+                        'description' => 'Nombre, marca, tipo de producto, categoría, uso («streaming», «viajar») u «oferta». Entre 1 y 100 caracteres.',
                     ],
                     'category' => [
                         'type' => 'string',
@@ -65,8 +78,12 @@ final class SearchProductsTool implements ToolContract
                             'name' => ['type' => 'string'],
                             'category' => ['type' => ['string', 'null']],
                             'price' => ['type' => 'integer'],
+                            'compare_price' => ['type' => 'integer'],
                             'stock' => ['type' => 'integer'],
                             'is_active' => ['type' => 'boolean'],
+                            'rating_avg' => ['type' => 'number'],
+                            'reviews_count' => ['type' => 'integer'],
+                            'ficha' => ['type' => 'string'],
                         ],
                     ],
                 ],
@@ -109,22 +126,36 @@ final class SearchProductsTool implements ToolContract
             return ToolResult::error('INVALID_PRICE_RANGE', 'El precio mínimo no puede superar el precio máximo.');
         }
 
-        $pattern = '%'.strtolower($query).'%';
+        $synonyms = array_keys(array_filter(
+            self::CATEGORY_SYNONYMS,
+            fn (string $words): bool => preg_match("/\\b(?:{$words})/iu", $query) === 1,
+        ));
+        $slugsForUse = Fichas::slugsParaUso($query);
+        $wantsOffers = preg_match('/oferta|descuento|rebaja/iu', $query) === 1;
 
         $products = Product::query()
-            ->select(['id', 'category_id', 'slug', 'name', 'price', 'stock', 'is_active'])
+            ->select(['id', 'category_id', 'slug', 'name', 'price', 'compare_price', 'stock', 'is_active', 'rating_avg', 'reviews_count'])
             ->with('category:id,name')
             ->where('is_active', true)
-            ->where(function ($productQuery) use ($pattern): void {
-                $productQuery
-                    ->whereRaw('LOWER(name) LIKE ?', [$pattern])
-                    ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->whereRaw('LOWER(name) LIKE ?', [$pattern]));
+            ->where(function ($productQuery) use ($query, $synonyms, $slugsForUse, $wantsOffers): void {
+                $productQuery->nameContains($query);
+
+                foreach ([$query, ...$synonyms] as $category) {
+                    $productQuery->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->nameContains($category));
+                }
+                if ($slugsForUse !== []) {
+                    $productQuery->orWhereIn('slug', $slugsForUse);
+                }
+                if ($wantsOffers) {
+                    $productQuery->orWhereColumn('compare_price', '>', 'price');
+                }
             })
             ->when(
                 $args['category'] ?? null,
                 fn ($productQuery, string $category) => $productQuery->whereHas(
                     'category',
-                    fn ($categoryQuery) => $categoryQuery->where('name', $category),
+                    // El modelo a veces la escribe en minúsculas o sin tilde.
+                    fn ($categoryQuery) => $categoryQuery->where('name', $category)->orWhere('slug', Str::slug($category)),
                 ),
             )
             ->when($minPrice !== null, fn ($productQuery) => $productQuery->where('price', '>=', $minPrice))
@@ -134,6 +165,7 @@ final class SearchProductsTool implements ToolContract
             ->get();
 
         $hasMore = $products->count() > self::RETURN_LIMIT;
+        $withSheets = $products->count() <= self::SHEET_LIMIT;
         $results = $products
             ->take(self::RETURN_LIMIT)
             ->map(fn (Product $product): array => [
@@ -142,8 +174,12 @@ final class SearchProductsTool implements ToolContract
                 'name' => $product->name,
                 'category' => $product->category?->name,
                 'price' => (int) $product->price,
+                ...($product->compare_price > $product->price ? ['compare_price' => (int) $product->compare_price] : []),
                 'stock' => (int) $product->stock,
                 'is_active' => (bool) $product->is_active,
+                // Solo la nota: el texto de una opinión lo escribe cualquiera y podría traer órdenes para el modelo.
+                ...($product->reviews_count > 0 ? ['rating_avg' => $product->rating_avg, 'reviews_count' => (int) $product->reviews_count] : []),
+                ...($withSheets ? array_filter(['ficha' => Fichas::resumen($product->slug)]) : []),
             ])
             ->values()
             ->all();

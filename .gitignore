@@ -56,12 +56,15 @@ secrets.json
 .phpunit.result.cache
 .phpunit.cache/
 
-# Herramientas de agente, capturas y scripts temporales
-.agent/
-.kiro/
-.playwright-mcp/
+# Carpetas ocultas de programas locales. Solo se guarda la de GitHub
+.*/
+!.github/
+
+# Capturas y scripts temporales
 audit-*.png
 *.png
+# Las imágenes que publica la tienda sí se guardan
+!frontend-react/public/**/*.png
 check_*.php
 test_*.php
 verify_*.php

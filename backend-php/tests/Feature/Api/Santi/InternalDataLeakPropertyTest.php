@@ -7,6 +7,7 @@ use App\Services\Chatbot\ToolContext;
 use App\Services\Chatbot\ToolContract;
 use App\Services\Chatbot\ToolExecutor;
 use App\Services\Chatbot\ToolResult;
+use App\Services\Chatbot\Tools\GetMyOrdersTool;
 use App\Services\GeminiService;
 use Mockery;
 use Tests\TestCase;
@@ -18,9 +19,7 @@ final class InternalDataLeakPropertyTest extends TestCase
     private const PROPERTY_SEED = 20250515;
 
     /**
-     * Property 15: Internal data never leaves the function-calling boundary.
-     *
-     * **Validates: Requirements 6.7, 6.8, 8.1, 8.3, 8.6**
+     * Internal data never leaves the function-calling boundary.
      */
     public function test_internal_tool_data_never_reaches_gemini_or_the_chatbot_response(): void
     {
@@ -72,7 +71,7 @@ final class InternalDataLeakPropertyTest extends TestCase
                     'function_calling_config' => ['mode' => 'AUTO'],
                 ], $modelRequest['toolConfig']);
                 $this->assertSame(
-                    ['check_stock', 'search_products', 'create_draft_order'],
+                    ['check_stock', 'search_products', 'create_draft_order', 'get_my_orders'],
                     array_column($modelRequest['declarations'][0]['function_declarations'], 'name'),
                 );
                 $this->assertSentinelsAbsent(
@@ -226,6 +225,7 @@ final class InternalDataLeakPropertyTest extends TestCase
                     'items_count' => ['type' => 'integer'],
                 ],
             ], $this->rawToolResult($publicData, $sentinels)),
+            new GetMyOrdersTool(),
         ];
     }
 

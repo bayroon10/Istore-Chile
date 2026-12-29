@@ -1,35 +1,44 @@
-import { Link, Outlet } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import { usePanel } from '../hooks/usePanel';
+import useSalir from '../hooks/useSalir';
 
-export default function AdminLayout() {
-  const { logout } = useAuth();
+const SECCIONES = [['', 'Terminal'], ['/inventario', 'Inventario'], ['/pedidos', 'Pedidos'], ['/opiniones', 'Opiniones']];
+export const ENLACE = 'relative flex min-h-11 shrink-0 cursor-pointer items-center rounded-chapa px-2 font-bold transition-colors sm:px-4';
+
+/** Al cerrar la sesión, la página del panel lleva sola a la de ingreso. */
+function Salir() {
+  const salir = useSalir();
+
+  return <button onClick={salir} className={`${ENLACE} hover:bg-asfalto-3`}>Salir</button>;
+}
+
+/**
+ * Menú y contenido del panel. Junto a «Opiniones» se ve cuántas faltan por revisar.
+ * El panel de prueba usa `salida` y `aviso` para cambiar el botón de salir y mostrar que los datos son ficticios.
+ */
+export default function AdminLayout({ salida, aviso }) {
+  const { api, base } = usePanel();
+  const [porRevisar, setPorRevisar] = useState(0);
+
+  // Si no se puede contar, el menú sirve igual: la página avisa cuando la abran.
+  useEffect(() => {
+    api.get('/admin/reviews?status=pending&per_page=1').then(({ meta }) => setPorRevisar(meta.total)).catch(() => {});
+  }, [api]);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#121212', color: 'white' }}>
-      
-      {/* BARRA DE NAVEGACIÓN */}
-      <nav style={{ background: '#1d1d1f', padding: '15px 40px', display: 'flex', gap: '20px', alignItems: 'center', borderBottom: '1px solid #333' }}>
-        <h3 style={{ color: 'white', margin: 0, marginRight: '20px' }}> iStore Admin</h3>
-        <Link to="/admin" style={{ color: '#f5f5f7', textDecoration: 'none', fontWeight: 'bold' }}>Panel</Link>
-        <Link to="/admin/inventario" style={{ color: '#f5f5f7', textDecoration: 'none', fontWeight: 'bold' }}>Inventario</Link>
-        <Link to="/admin/pedidos" style={{ color: '#f5f5f7', textDecoration: 'none', fontWeight: 'bold' }}>Órdenes y Envíos</Link>
-        
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: '20px', alignItems: 'center' }}>
-          <Link to="/" style={{ color: '#ff9500', textDecoration: 'none', fontWeight: 'bold' }}>Ir a la Tienda ➔</Link>
-          <button onClick={() => { 
-              logout(); 
-              window.location.href = '/admin/login'; 
-            }} style={{ background: 'transparent', border: '1px solid #ff3b30', color: '#ff3b30', padding: '5px 15px', borderRadius: '20px', cursor: 'pointer', fontWeight: 'bold', transition: '0.2s' }}>
-            Salir
-          </button>
-        </div>
+    <div className="flex min-h-[calc(100svh-var(--barra))] flex-col">
+      <nav aria-label="Administración" className="sobre-oscuro flex items-center overflow-x-auto bg-asfalto px-3 py-2 text-cal max-sm:text-sm sm:gap-1 sm:px-6 lg:px-12">
+        {SECCIONES.map(([seccion, texto]) => (
+          <NavLink key={seccion} to={base + seccion} end className={({ isActive }) => `${ENLACE} ${isActive ? 'bg-micro text-asfalto' : 'hover:bg-asfalto-3'}`}>
+            {texto}
+            {seccion === '/opiniones' && porRevisar > 0 && <span className="min-w-5 rounded-full bg-rojo px-1 text-center text-xs leading-5 text-cal max-sm:absolute max-sm:-right-1.5 max-sm:-top-0.5 sm:ml-2 sm:min-w-6 sm:text-sm sm:leading-6">{porRevisar}<span className="sr-only"> por revisar</span></span>}
+          </NavLink>
+        ))}
+        <div className="ml-auto shrink-0">{salida ?? <Salir />}</div>
       </nav>
-
-      {/* CONTENIDO */}
-      <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', fontFamily: 'sans-serif' }}>
-        <Outlet />
-      </div>
-
+      {aviso}
+      <div className="flex-1"><Outlet context={setPorRevisar} /></div>
     </div>
-  )
+  );
 }

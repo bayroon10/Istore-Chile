@@ -22,9 +22,7 @@ final class ToolAuthorizationPropertyTest extends TestCase
     private const PROPERTY_SEED = 5_100_2026;
 
     /**
-     * Property 10a: An authenticated user can NEVER create a draft for another user_id.
-     *
-     * **Validates: Requirements 5.2, 5.4**
+     * An authenticated user can NEVER create a draft for another user_id.
      */
     public function test_authenticated_user_cannot_create_draft_for_another_user_id(): void
     {
@@ -101,9 +99,7 @@ final class ToolAuthorizationPropertyTest extends TestCase
     }
 
     /**
-     * Property 10b: Unauthenticated visitors CANNOT execute create_draft_order.
-     *
-     * **Validates: Requirements 5.2, 5.3**
+     * Unauthenticated visitors CANNOT execute create_draft_order.
      */
     public function test_unauthenticated_visitor_cannot_create_draft_order(): void
     {
@@ -135,9 +131,7 @@ final class ToolAuthorizationPropertyTest extends TestCase
     }
 
     /**
-     * Property 10c: Public tools (check_stock, search_products) work without authentication, whereas create_draft_order requires it.
-     *
-     * **Validates: Requirements 5.1, 5.2, 5.3**
+     * Public tools (check_stock, search_products) work without authentication, whereas create_draft_order requires it.
      */
     public function test_tool_executor_enforces_auth_requirements_correctly(): void
     {

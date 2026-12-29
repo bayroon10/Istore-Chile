@@ -11,7 +11,6 @@ use PHPUnit\Framework\TestCase;
 
 final class ToolContractsTest extends TestCase
 {
-    /** Validates: Requirements 6.1, 8.1 */
     public function test_tool_contract_defines_the_required_execution_boundary(): void
     {
         $contract = new \ReflectionClass(ToolContract::class);
@@ -24,7 +23,6 @@ final class ToolContractsTest extends TestCase
         $this->assertSame(ToolResult::class, $contract->getMethod('handle')->getReturnType()?->getName());
     }
 
-    /** Validates: Requirements 6.1 */
     public function test_tool_context_is_immutable_and_preserves_server_supplied_metadata(): void
     {
         $user = new User();
@@ -36,7 +34,6 @@ final class ToolContractsTest extends TestCase
         $this->assertSame('draft-request-id', $context->draftRequestId);
     }
 
-    /** Validates: Requirements 6.7, 8.1 */
     public function test_tool_result_emits_only_the_bounded_success_or_error_response_shape(): void
     {
         $schema = (new CheckStockTool())->responseSchema();

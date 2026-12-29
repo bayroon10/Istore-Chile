@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin
+Disallow: /api/
+Disallow: /mi-cuenta
+Disallow: /recuperar
+
+Sitemap: https://istore-chile.vercel.app/sitemap.xml

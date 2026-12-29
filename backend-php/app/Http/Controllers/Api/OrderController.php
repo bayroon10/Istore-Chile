@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\UserFacingException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Exception;
 
 class OrderController extends Controller
@@ -16,21 +16,34 @@ class OrderController extends Controller
         private OrderService $orderService,
     ) {}
 
+    /** Muestra el mensaje si es para la persona. Los demás errores van al registro. */
     private function errorResponse(Exception $e, int $status): JsonResponse
     {
-        Log::warning('Order request could not be processed.', [
-            'exception_class' => $e::class,
-            'exception_message' => $e->getMessage(),
-            'file' => basename($e->getFile()),
-            'line' => $e->getLine(),
-        ]);
+        if ($e instanceof UserFacingException) {
+            return $e->render();
+        }
+
+        report($e);
 
         return response()->json(['error' => 'No se pudo procesar la solicitud'], $status);
     }
 
-    // -------------------------------------------------------
-    // ENDPOINTS DE CLIENTE
-    // -------------------------------------------------------
+    /**
+     * Un pedido como lo ve su dueño: cada producto dice la nota que esta persona le puso.
+     *
+     * @template T of Order|\Illuminate\Pagination\LengthAwarePaginator
+     *
+     * @param  T  $orders
+     * @return T
+     */
+    private function withOwnReviews(Request $request, $orders)
+    {
+        $orders->loadMissing(['items.product.reviews' => fn ($reviews) => $reviews->whereBelongsTo($request->user())]);
+
+        return $orders;
+    }
+
+    // Pedidos del cliente
 
     /**
      * POST /api/orders/checkout
@@ -78,7 +91,7 @@ class OrderController extends Controller
                     ? 'Orden recuperada exitosamente.'
                     : 'Orden creada exitosamente.',
                 'client_secret' => $result['client_secret'],
-                'data' => new OrderResource($result['order']),
+                'data' => new OrderResource($this->withOwnReviews($request, $result['order'])),
             ], $result['replayed'] ? 200 : 201);
         } catch (Exception $e) {
             return $this->errorResponse($e, 400);
@@ -95,10 +108,10 @@ class OrderController extends Controller
     {
         $perPage = $request->integer('per_page', 10);
 
-        $orders = $this->orderService->getUserOrders(
+        $orders = $this->withOwnReviews($request, $this->orderService->getUserOrders(
             $request->user(),
-            min($perPage, 50),  // Max 50 por página
-        );
+            max(1, min($perPage, 50)),
+        ));
 
         return response()->json([
             'data' => OrderResource::collection($orders->items()),
@@ -122,16 +135,69 @@ class OrderController extends Controller
             $order = $this->orderService->getUserOrder($request->user(), $id);
 
             return response()->json([
-                'data' => new OrderResource($order),
+                'data' => new OrderResource($this->withOwnReviews($request, $order)),
             ]);
         } catch (Exception $e) {
             return $this->errorResponse($e, 404);
         }
     }
 
-    // -------------------------------------------------------
-    // ENDPOINTS DE ADMIN
-    // -------------------------------------------------------
+    /**
+     * POST /api/orders/{id}/payment
+     *
+     * Entrega el client_secret para pagar un pedido pendiente. Si Stripe ya lo cobró,
+     * el pedido vuelve pagado y sin client_secret.
+     */
+    public function resumePayment(Request $request, int $id): JsonResponse
+    {
+        try {
+            $result = $this->orderService->resumePayment($request->user(), $id);
+
+            return response()->json([
+                'client_secret' => $result['client_secret'],
+                'data' => new OrderResource($this->withOwnReviews($request, $result['order'])),
+            ]);
+        } catch (Exception $e) {
+            return $this->errorResponse($e, 404);
+        }
+    }
+
+    /**
+     * POST /api/orders/{id}/cancel
+     *
+     * Anula un pedido que todavía no se paga y devuelve sus unidades.
+     */
+    public function cancel(Request $request, int $id): JsonResponse
+    {
+        try {
+            $order = $this->orderService->cancelUserOrder($request->user(), $id);
+
+            return response()->json([
+                'message' => 'Pedido cancelado.',
+                'data' => new OrderResource($this->withOwnReviews($request, $order)),
+            ]);
+        } catch (Exception $e) {
+            return $this->errorResponse($e, 404);
+        }
+    }
+
+    /**
+     * POST /api/orders/{id}/receipt
+     *
+     * Manda el detalle de un pedido pagado al correo de la cuenta.
+     */
+    public function receipt(Request $request, int $id): JsonResponse
+    {
+        try {
+            $this->orderService->emailReceipt($request->user(), $id);
+
+            return response()->json(['message' => 'Detalle enviado.']);
+        } catch (Exception $e) {
+            return $this->errorResponse($e, 404);
+        }
+    }
+
+    // Administración
 
     /**
      * GET /api/admin/orders
@@ -144,7 +210,7 @@ class OrderController extends Controller
         $status  = $request->string('status')->value() ?: null;
 
         $orders = $this->orderService->getAllOrders(
-            min($perPage, 100),
+            max(1, min($perPage, 100)),
             $status,
         );
 

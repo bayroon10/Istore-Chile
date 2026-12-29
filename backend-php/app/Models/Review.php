@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -21,9 +22,7 @@ class Review extends Model
         'is_approved' => 'boolean',
     ];
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     public function user(): BelongsTo
     {
@@ -40,18 +39,18 @@ class Review extends Model
         return $this->belongsTo(Order::class);
     }
 
-    // -------------------------------------------------------
-    // Boot: después de crear/borrar una reseña, recalcular
-    //       el rating_avg y reviews_count del producto
-    // -------------------------------------------------------
+    // Helpers
+
+    /** Las que ya se pueden ver en la tienda. */
+    public function scopeApproved(Builder $query): void
+    {
+        $query->where('is_approved', true);
+    }
+
+    // Cada vez que una opinión cambia, se recalcula el promedio del producto
     protected static function booted(): void
     {
-        static::created(function (Review $review) {
-            $review->product->recalculateRating();
-        });
-
-        static::deleted(function (Review $review) {
-            $review->product->recalculateRating();
-        });
+        static::saved(fn (Review $review) => $review->product->recalculateRating());
+        static::deleted(fn (Review $review) => $review->product->recalculateRating());
     }
 }

@@ -23,9 +23,7 @@ final class DraftSideEffectsPropertyTest extends TestCase
     private const PROPERTY_SEED = 5_800_2026;
 
     /**
-     * Property 7: Creating a draft does not alter stock, sales count, cart, or fire order-confirmed side effects.
-     *
-     * **Validates: Requirements 4.11, 4.12, 9.4**
+     * Creating a draft does not alter stock, sales count, cart, or fire order-confirmed side effects.
      */
     public function test_creating_a_draft_has_no_side_effects_on_stock_cart_or_events(): void
     {

@@ -2,130 +2,106 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Exceptions\UserFacingException;
+use App\Http\Controllers\Concerns\OpensAccount;
 use App\Models\User;
+use Closure;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\PersonalAccessToken;
 
+/** Las cuentas de los clientes: crear una, entrar, ver los datos propios y salir. */
 class ClienteAuthController extends Controller
 {
-    public function registro(Request $request)
+    use OpensAccount;
+
+    /** POST /api/cliente/registro */
+    public function registro(Request $request): JsonResponse
     {
-        $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users',
-            'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::min(8)->numbers()],
-        ]);
+        // Solo entran esos datos: el rol lo pone la base de datos y siempre es el de cliente.
+        $user = User::create($this->datosDeCuenta($request))->fresh();
 
-        $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
-            'password' => Hash::make($request->password),
-            // 'role' default es 'customer', no hace falta pasarlo
-        ]);
-
-        if (EnsureFrontendRequestsAreStateful::fromFrontend($request)) {
-            Auth::login($user);
-            $request->session()->regenerate();
-        }
-
-        $token = $user->createToken('customer_token')->plainTextToken;
-
-        $this->syncGuestCartIfExists($user, $request);
-
-        return response()->json(['token' => $token, 'user' => $user], 201)
-            ->cookie('token_istore', $token, 10080, '/', null, true, true, false, 'None');
+        return response()->json(['user' => $user, ...$this->openAccount($user, $request)], 201);
     }
 
-    public function login(Request $request)
+    /** POST /api/cliente/visita: para comprar sin dar un correo ni inventar una contraseña. */
+    public function visita(Request $request): JsonResponse
     {
-        $request->validate([
-            'email'    => 'required|email',
-            'password' => 'required|string|min:6',
+        $user = $request->user('sanctum');
+        if ($user !== null) {
+            return response()->json(['user' => $user]);
+        }
+
+        $user = User::createGuest();
+
+        return response()->json(['user' => $user, ...$this->openAccount($user, $request)], 201);
+    }
+
+    /** PUT /api/cliente/visita: con un correo y una contraseña, la cuenta de visita pasa a ser una como las demás. */
+    public function guardarVisita(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user->is_guest) {
+            throw new UserFacingException('Esta cuenta ya está guardada.');
+        }
+
+        $user->update($this->datosDeCuenta($request));
+
+        return response()->json(['user' => $user]);
+    }
+
+    /** @return array{name: string, email: string, password: string} */
+    private function datosDeCuenta(Request $request): array
+    {
+        return $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => ['required', 'email', 'max:255', function (string $campo, string $email, Closure $rechazar) {
+                if (User::withEmail($email)->exists()) {
+                    $rechazar('validation.unique')->translate();
+                }
+            }],
+            'password' => ['required', 'string', Password::defaults()],
         ]);
+    }
 
-        $user = User::where('email', $request->email)->first();
+    /** POST /api/cliente/login */
+    public function login(Request $request): JsonResponse
+    {
+        $datos = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
+        $user = $this->accountOf($datos['email'], $datos['password']);
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if ($user === null) {
             return response()->json(['error' => 'Correo o contraseña incorrectos'], 401);
         }
 
-        if (EnsureFrontendRequestsAreStateful::fromFrontend($request)) {
-            Auth::login($user);
-            $request->session()->regenerate();
-        }
-
-        $token = $user->createToken('customer_token')->plainTextToken;
-
-        $this->syncGuestCartIfExists($user, $request);
-
-        return response()->json(['token' => $token, 'user' => $user])
-            ->cookie('token_istore', $token, 10080, '/', null, true, true, false, 'None');
+        return response()->json(['user' => $user, ...$this->openAccount($user, $request)]);
     }
 
-    /**
-     * Sincroniza el carrito de invitado con el usuario autenticado si existe X-Session-Id válido.
-     */
-    private function syncGuestCartIfExists(User $user, Request $request): void
+    /** GET /api/cliente/perfil */
+    public function perfil(Request $request): JsonResponse
     {
-        $sessionId = $request->header('X-Session-Id');
-        if ($sessionId && \Illuminate\Support\Str::isUuid($sessionId)) {
-            try {
-                $cartService = app(\App\Services\CartService::class);
-                $cartService->syncGuestCartToUser($user, $sessionId);
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error('Error al sincronizar carrito en auth de cliente: ' . $e->getMessage());
-            }
-        }
+        return response()->json(['user' => $request->user()]);
     }
 
-    public function perfil(Request $request)
+    /** POST /api/logout */
+    public function logout(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $token = $request->user()->currentAccessToken();
 
-        $historial = \App\Models\Order::where('user_id', $user->id)
-            ->withCount('items')
-            ->latest()
-            ->take(5)
-            ->get()
-            ->map(fn($order) => [
-                'id'             => $order->id,
-                'total'          => (float) $order->total,
-                'status'         => $order->status,
-                'created_at'     => $order->created_at->toDateTimeString(),
-                'items_count'    => $order->items_count,
-                'cantidad_items' => $order->items_count,
-            ]);
-
-        return response()->json([
-            'user'              => $user,
-            'historial_compras' => $historial,
-        ]);
-    }
-
-    public function logout(Request $request)
-    {
-        $user = $request->user();
-
-        if ($user) {
-            $token = $user->currentAccessToken();
-
-            // currentAccessToken() devuelve TransientToken en flujos stateful (sesión),
-            // el cual no tiene método delete(). Solo eliminamos si es un token real de API.
-            if ($token instanceof \Laravel\Sanctum\PersonalAccessToken) {
-                $token->delete();
-            }
-
-            // Invalida la sesión web si aplica
-            if ($request->hasSession()) {
-                Auth::guard('web')->logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-            }
+        // Con la cookie de sesión no hay un token guardado que borrar.
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
         }
 
-        return response()->json(['message' => 'Sesión cerrada con éxito'])
-            ->withoutCookie('token_istore');
+        if ($request->hasSession()) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        return response()->json(['message' => 'Sesión cerrada con éxito']);
     }
 }

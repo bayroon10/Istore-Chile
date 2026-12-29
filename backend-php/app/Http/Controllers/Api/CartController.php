@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\UserFacingException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CartResource;
+use App\Models\Product;
 use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Exception;
 use Illuminate\Auth\AuthenticationException;
 
@@ -17,9 +18,7 @@ class CartController extends Controller
         private CartService $cartService,
     ) {}
 
-    // -------------------------------------------------------
     // Helpers internos
-    // -------------------------------------------------------
 
     /**
      * Extrae el usuario autenticado (o null) y el session_id del request.
@@ -64,19 +63,16 @@ class CartController extends Controller
             return response()->json(['error' => $e->getMessage()], 422);
         }
 
-        Log::warning('Cart request could not be processed.', [
-            'exception_class' => $e::class,
-            'exception_message' => $e->getMessage(),
-            'file' => basename($e->getFile()),
-            'line' => $e->getLine(),
-        ]);
+        if ($e instanceof UserFacingException) {
+            return $e->render();
+        }
+
+        report($e);
 
         return response()->json(['error' => 'No se pudo procesar la solicitud'], 400);
     }
 
-    // -------------------------------------------------------
     // Endpoints
-    // -------------------------------------------------------
 
     /**
      * GET /api/cart
@@ -99,21 +95,27 @@ class CartController extends Controller
      *
      * Agrega un producto al carrito.
      *
-     * Body: { "product_id": 1, "quantity": 2 }
+     * La tienda muestra también una copia del catálogo, y sus ids pueden ser de otra base de datos.
+     * Por eso decide el slug: el id solo cuenta cuando viene sin él.
+     *
+     * Body: { "product_slug": "sony-wh-1000xm5", "quantity": 2 } o { "product_id": 1, "quantity": 2 }
      */
     public function addItem(Request $request): JsonResponse
     {
         $request->validate([
-            'product_id' => 'required|integer|exists:products,id',
-            'quantity'    => 'integer|min:1',
-        ]);
+            'product_slug' => 'string|exists:products,slug',
+            'product_id'   => 'exclude_with:product_slug|required|integer|exists:products,id',
+            'quantity'     => 'integer|min:1',
+        ], ['product_slug.exists' => 'Ese producto ya no está en la tienda.']);
 
         try {
             ['user' => $user, 'session_id' => $sessionId] = $this->resolveIdentity($request);
             $cart = $this->cartService->addItem(
                 $user,
                 $sessionId,
-                $request->product_id,
+                $request->has('product_slug')
+                    ? Product::where('slug', $request->product_slug)->value('id')
+                    : $request->product_id,
                 $request->quantity ?? 1,
             );
 
@@ -177,38 +179,6 @@ class CartController extends Controller
         try {
             ['user' => $user, 'session_id' => $sessionId] = $this->resolveIdentity($request);
             $cart = $this->cartService->clearCart($user, $sessionId);
-            return $this->cartResponse($cart);
-        } catch (Exception $e) {
-            return $this->errorResponse($e);
-        }
-    }
-
-    /**
-     * POST /api/cart/sync
-     *
-     * Transfiere el carrito de invitado al usuario autenticado (post-login).
-     * El frontend envía el session_id que usaba como invitado.
-     *
-     * Body: { "session_id": "abc-123-uuid" }
-     */
-    public function sync(Request $request): JsonResponse
-    {
-        $request->validate([
-            'session_id' => 'required|string|uuid',
-        ]);
-
-        $user = $request->user();
-
-        if (!$user) {
-            return response()->json(['error' => 'Debes estar autenticado para sincronizar el carrito.'], 401);
-        }
-
-        try {
-            $cart = $this->cartService->syncGuestCartToUser(
-                $user,
-                $request->session_id,
-            );
-
             return $this->cartResponse($cart);
         } catch (Exception $e) {
             return $this->errorResponse($e);

@@ -15,14 +15,6 @@ class ProductResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        \Illuminate\Support\Facades\Log::channel('stderr')->debug('[OBSERVABILITY-PRODUCT-RESOURCE] Iniciando toArray()', [
-            'product_id' => $this->id,
-            'has_category' => $this->relationLoaded('category'),
-            'has_primary_image' => $this->relationLoaded('primaryImage'),
-            'has_images' => $this->relationLoaded('images'),
-            'created_at_raw' => $this->created_at,
-        ]);
-
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -32,6 +24,9 @@ class ProductResource extends JsonResource
             'compare_price' => $this->compare_price ? (float) $this->compare_price : null,
             'stock' => $this->stock,
             'is_active' => (bool) $this->is_active,
+            // Solo cuentan las opiniones aprobadas. Sin ninguna, no hay promedio que mostrar.
+            'rating_avg' => $this->reviews_count > 0 ? (float) $this->rating_avg : null,
+            'reviews_count' => (int) $this->reviews_count,
             'category' => $this->whenLoaded('category', fn() => new CategoryResource($this->category)),
             'primary_image_url' => $this->relationLoaded('primaryImage')
                 ? ($this->primaryImage?->image_url ?? null)

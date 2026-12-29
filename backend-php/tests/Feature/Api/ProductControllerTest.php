@@ -4,7 +4,9 @@ namespace Tests\Feature\Api;
 
 use App\Models\Category;
 use App\Models\Product;
+use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ProductControllerTest extends TestCase
@@ -47,6 +49,59 @@ class ProductControllerTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.name', 'Microscopio Avanzado');
+    }
+
+    /**
+     * Symbols are searched as they are, and a search that is not text is rejected instead of breaking.
+     */
+    public function test_search_takes_symbols_literally(): void
+    {
+        Product::factory()->create(['name' => 'Bateria al 100% real', 'is_active' => true]);
+        Product::factory()->create(['name' => 'Cargador 1000 W', 'is_active' => true]);
+
+        $this->getJson('/api/products?search='.urlencode('100%'))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Bateria al 100% real');
+        $this->getJson('/api/products?search=_')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/products?search[]=cable')->assertUnprocessable();
+        $this->getJson('/api/products?category[]=audio')->assertUnprocessable();
+    }
+
+    /**
+     * People search in Spanish, in plural, without accents and mixing brand, kind and use, while names are in English.
+     */
+    #[DataProvider('everydaySearches')]
+    public function test_everyday_words_find_products_named_in_english(string $search, array $expected): void
+    {
+        $this->seed(CatalogSeeder::class);
+
+        $names = $this->getJson('/api/products?per_page=48&search='.urlencode($search))->assertOk()->json('data.*.name');
+
+        sort($names);
+        $this->assertSame($expected, $names);
+    }
+
+    public static function everydaySearches(): array
+    {
+        $headphones = ['Apple AirPods Pro 2', 'Audio-Technica ATH-M50xBT2', 'Beyerdynamic DT 900 Pro X', 'Bose QuietComfort Ultra', 'Logitech G Pro X 2 Headset', 'Samsung Galaxy Buds3 Pro', 'Sennheiser Momentum 4', 'Sony WH-1000XM5'];
+
+        return [
+            ['teclado', ['Das Keyboard 6 Pro', 'Keychron Q3 Pro QMK']],
+            ['Audífonos', $headphones],
+            ['audifono', $headphones],
+            ['mouse logitech', ['Logitech G Pro X Superlight 2', 'Logitech MX Master 3S']],
+            ['notebooks gamer', ['ASUS ROG Zephyrus G16', 'Acer Swift X 16 OLED', 'Framework Laptop 16 AMD', 'Razer Blade 15 Advanced']],
+            ['monitores para diseño', ['BenQ PD3220U 32" 4K', 'LG UltraGear 27" 4K 144Hz']],
+            ['ram', ['Corsair Vengeance DDR5 64GB', 'G.Skill Trident Z5 RGB 32GB']],
+            ['silla gamer', []],
+        ];
+    }
+
+    public function test_accents_in_a_name_do_not_matter(): void
+    {
+        Product::factory()->create(['name' => 'Silla Ergonómica de Otoño', 'is_active' => true]);
+
+        foreach (['silla ergonomica', 'SILLAS ERGONÓMICAS', 'otono'] as $search) {
+            $this->getJson('/api/products?search='.urlencode($search))->assertOk()->assertJsonCount(1, 'data');
+        }
     }
 
     /**
@@ -168,5 +223,31 @@ class ProductControllerTest extends TestCase
 
         // Assert
         $response->assertStatus(404);
+    }
+
+    public function test_products_can_be_sorted_by_price_and_filtered_by_discount(): void
+    {
+        foreach ([[300, null], [100, 150], [200, 200]] as [$price, $comparePrice]) {
+            \App\Models\Product::factory()->create(['price' => $price, 'compare_price' => $comparePrice, 'is_active' => true]);
+        }
+
+        $prices = fn (string $query): array => array_map('intval', array_column($this->getJson("/api/products?{$query}")->assertOk()->json('data'), 'price'));
+
+        $this->assertSame([100, 200, 300], $prices('sort=price_asc'));
+        $this->assertSame([300, 200, 100], $prices('sort=price_desc'));
+        $this->assertSame([100], $prices('on_sale=1'));
+        $this->assertCount(3, $prices('sort=password'));
+    }
+
+    public function test_pages_do_not_repeat_products_created_at_the_same_time(): void
+    {
+        \App\Models\Product::factory()->count(9)->create(['is_active' => true, 'created_at' => now()]);
+
+        $ids = array_merge(...array_map(
+            fn (int $page): array => array_column($this->getJson("/api/products?per_page=3&page={$page}")->json('data'), 'id'),
+            [1, 2, 3],
+        ));
+
+        $this->assertCount(9, array_unique($ids));
     }
 }

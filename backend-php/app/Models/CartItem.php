@@ -13,9 +13,7 @@ class CartItem extends Model
         'quantity',
     ];
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     public function cart(): BelongsTo
     {
@@ -27,9 +25,7 @@ class CartItem extends Model
         return $this->belongsTo(Product::class);
     }
 
-    // -------------------------------------------------------
     // Helpers
-    // -------------------------------------------------------
 
     /** Subtotal de esta línea */
     public function getSubtotalAttribute(): int

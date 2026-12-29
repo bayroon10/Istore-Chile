@@ -18,9 +18,7 @@ class OrderItem extends Model
         'fulfillment_status',
     ];
 
-    // -------------------------------------------------------
     // Relaciones
-    // -------------------------------------------------------
 
     public function order(): BelongsTo
     {

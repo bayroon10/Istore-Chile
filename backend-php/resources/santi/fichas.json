@@ -1,0 +1,488 @@
+{
+  "macbook-pro-16-m3-max-macbook1": {
+    "frase": "Para editar video en 4K, trabajar en 3D y compilar sin esperar.",
+    "texto": "Es el notebook para quien vive de renderizar o compilar. La pantalla XDR muestra HDR de verdad y la batería aguanta una jornada larga lejos del enchufe. Si tu día es navegador, planillas y clases, un Air te sobra y cuesta menos de la mitad.",
+    "claves": [["16,2\"", "Liquid Retina XDR"], ["22 h", "de video con batería"], ["2,16 kg", "de peso"]],
+    "specs": [["Pantalla", "16,2\" Liquid Retina XDR, 3456 × 2234, hasta 120 Hz"], ["Procesador", "Apple M3 Max, hasta 16 núcleos de CPU y 40 de GPU"], ["Memoria", "Unificada, desde 36 GB"], ["Puertos", "3 Thunderbolt 4, HDMI, lector SDXC, MagSafe 3 y audífonos"], ["Batería", "Hasta 22 horas de video"], ["Peso", "2,16 kg"], ["Sistema", "macOS"]],
+    "ojo": "La memoria y el disco vienen soldados: elige bien al comprar, porque después no se pueden ampliar.",
+    "palabras": "notebook laptop computador portátil apple",
+    "usos": ["video", "3d", "programar", "musica"],
+    "combina": [["benq-pd3220u-32-4k-benq1", "Se conecta por Thunderbolt: imagen, datos y carga con un solo cable."], ["logitech-mx-master-3s-logi1", "Rueda horizontal para moverte por la línea de tiempo."]]
+  },
+  "macbook-air-15-m2-macbook2": {
+    "frase": "Pantalla grande, cero ruido y batería para todo el día.",
+    "texto": "No tiene ventilador, así que nunca suena. Con 1,5 kg es de los notebooks de 15 pulgadas más fáciles de llevar en la mochila. Va perfecto para la universidad, la oficina y editar fotos.",
+    "claves": [["15,3\"", "Liquid Retina"], ["18 h", "de video con batería"], ["1,51 kg", "de peso"]],
+    "specs": [["Pantalla", "15,3\" Liquid Retina, 2880 × 1864"], ["Procesador", "Apple M2, 8 núcleos de CPU y 10 de GPU"], ["Memoria", "Unificada, desde 8 GB"], ["Puertos", "2 Thunderbolt / USB 4, MagSafe 3 y audífonos"], ["Batería", "Hasta 18 horas de video"], ["Peso", "1,51 kg"], ["Sistema", "macOS"]],
+    "ojo": "Solo maneja un monitor externo a la vez.",
+    "palabras": "notebook laptop computador portátil apple liviano",
+    "usos": ["estudiar", "oficina", "viajar"],
+    "combina": [["logitech-mx-master-3s-logi1", "Clic silencioso para la biblioteca o la oficina."], ["apple-airpods-pro-2-apple1", "Cambian solos entre el Mac y el iPhone."]]
+  },
+  "dell-xps-15-oled-dell1": {
+    "frase": "Una OLED de 3.5K para fotos, diseño y series.",
+    "texto": "La pantalla es la razón para comprarlo: negros reales, color muy preciso y casi sin bordes. Tiene tarjeta gráfica dedicada, así que también mueve edición de video y algunos juegos.",
+    "claves": [["3.5K", "OLED táctil"], ["15,6\"", "casi sin bordes"], ["1,9 kg", "aproximados"]],
+    "specs": [["Pantalla", "15,6\" OLED táctil, 3456 × 2160"], ["Procesador", "Intel Core serie H, según versión"], ["Gráficos", "NVIDIA GeForce RTX, según versión"], ["Puertos", "2 Thunderbolt 4, USB-C, lector SD y audífonos"], ["Peso", "Cerca de 1,9 kg"], ["Sistema", "Windows"]],
+    "ojo": "Solo trae puertos USB-C: para un pendrive o un HDMI necesitas adaptador.",
+    "palabras": "notebook laptop computador portátil táctil",
+    "usos": ["diseno", "video", "oficina"],
+    "combina": [["wacom-intuos-pro-large-wacom1", "Para retocar y dibujar con presión sobre esa pantalla."], ["samsung-990-pro-2tb-nvme-samsung2", "Más espacio rápido para tus proyectos."]]
+  },
+  "asus-rog-zephyrus-g16-asus1": {
+    "frase": "Gamer de verdad que no parece gamer.",
+    "texto": "Mueve juegos actuales a 240 Hz y cabe en una mochila normal. El metal y el diseño sobrio sirven para llevarlo a clases o a la oficina sin llamar la atención.",
+    "claves": [["240 Hz", "de refresco"], ["16\"", "2560 × 1600"], ["RTX 40", "de NVIDIA"]],
+    "specs": [["Pantalla", "16\", 2560 × 1600, 240 Hz"], ["Procesador", "Intel Core, según versión"], ["Gráficos", "NVIDIA GeForce RTX serie 40"], ["Puertos", "Thunderbolt 4, USB-C, 2 USB-A, HDMI 2.1 y lector de tarjetas"], ["Batería", "90 Wh"], ["Peso", "Cerca de 2 kg"], ["Sistema", "Windows"]],
+    "ojo": "Jugando a tope se calienta y los ventiladores se escuchan. Con audífonos no molesta.",
+    "palabras": "notebook laptop computador portátil",
+    "usos": ["gamer", "video", "3d"],
+    "combina": [["logitech-g-pro-x-superlight-2-logi2", "60 gramos, para apuntar sin cansar la mano."], ["logitech-g-pro-x-2-headset-logi3", "Inalámbricos y sin retraso en partidas."]]
+  },
+  "lenovo-thinkpad-x1-carbon-lenovo1": {
+    "frase": "El teclado que extrañas cuando usas otro notebook.",
+    "texto": "Fibra de carbono, poco más de un kilo y un teclado cómodo para escribir todo el día. Es el clásico para trabajar viajando: liviano, resistente y con todos los puertos que uno necesita en una reunión.",
+    "claves": [["1,1 kg", "aproximados"], ["14\"", "formato 16:10"], ["USB-A", "y HDMI incluidos"]],
+    "specs": [["Pantalla", "14\", formato 16:10"], ["Procesador", "Intel Core, según versión"], ["Materiales", "Fibra de carbono y magnesio, con pruebas MIL-STD-810H"], ["Puertos", "2 Thunderbolt 4, 2 USB-A, HDMI y audífonos"], ["Seguridad", "Lector de huella y tapa para la cámara"], ["Peso", "Desde 1,1 kg aproximados"], ["Sistema", "Windows"]],
+    "ojo": "Los gráficos son integrados: no es para juegos pesados ni 3D.",
+    "palabras": "notebook laptop computador portátil liviano",
+    "usos": ["oficina", "viajar", "programar"],
+    "combina": [["sony-wh-1000xm5-sony1", "Para concentrarte en el avión o en la oficina abierta."], ["logitech-mx-master-3s-logi1", "Sirve para tres equipos con el mismo mouse."]]
+  },
+  "hp-spectre-x360-14-hp1": {
+    "frase": "Se da vuelta y se convierte en tablet.",
+    "texto": "La bisagra gira 360 grados: notebook para escribir, tablet para leer y tomar apuntes, carpa para ver una serie. La pantalla OLED táctil es de las más bonitas en este tamaño.",
+    "claves": [["360°", "convertible"], ["14\"", "OLED táctil"], ["Lápiz", "compatible"]],
+    "specs": [["Pantalla", "14\" OLED táctil, 2880 × 1800"], ["Formato", "Convertible, gira 360°"], ["Procesador", "Intel Core, según versión"], ["Puertos", "2 Thunderbolt 4, USB-A y audífonos"], ["Seguridad", "Reconocimiento facial y lector de huella"], ["Peso", "Cerca de 1,4 kg"], ["Sistema", "Windows"]],
+    "ojo": "El brillo del vidrio refleja bastante bajo el sol.",
+    "palabras": "notebook laptop computador portátil convertible táctil liviano",
+    "usos": ["estudiar", "diseno", "oficina"],
+    "combina": [["sony-wh-1000xm5-sony1", "Series y clases online sin ruido alrededor."], ["logitech-mx-master-3s-logi1", "Más cómodo que el touchpad para jornadas largas."]]
+  },
+  "microsoft-surface-laptop-5-surface1": {
+    "frase": "Simple, liviano y con pantalla alta para leer.",
+    "texto": "El formato 3:2 muestra más texto de una vez, ideal para documentos y código. Se siente bien hecho en la mano y parte rápido.",
+    "claves": [["3:2", "pantalla alta"], ["1,3 kg", "el de 13,5\""], ["Táctil", "PixelSense"]],
+    "specs": [["Pantalla", "PixelSense táctil de 13,5\" o 15\", formato 3:2"], ["Procesador", "Intel Core de 12.ª generación"], ["Memoria", "Desde 8 GB"], ["Puertos", "Thunderbolt 4 (USB-C), USB-A, audífonos y Surface Connect"], ["Peso", "Cerca de 1,3 kg el de 13,5\""], ["Sistema", "Windows"]],
+    "ojo": "Trae pocos puertos: si conectas varias cosas, considera un hub USB-C.",
+    "palabras": "notebook laptop computador portátil táctil liviano",
+    "usos": ["estudiar", "oficina"],
+    "combina": [["logitech-mx-master-3s-logi1", "Clic silencioso y batería para semanas."], ["samsung-galaxy-buds3-pro-samsung4", "Chicos y con cancelación para clases online."]]
+  },
+  "razer-blade-15-advanced-razer1": {
+    "frase": "Un bloque de aluminio negro hecho para jugar.",
+    "texto": "El chasis se talla en una sola pieza de aluminio y se nota en la mano. Potencia de sobremesa en un equipo delgado, con teclado que se ilumina tecla por tecla.",
+    "claves": [["15,6\"", "alta tasa de refresco"], ["Aluminio", "de una pieza"], ["RTX", "de NVIDIA"]],
+    "specs": [["Pantalla", "15,6\", alta tasa de refresco según versión"], ["Procesador", "Intel Core serie H"], ["Gráficos", "NVIDIA GeForce RTX, según versión"], ["Teclado", "Iluminación Chroma RGB por tecla"], ["Memoria", "Ampliable"], ["Peso", "Cerca de 2 kg"], ["Sistema", "Windows"]],
+    "ojo": "El aluminio negro marca las huellas y se entibia al jugar.",
+    "palabras": "notebook laptop computador portátil",
+    "usos": ["gamer", "3d"],
+    "combina": [["razer-deathadder-v3-pro-razer2", "Se configura con el mismo programa, Razer Synapse."], ["logitech-g-pro-x-2-headset-logi3", "Audio inalámbrico sin retraso."]]
+  },
+  "acer-swift-x-16-oled-acer1": {
+    "frase": "OLED de 16 pulgadas y gráfica dedicada sin gastar una fortuna.",
+    "texto": "Para quien edita, programa o diseña y quiere pantalla OLED con tarjeta gráfica propia. Es de lo más conveniente del catálogo si creas contenido.",
+    "claves": [["16\"", "OLED 3.2K"], ["120 Hz", "de refresco"], ["RTX", "dedicada"]],
+    "specs": [["Pantalla", "16\" OLED, 3200 × 2000, 120 Hz"], ["Procesador", "AMD Ryzen serie 7040"], ["Gráficos", "NVIDIA GeForce RTX serie 40"], ["Puertos", "USB-C, USB-A, HDMI y lector microSD"], ["Peso", "Cerca de 1,9 kg"], ["Sistema", "Windows"]],
+    "ojo": "Con la gráfica al máximo la batería dura poco: lleva el cargador.",
+    "palabras": "notebook laptop computador portátil",
+    "usos": ["video", "diseno", "programar", "gamer"],
+    "combina": [["wacom-intuos-pro-large-wacom1", "Buena dupla con la pantalla OLED para ilustrar."], ["shure-mv7-usbxlr-mic-shure1", "Para grabar tus videos con voz de radio."]]
+  },
+  "samsung-galaxy-book3-ultra-samsung1": {
+    "frase": "Pantalla de teléfono caro, pero en 16 pulgadas.",
+    "texto": "AMOLED a 120 Hz, gráfica dedicada y menos de 1,8 kg. Si ya usas un Galaxy, pasas fotos y archivos entre los dos sin cables.",
+    "claves": [["16\"", "AMOLED 120 Hz"], ["1,79 kg", "de peso"], ["RTX 40", "de NVIDIA"]],
+    "specs": [["Pantalla", "16\" Dynamic AMOLED 2X, 2880 × 1800, hasta 120 Hz"], ["Procesador", "Intel Core serie H de 13.ª generación"], ["Gráficos", "NVIDIA GeForce RTX serie 40"], ["Puertos", "2 Thunderbolt 4, USB-A, HDMI, microSD y audífonos"], ["Batería", "76 Wh"], ["Peso", "1,79 kg"], ["Sistema", "Windows"]],
+    "ojo": "La memoria viene soldada.",
+    "palabras": "notebook laptop computador portátil",
+    "usos": ["video", "diseno", "oficina"],
+    "combina": [["samsung-galaxy-buds3-pro-samsung4", "Se emparejan solos con el notebook y el teléfono."], ["samsung-990-pro-2tb-nvme-samsung2", "Más espacio para tus videos."]]
+  },
+  "lg-gram-17-2024-lg1": {
+    "frase": "17 pulgadas que pesan menos que muchos de 14.",
+    "texto": "Pantalla enorme y apenas 1,35 kg. Es para quien necesita ver mucho a la vez (planillas, código, planos) y se mueve todo el día con el computador al hombro.",
+    "claves": [["17\"", "2560 × 1600"], ["1,35 kg", "desde"], ["Metal", "ultraliviano"]],
+    "specs": [["Pantalla", "17\", 2560 × 1600, formato 16:10"], ["Procesador", "Intel Core Ultra"], ["Materiales", "Aleación de magnesio, con pruebas MIL-STD-810H"], ["Puertos", "2 Thunderbolt 4, 2 USB-A, HDMI y audífonos"], ["Batería", "77 Wh"], ["Peso", "Desde 1,35 kg"], ["Sistema", "Windows"]],
+    "ojo": "Al ser tan liviano la tapa se siente flexible. Es normal, no es una falla.",
+    "palabras": "notebook laptop computador portátil liviano",
+    "usos": ["oficina", "viajar", "estudiar", "programar"],
+    "combina": [["logitech-mx-master-3s-logi1", "Perfecto para planillas gigantes."], ["bose-quietcomfort-ultra-bose1", "Comodidad para jornadas largas fuera de casa."]]
+  },
+  "framework-laptop-16-amd-framework1": {
+    "frase": "Se abre con un destornillador y se arregla en tu casa.",
+    "texto": "Todo se puede cambiar: memoria, disco, batería, puertos y hasta la tarjeta gráfica. Los puertos son cartuchos que cambias según lo que necesites. Para gente que quiere que el notebook le dure muchos años.",
+    "claves": [["6", "puertos a tu gusto"], ["165 Hz", "de refresco"], ["100 %", "reparable"]],
+    "specs": [["Pantalla", "16\", 2560 × 1600, 165 Hz"], ["Procesador", "AMD Ryzen serie 7040"], ["Memoria", "DDR5 en módulos, ampliable"], ["Disco", "2 ranuras M.2 NVMe (2280 y 2230)"], ["Puertos", "6 cartuchos intercambiables"], ["Gráficos", "Módulo Radeon RX 7700S opcional"], ["Peso", "2,1 kg sin el módulo gráfico"]],
+    "ojo": "Es más grueso que un notebook cerrado: es el precio de poder repararlo.",
+    "palabras": "notebook laptop computador portátil",
+    "usos": ["programar", "gamer"],
+    "combina": [["samsung-990-pro-2tb-nvme-samsung2", "Entra en su ranura M.2 2280 y lo instalas tú."], ["keychron-q3-pro-qmk-keyc1", "Otro equipo hecho para abrirlo y personalizarlo."]]
+  },
+  "nvidia-geforce-rtx-4090-nvidia1": {
+    "frase": "4K con todo al máximo. Y todavía le sobra.",
+    "texto": "Es la tarjeta para jugar en 4K sin bajar nada, renderizar en 3D o correr modelos de IA en tu casa gracias a sus 24 GB. Es enorme: mide el gabinete antes de comprarla.",
+    "claves": [["24 GB", "GDDR6X"], ["450 W", "de consumo"], ["DLSS 3", "genera cuadros"]],
+    "specs": [["Memoria", "24 GB GDDR6X, 384 bits"], ["Núcleos CUDA", "16.384"], ["Consumo", "450 W"], ["Fuente recomendada", "850 W o más"], ["Conector", "16 pines (12VHPWR)"], ["Salidas", "3 DisplayPort 1.4a y HDMI 2.1"], ["Tecnologías", "DLSS 3, Ray Tracing, Reflex"]],
+    "ojo": "Mide más de 30 cm en la mayoría de los modelos y ocupa tres ranuras o más.",
+    "palabras": "tarjeta gráfica de video gpu",
+    "usos": ["gamer", "3d", "ia", "video"],
+    "combina": [["seasonic-prime-tx-1000w-seasonic1", "Sus 1000 W cubren de sobra los 850 W que pide."], ["samsung-odyssey-g9-49-curved-samsung3", "Una de las pocas que lo mueve a 240 Hz."]]
+  },
+  "nvidia-geforce-rtx-4070-ti-nvidia2": {
+    "frase": "El punto dulce para jugar en 1440p.",
+    "texto": "Da muchos cuadros en 1440p y también se la puede en 4K con DLSS. Consume bastante menos que la 4090, así que no te obliga a cambiar la fuente ni el gabinete.",
+    "claves": [["12 GB", "GDDR6X"], ["285 W", "de consumo"], ["DLSS 3", "genera cuadros"]],
+    "specs": [["Memoria", "12 GB GDDR6X, 192 bits"], ["Núcleos CUDA", "7.680"], ["Consumo", "285 W"], ["Fuente recomendada", "700 W o más"], ["Salidas", "3 DisplayPort 1.4a y HDMI 2.1"], ["Tecnologías", "DLSS 3, Ray Tracing, Reflex"]],
+    "ojo": "Con 12 GB, algunos juegos en 4K con texturas al máximo le quedan justos.",
+    "palabras": "tarjeta gráfica de video gpu",
+    "usos": ["gamer", "video"],
+    "combina": [["lg-ultragear-27-4k-144hz-lg2", "4K a 144 Hz, aprovechando DLSS."], ["seasonic-prime-tx-1000w-seasonic1", "Te deja margen para cambiar de tarjeta más adelante."]]
+  },
+  "amd-radeon-rx-7900-xtx-amd2": {
+    "frase": "24 GB de memoria por menos de la mitad que una 4090.",
+    "texto": "En juegos sin trazado de rayos rinde altísimo en 4K, y sus 24 GB dan tranquilidad por varios años. Si no te importa el Ray Tracing, es la compra inteligente.",
+    "claves": [["24 GB", "GDDR6"], ["355 W", "de consumo"], ["DP 2.1", "para monitores nuevos"]],
+    "specs": [["Memoria", "24 GB GDDR6, 384 bits"], ["Unidades de cómputo", "96"], ["Consumo", "355 W"], ["Fuente recomendada", "800 W o más"], ["Conector", "2 de 8 pines"], ["Salidas", "DisplayPort 2.1 y HDMI 2.1"], ["Tecnologías", "FSR, FreeSync"]],
+    "ojo": "Con Ray Tracing rinde menos que las NVIDIA de precio parecido, y varios programas de IA piden CUDA.",
+    "palabras": "tarjeta gráfica de video gpu",
+    "usos": ["gamer"],
+    "combina": [["amd-ryzen-9-7950x-amd1", "Juntas activan Smart Access Memory."], ["seasonic-prime-tx-1000w-seasonic1", "Supera los 800 W que recomienda AMD."]]
+  },
+  "amd-ryzen-9-7950x-amd1": {
+    "frase": "16 núcleos para hacer todo a la vez.",
+    "texto": "Compila, renderiza y transmite sin pestañear. Usa el zócalo AM5, así que podrás cambiar el procesador más adelante sin botar la placa.",
+    "claves": [["16", "núcleos, 32 hilos"], ["5,7 GHz", "máximo"], ["AM5", "zócalo"]],
+    "specs": [["Núcleos", "16 núcleos y 32 hilos"], ["Frecuencia", "4,5 GHz base, hasta 5,7 GHz"], ["Zócalo", "AM5"], ["Memoria", "Solo DDR5"], ["Consumo", "170 W (TDP)"], ["Gráficos", "Radeon integrada básica"], ["Disipador", "No incluido"]],
+    "ojo": "No funciona en la placa ROG Maximus Z790 del catálogo, que es para Intel. Necesita una placa AM5.",
+    "palabras": "procesador cpu",
+    "usos": ["programar", "3d", "video"],
+    "combina": [["noctua-nh-d15-chromax-noctua1", "No trae disipador y este lo mantiene fresco."], ["corsair-vengeance-ddr5-64gb-corsair1", "Solo acepta DDR5, y esta lo es."]],
+    "evita": [["asus-rog-maximus-z790-asus2", "La placa es LGA1700 (Intel) y este procesador es AM5."]]
+  },
+  "intel-core-i9-14900k-intel1": {
+    "frase": "Hasta 6 GHz para exprimir cada cuadro.",
+    "texto": "24 núcleos y la frecuencia más alta de su generación. Para jugar a muchos cuadros por segundo y a la vez transmitir o editar.",
+    "claves": [["24", "núcleos, 32 hilos"], ["6 GHz", "máximo"], ["LGA1700", "zócalo"]],
+    "specs": [["Núcleos", "24 (8 de rendimiento y 16 eficientes), 32 hilos"], ["Frecuencia", "Hasta 6,0 GHz"], ["Zócalo", "LGA1700"], ["Memoria", "DDR5 o DDR4, según la placa"], ["Consumo", "125 W base, hasta 253 W"], ["Gráficos", "Intel UHD 770"], ["Disipador", "No incluido"]],
+    "ojo": "Actualiza la BIOS de la placa antes de usarlo: Intel corrigió ahí un problema de estabilidad de esta generación.",
+    "palabras": "procesador cpu",
+    "usos": ["gamer", "video", "3d"],
+    "combina": [["asus-rog-maximus-z790-asus2", "Mismo zócalo LGA1700 y energía de sobra."], ["noctua-nh-d15-chromax-noctua1", "No trae disipador y calienta harto."]]
+  },
+  "samsung-990-pro-2tb-nvme-samsung2": {
+    "frase": "Los juegos cargan antes de que tomes agua.",
+    "texto": "Uno de los discos PCIe 4.0 más rápidos. Sirve en computadores de escritorio, en notebooks con ranura M.2 y en la PlayStation 5.",
+    "claves": [["7.450", "MB/s de lectura"], ["2 TB", "de espacio"], ["PS5", "compatible"]],
+    "specs": [["Capacidad", "2 TB"], ["Formato", "M.2 2280"], ["Interfaz", "PCIe 4.0 x4, NVMe"], ["Lectura", "Hasta 7.450 MB/s"], ["Escritura", "Hasta 6.900 MB/s"], ["Resistencia", "1.200 TB escritos"]],
+    "ojo": "Para la PS5 usa la versión con disipador o agrégale uno.",
+    "palabras": "disco duro sólido ssd almacenamiento",
+    "usos": ["gamer", "video", "programar"],
+    "combina": [["asus-rog-maximus-z790-asus2", "Trae ranuras M.2 con disipador."], ["framework-laptop-16-amd-framework1", "Lo instalas tú en unos minutos."]]
+  },
+  "wd-black-sn850x-4tb-wd1": {
+    "frase": "4 TB para no volver a borrar juegos.",
+    "texto": "Todo tu catálogo instalado y rápido. Por espacio, sale más conveniente que comprar dos discos de 2 TB.",
+    "claves": [["7.300", "MB/s de lectura"], ["4 TB", "de espacio"], ["PS5", "compatible"]],
+    "specs": [["Capacidad", "4 TB"], ["Formato", "M.2 2280"], ["Interfaz", "PCIe 4.0 x4, NVMe"], ["Lectura", "Hasta 7.300 MB/s"], ["Escritura", "Hasta 6.600 MB/s"], ["Resistencia", "2.400 TB escritos"]],
+    "ojo": "Para la PS5 usa la versión con disipador o agrégale uno.",
+    "palabras": "disco duro sólido ssd almacenamiento nvme",
+    "usos": ["gamer", "video"],
+    "combina": [["asus-rog-maximus-z790-asus2", "Trae ranuras M.2 con disipador."], ["nvidia-geforce-rtx-4090-nvidia1", "Juegos en 4K que pesan sobre 100 GB cada uno."]]
+  },
+  "corsair-vengeance-ddr5-64gb-corsair1": {
+    "frase": "64 GB para máquinas virtuales, video y mil pestañas.",
+    "texto": "Dos módulos de 32 GB sin luces, para quien trabaja con proyectos grandes. Para solo jugar basta con la mitad.",
+    "claves": [["64 GB", "2 × 32 GB"], ["DDR5", "XMP 3.0"], ["Sin luces", "perfil bajo"]],
+    "specs": [["Capacidad", "64 GB (2 × 32 GB)"], ["Tipo", "DDR5 para escritorio (DIMM)"], ["Perfil", "Intel XMP 3.0"], ["Altura", "35 mm"], ["Iluminación", "No"]],
+    "ojo": "No sirve en placas DDR4 ni en notebooks. Activa XMP en la BIOS para que corra a su velocidad.",
+    "palabras": "memoria ram",
+    "usos": ["programar", "video", "3d"],
+    "combina": [["asus-rog-maximus-z790-asus2", "La placa usa DDR5."], ["amd-ryzen-9-7950x-amd1", "Solo acepta DDR5, y esta lo es."]]
+  },
+  "gskill-trident-z5-rgb-32gb-gskill1": {
+    "frase": "32 GB rápidos y con luces, lo justo para jugar.",
+    "texto": "Dos módulos de 16 GB de alta frecuencia. Es la cantidad ideal para un PC gamer de hoy y se ve increíble detrás del vidrio.",
+    "claves": [["32 GB", "2 × 16 GB"], ["DDR5", "XMP 3.0"], ["RGB", "sincronizable"]],
+    "specs": [["Capacidad", "32 GB (2 × 16 GB)"], ["Tipo", "DDR5 para escritorio (DIMM)"], ["Perfil", "Intel XMP 3.0"], ["Altura", "44 mm"], ["Iluminación", "RGB"]],
+    "ojo": "Mide 44 mm de alto: con el Noctua NH-D15 hay que subir o quitar el ventilador delantero.",
+    "palabras": "memoria ram ddr5",
+    "usos": ["gamer"],
+    "combina": [["asus-rog-maximus-z790-asus2", "DDR5 y luces que se sincronizan."], ["intel-core-i9-14900k-intel1", "Aprovecha la memoria rápida."]],
+    "evita": [["noctua-nh-d15-chromax-noctua1", "Los módulos chocan con el ventilador delantero si no lo subes."]]
+  },
+  "asus-rog-maximus-z790-asus2": {
+    "frase": "La base para un Intel sin límites.",
+    "texto": "Placa de gama alta para overclock: energía firme, ranuras M.2 con disipador y conectividad de sobra. Si no vas a exprimir el procesador, es más placa de la que necesitas.",
+    "claves": [["LGA1700", "Intel 12, 13 y 14"], ["DDR5", "solo DDR5"], ["PCIe 5.0", "para la gráfica"]],
+    "specs": [["Zócalo", "LGA1700"], ["Chipset", "Intel Z790"], ["Procesadores", "Intel Core de 12.ª, 13.ª y 14.ª generación"], ["Memoria", "DDR5"], ["Expansión", "PCIe 5.0 x16"], ["Discos", "Varias ranuras M.2 NVMe"], ["Red", "Wi-Fi y Ethernet"]],
+    "ojo": "Para un procesador de 14.ª generación puede pedir actualizar la BIOS primero.",
+    "palabras": "placa madre motherboard",
+    "usos": ["gamer", "3d"],
+    "combina": [["intel-core-i9-14900k-intel1", "Mismo zócalo LGA1700."], ["gskill-trident-z5-rgb-32gb-gskill1", "Usa DDR5."]],
+    "evita": [["amd-ryzen-9-7950x-amd1", "Es AM5 (AMD) y esta placa es para Intel."]]
+  },
+  "seasonic-prime-tx-1000w-seasonic1": {
+    "frase": "La pieza que nadie presume y todos agradecen.",
+    "texto": "Eficiencia Titanium, la más alta: menos calor, menos ruido y menos gasto de luz. Con cargas bajas el ventilador ni se prende.",
+    "claves": [["1000 W", "de potencia"], ["Titanium", "80 PLUS"], ["Modular", "completa"]],
+    "specs": [["Potencia", "1000 W"], ["Certificación", "80 PLUS Titanium"], ["Cables", "Totalmente modular"], ["Ventilador", "135 mm, se detiene con carga baja"], ["Formato", "ATX"]],
+    "ojo": "No mezcles sus cables modulares con los de otra fuente: pueden quemar los componentes.",
+    "palabras": "fuente de poder alimentación",
+    "usos": ["gamer", "3d"],
+    "combina": [["nvidia-geforce-rtx-4090-nvidia1", "La 4090 pide 850 W y esta le da margen."], ["intel-core-i9-14900k-intel1", "Aguanta sus 253 W de punta sin problema."]]
+  },
+  "noctua-nh-d15-chromax-noctua1": {
+    "frase": "Enfría como un sistema líquido, sin agua ni bomba.",
+    "texto": "Dos torres, dos ventiladores de 140 mm y silencio. La versión Chromax es toda negra. No tiene bomba que falle, así que dura años.",
+    "claves": [["2 × 140", "mm de ventilador"], ["165 mm", "de alto"], ["6", "tubos de calor"]],
+    "specs": [["Tipo", "Aire, doble torre"], ["Ventiladores", "2 de 140 mm (NF-A15)"], ["Altura", "165 mm"], ["Zócalos", "LGA1700, AM5 y AM4, entre otros"], ["Espacio para RAM", "32 mm con los dos ventiladores"], ["Peso", "1,32 kg"]],
+    "ojo": "Mide 165 mm de alto: revisa que tu gabinete lo permita.",
+    "palabras": "disipador ventilador cooler",
+    "usos": ["gamer", "3d", "programar"],
+    "combina": [["intel-core-i9-14900k-intel1", "No trae disipador y calienta harto."], ["amd-ryzen-9-7950x-amd1", "Compatible con AM5."]]
+  },
+  "lg-ultragear-27-4k-144hz-lg2": {
+    "frase": "4K nítido y 144 Hz fluido, sin elegir uno.",
+    "texto": "Sirve para el PC y para la consola: por HDMI 2.1 recibe 4K a 120 Hz desde una PS5 o una Xbox Series X. En 27 pulgadas el texto se ve como impreso.",
+    "claves": [["4K", "3840 × 2160"], ["144 Hz", "de refresco"], ["1 ms", "de respuesta"]],
+    "specs": [["Pantalla", "27\" IPS, 3840 × 2160"], ["Refresco", "144 Hz"], ["Respuesta", "1 ms (GtG)"], ["Sincronización", "Compatible con G-Sync y FreeSync"], ["Conexiones", "HDMI 2.1 y DisplayPort"], ["Soporte", "VESA 100 × 100"]],
+    "ojo": "Para llegar a 144 Hz en 4K necesitas una tarjeta potente o usar DLSS / FSR.",
+    "palabras": "monitor pantalla",
+    "usos": ["gamer", "diseno", "oficina"],
+    "combina": [["nvidia-geforce-rtx-4070-ti-nvidia2", "Con DLSS le saca partido a los 144 Hz."], ["ergotron-lx-dual-monitor-arm-ergotron1", "Está dentro de las 27\" que soporta el brazo."]]
+  },
+  "logitech-mx-master-3s-logi1": {
+    "frase": "El mouse de quien pasa el día en el computador.",
+    "texto": "La rueda avanza mil líneas en un segundo y tiene otra horizontal para planillas y video. El clic casi no suena y cambias entre tres equipos con un botón.",
+    "claves": [["8.000", "DPI, hasta en vidrio"], ["70 días", "de batería"], ["3", "equipos con un mouse"]],
+    "specs": [["Sensor", "8.000 DPI, funciona sobre vidrio"], ["Conexión", "Bluetooth o receptor Logi Bolt"], ["Batería", "Hasta 70 días, carga USB-C"], ["Rueda", "MagSpeed electromagnética y rueda horizontal"], ["Clic", "Silencioso"], ["Peso", "141 g"]],
+    "ojo": "Es para diestros y algo pesado para juegos de disparos.",
+    "palabras": "mouse ratón inalámbrico bluetooth",
+    "usos": ["oficina", "programar", "video", "diseno", "estudiar"],
+    "combina": [["das-keyboard-6-pro-das1", "Escritorio completo para trabajar."], ["benq-pd3220u-32-4k-benq1", "La rueda horizontal brilla en una pantalla grande."]]
+  },
+  "keychron-q3-pro-qmk-keyc1": {
+    "frase": "Aluminio macizo y cada tecla programable.",
+    "texto": "Sin teclado numérico, para dejar más espacio al mouse. Cambias los interruptores sin soldar y programas cualquier tecla. Funciona en Mac y Windows, con cable o Bluetooth.",
+    "claves": [["87", "teclas (TKL)"], ["Sin soldar", "cambias switches"], ["QMK", "y VIA"]],
+    "specs": [["Formato", "TKL, sin bloque numérico"], ["Cuerpo", "Aluminio mecanizado"], ["Interruptores", "Mecánicos, intercambiables sin soldar"], ["Programación", "QMK y VIA"], ["Conexión", "Bluetooth 5.1 o cable USB-C"], ["Sistemas", "macOS, Windows y Linux"]],
+    "ojo": "Pesa bastante: es para el escritorio, no para la mochila. Revisa si la versión trae Ñ impresa.",
+    "palabras": "teclado mecánico inalámbrico bluetooth",
+    "usos": ["programar", "oficina", "gamer"],
+    "combina": [["logitech-mx-master-3s-logi1", "Dupla para programar o escribir todo el día."], ["framework-laptop-16-amd-framework1", "Para armar tu equipo a tu manera."]]
+  },
+  "samsung-odyssey-g9-49-curved-samsung3": {
+    "frase": "Dos monitores de 27 pulgadas, sin la raya al medio.",
+    "texto": "49 pulgadas curvas que te rodean. Para simuladores de carreras es otra cosa, y trabajando caben tres ventanas completas lado a lado.",
+    "claves": [["49\"", "formato 32:9"], ["240 Hz", "de refresco"], ["5120", "× 1440 píxeles"]],
+    "specs": [["Pantalla", "49\" curva, 5120 × 1440"], ["Formato", "32:9"], ["Refresco", "240 Hz"], ["Respuesta", "1 ms"], ["Conexiones", "DisplayPort y HDMI"]],
+    "ojo": "Mide cerca de 1,2 metros de ancho. Mide tu escritorio, y revisa que tus juegos soporten 32:9.",
+    "palabras": "monitor pantalla curvo curva ultra ancho",
+    "usos": ["gamer", "oficina"],
+    "combina": [["nvidia-geforce-rtx-4090-nvidia1", "Mueve casi tantos píxeles como un 4K, a 240 Hz."], ["logitech-g-pro-x-superlight-2-logi2", "Liviano para recorrer tanta pantalla."]],
+    "evita": [["ergotron-lx-dual-monitor-arm-ergotron1", "El brazo soporta pantallas de hasta 27\" y este pesa más de lo que resiste."]]
+  },
+  "razer-deathadder-v3-pro-razer2": {
+    "frase": "La forma que la mano ya conoce, en 63 gramos.",
+    "texto": "Ergonómico, inalámbrico y muy liviano. Para manos medianas y grandes que descansan la palma completa sobre el mouse.",
+    "claves": [["63 g", "de peso"], ["30.000", "DPI"], ["90 h", "de batería"]],
+    "specs": [["Sensor", "Focus Pro de 30.000 DPI"], ["Conexión", "Inalámbrica HyperSpeed o cable USB-C"], ["Batería", "Hasta 90 horas"], ["Interruptores", "Ópticos de 3.ª generación"], ["Forma", "Ergonómica, para diestros"], ["Peso", "63 g"]],
+    "ojo": "Solo para diestros. Si agarras el mouse con la punta de los dedos, el Superlight 2 te acomoda más.",
+    "palabras": "mouse ratón inalámbrico",
+    "usos": ["gamer"],
+    "combina": [["razer-blade-15-advanced-razer1", "Mismo programa para configurar los dos."], ["keychron-q3-pro-qmk-keyc1", "Compacto: deja espacio para mover el mouse."]]
+  },
+  "elgato-stream-deck-xl-elgato1": {
+    "frase": "32 botones que hacen lo que tú quieras.",
+    "texto": "Cada tecla es una pantalla chica. Cambia de escena, silencia el micrófono, abre programas o ejecuta atajos con un toque. No es solo para transmitir: a los editores les ahorra horas.",
+    "claves": [["32", "teclas con pantalla"], ["USB", "sin batería"], ["Mac y PC", "compatible"]],
+    "specs": [["Teclas", "32, con pantalla LCD personalizable"], ["Base", "Magnética y desmontable"], ["Conexión", "USB"], ["Sistemas", "Windows y macOS"], ["Integraciones", "OBS, Twitch, YouTube, Adobe y más"]],
+    "ojo": "Necesita su programa abierto en el computador para funcionar.",
+    "palabras": "botonera botones teclas programables",
+    "usos": ["streaming", "video"],
+    "combina": [["elgato-facecam-pro-4k-elgato2", "La controlas desde los botones."], ["elgato-wave3-plus-elgato3", "Silencias y mezclas el audio con una tecla."]]
+  },
+  "benq-pd3220u-32-4k-benq1": {
+    "frase": "El color que ves es el color que se imprime.",
+    "texto": "Viene calibrado de fábrica y cubre el espacio P3, para diseño, foto y video. Con un cable Thunderbolt recibe la imagen y carga el notebook al mismo tiempo.",
+    "claves": [["32\"", "4K IPS"], ["95 %", "de P3"], ["Un cable", "Thunderbolt 3"]],
+    "specs": [["Pantalla", "31,5\" IPS, 3840 × 2160"], ["Color", "95 % P3, 100 % sRGB y Rec. 709, 10 bits"], ["Refresco", "60 Hz"], ["Conexiones", "Thunderbolt 3, HDMI y DisplayPort"], ["Carga", "Hasta 85 W por Thunderbolt"], ["Extras", "KVM y control Hotkey Puck"]],
+    "ojo": "Son 60 Hz: para jugar competitivo mira el UltraGear.",
+    "palabras": "monitor pantalla",
+    "usos": ["diseno", "video", "oficina", "programar"],
+    "combina": [["macbook-pro-16-m3-max-macbook1", "Imagen, datos y carga con un solo cable."], ["wacom-intuos-pro-large-wacom1", "Mesa completa para ilustrar o retocar."]],
+    "evita": [["ergotron-lx-dual-monitor-arm-ergotron1", "El brazo está hecho para pantallas de hasta 27\"."]]
+  },
+  "logitech-g-pro-x-superlight-2-logi2": {
+    "frase": "60 gramos. Se te olvida que está ahí.",
+    "texto": "El mouse de muchos jugadores profesionales. Forma simétrica que acomoda a casi cualquier mano, batería para toda la semana y clics híbridos que no fallan.",
+    "claves": [["60 g", "de peso"], ["32.000", "DPI"], ["95 h", "de batería"]],
+    "specs": [["Sensor", "HERO 2, desde 32.000 DPI"], ["Conexión", "Inalámbrica LIGHTSPEED o cable USB-C"], ["Batería", "Hasta 95 horas"], ["Interruptores", "LIGHTFORCE, ópticos y mecánicos"], ["Forma", "Simétrica"], ["Peso", "60 g"]],
+    "ojo": "No tiene luces ni Bluetooth: va siempre con su receptor.",
+    "palabras": "mouse ratón inalámbrico",
+    "usos": ["gamer"],
+    "combina": [["logitech-g-pro-x-2-headset-logi3", "Misma familia LIGHTSPEED y mismo programa."], ["lg-ultragear-27-4k-144hz-lg2", "Movimiento fluido a 144 Hz."]]
+  },
+  "das-keyboard-6-pro-das1": {
+    "frase": "Mecánico, completo y para escribir harto.",
+    "texto": "Teclado de tamaño completo con interruptores Cherry MX, cubierta de aluminio y perilla de volumen. Suma dos puertos USB-C para conectar cosas sin meterte debajo del escritorio.",
+    "claves": [["Cherry MX", "interruptores"], ["2 USB-C", "de regalo"], ["Perilla", "de volumen"]],
+    "specs": [["Formato", "Completo, con bloque numérico"], ["Interruptores", "Cherry MX azules o cafés, según versión"], ["Cubierta", "Aluminio"], ["Iluminación", "Blanca"], ["Conexión", "Cable USB-C"], ["Extras", "Hub de 2 USB-C y perilla de volumen"]],
+    "ojo": "Con interruptores azules suena fuerte: en oficina compartida prefiere los cafés.",
+    "palabras": "teclado mecánico",
+    "usos": ["oficina", "programar"],
+    "combina": [["logitech-mx-master-3s-logi1", "Teclado que suena, mouse que no."], ["ergotron-lx-dual-monitor-arm-ergotron1", "Libera mesa para un teclado completo."]]
+  },
+  "elgato-facecam-pro-4k-elgato2": {
+    "frase": "4K a 60 cuadros, como con una cámara de verdad.",
+    "texto": "Sensor Sony grande, enfoque automático y control manual de todo. Los ajustes quedan guardados en la cámara, así que se ve igual en cualquier computador.",
+    "claves": [["4K60", "de video"], ["Sony", "sensor STARVIS"], ["f/2.0", "de apertura"]],
+    "specs": [["Video", "3840 × 2160 a 60 cuadros por segundo"], ["Sensor", "Sony STARVIS"], ["Lente", "f/2.0, equivalente a 21 mm"], ["Enfoque", "Automático o fijo"], ["Conexión", "USB 3.0 tipo C"], ["Micrófono", "No incluye"]],
+    "ojo": "No trae micrófono y necesita un puerto USB 3.0 para llegar a 4K60.",
+    "palabras": "cámara web webcam",
+    "usos": ["streaming", "video", "oficina"],
+    "combina": [["shure-mv7-usbxlr-mic-shure1", "La cámara no trae micrófono."], ["elgato-stream-deck-xl-elgato1", "Cambias encuadre y luz con un botón."]]
+  },
+  "wacom-intuos-pro-large-wacom1": {
+    "frase": "Espacio para dibujar con todo el brazo.",
+    "texto": "Área grande y un lápiz sin batería que distingue 8.192 niveles de presión. Hay que acostumbrarse a mirar la pantalla mientras dibujas, pero en una semana ya no lo piensas.",
+    "claves": [["8.192", "niveles de presión"], ["31 × 22", "cm de área"], ["Sin pilas", "el lápiz"]],
+    "specs": [["Área activa", "31,1 × 21,6 cm"], ["Lápiz", "Pro Pen 2, sin batería, con inclinación"], ["Presión", "8.192 niveles"], ["Controles", "8 teclas, anillo táctil y gestos"], ["Conexión", "USB o Bluetooth"], ["Sistemas", "Windows y macOS"]],
+    "ojo": "No tiene pantalla: dibujas en la tableta y miras el monitor.",
+    "palabras": "tableta gráfica digitalizadora lápiz",
+    "usos": ["diseno"],
+    "combina": [["benq-pd3220u-32-4k-benq1", "Color calibrado para lo que dibujas."], ["dell-xps-15-oled-dell1", "Taller portátil con pantalla OLED."]]
+  },
+  "ergotron-lx-dual-monitor-arm-ergotron1": {
+    "frase": "Dos pantallas flotando y el escritorio libre.",
+    "texto": "Mueves cada pantalla con un dedo y se queda donde la dejas. Recuperas toda la mesa que ocupaban las bases, y el cuello lo agradece.",
+    "claves": [["2", "monitores"], ["27\"", "máximo cada uno"], ["VESA", "75 y 100"]],
+    "specs": [["Monitores", "2, de hasta 27\" cada uno"], ["Peso soportado", "De 3,2 a 9,1 kg por brazo"], ["Montaje", "VESA 75 × 75 y 100 × 100"], ["Fijación", "Abrazadera o perforación del escritorio"], ["Movimiento", "Altura, inclinación, giro y rotación"]],
+    "ojo": "Pesa tus monitores sin la base: si pesan menos de 3,2 kg, el brazo se sube solo.",
+    "palabras": "brazo soporte para monitor doble",
+    "usos": ["oficina", "programar"],
+    "combina": [["lg-ultragear-27-4k-144hz-lg2", "Tiene 27\" y montaje VESA 100 × 100."], ["das-keyboard-6-pro-das1", "Aprovecha la mesa que liberas."]],
+    "evita": [["samsung-odyssey-g9-49-curved-samsung3", "Es muy grande y pesado para este brazo."], ["benq-pd3220u-32-4k-benq1", "Supera las 27\" que soporta."]]
+  },
+  "sony-wh-1000xm5-sony1": {
+    "frase": "La micro, el avión y la oficina, en silencio.",
+    "texto": "Cancelan muy bien el ruido constante y las voces. Livianos, con buenas llamadas y conexión a dos equipos a la vez. Son la recomendación segura si no sabes cuál elegir.",
+    "claves": [["30 h", "con cancelación"], ["250 g", "de peso"], ["LDAC", "alta calidad"]],
+    "specs": [["Tipo", "Over-ear, cerrados"], ["Cancelación de ruido", "Sí, adaptable"], ["Batería", "30 h con cancelación, 40 h sin ella"], ["Carga rápida", "3 minutos para 3 horas"], ["Audio", "Bluetooth 5.2, LDAC y AAC"], ["Conexión múltiple", "2 equipos a la vez"], ["Peso", "250 g"]],
+    "ojo": "No se pliegan: el estuche ocupa espacio en la mochila.",
+    "palabras": "audífonos auriculares inalámbricos bluetooth cancelación de ruido",
+    "usos": ["viajar", "oficina", "estudiar", "musica"],
+    "combina": [["lenovo-thinkpad-x1-carbon-lenovo1", "Oficina portátil y silenciosa."], ["macbook-air-15-m2-macbook2", "Buena dupla para la universidad."]]
+  },
+  "apple-airpods-pro-2-apple1": {
+    "frase": "Los sacas del bolsillo y ya están conectados.",
+    "texto": "Si tienes iPhone, son los más cómodos de usar. Cancelan el ruido y con el modo transparencia escuchas la calle sin sacártelos.",
+    "claves": [["6 h", "por carga"], ["30 h", "con el estuche"], ["H2", "chip de Apple"]],
+    "specs": [["Tipo", "In-ear, inalámbricos"], ["Cancelación de ruido", "Sí, y modo transparencia"], ["Batería", "Hasta 6 h, 30 h con el estuche"], ["Chip", "Apple H2"], ["Estuche", "MagSafe, con parlante para encontrarlo"], ["Resistencia", "Al sudor y al agua"]],
+    "ojo": "Con Android funcionan como audífonos Bluetooth normales: pierdes varias funciones.",
+    "palabras": "audífonos auriculares inalámbricos bluetooth cancelación de ruido",
+    "usos": ["viajar", "deporte", "estudiar", "musica"],
+    "combina": [["macbook-air-15-m2-macbook2", "Saltan solos del teléfono al Mac."], ["macbook-pro-16-m3-max-macbook1", "Para llamadas entre renders."]]
+  },
+  "sennheiser-momentum-4-senn1": {
+    "frase": "60 horas. Los cargas una vez a la semana.",
+    "texto": "Suenan detallados y con buen cuerpo, y la batería dura el doble que la de los Sony. Para quien pone la música primero.",
+    "claves": [["60 h", "de batería"], ["42 mm", "parlantes"], ["aptX", "Adaptive"]],
+    "specs": [["Tipo", "Over-ear, cerrados"], ["Cancelación de ruido", "Sí, adaptable"], ["Batería", "Hasta 60 horas"], ["Carga rápida", "10 minutos para 6 horas"], ["Audio", "Bluetooth 5.2, aptX Adaptive y AAC"], ["Conexión múltiple", "Sí"], ["Peso", "293 g"]],
+    "ojo": "Cancelan bien, pero un poco menos que Sony y Bose.",
+    "palabras": "audífonos auriculares inalámbricos bluetooth cancelación de ruido",
+    "usos": ["musica", "viajar", "oficina"],
+    "combina": [["lg-gram-17-2024-lg1", "Los dos aguantan días largos sin enchufe."], ["samsung-galaxy-book3-ultra-samsung1", "Música y video con la misma calidad."]]
+  },
+  "shure-mv7-usbxlr-mic-shure1": {
+    "frase": "Voz de radio, aunque tu pieza suene a pieza.",
+    "texto": "Es dinámico, así que capta tu voz y deja afuera la calle y el ventilador. Se conecta por USB hoy y por XLR a una interfaz cuando crezcas.",
+    "claves": [["USB y XLR", "las dos"], ["Dinámico", "ignora el ruido"], ["Panel", "táctil con luz"]],
+    "specs": [["Tipo", "Dinámico, cardioide"], ["Conexión", "USB-C y XLR"], ["Procesamiento", "Reductor de ruido, antipop digital y nivel automático"], ["Resolución", "24 bits / 48 kHz por USB"], ["Monitoreo", "Salida de audífonos de 3,5 mm"], ["Controles", "Panel táctil LED"]],
+    "ojo": "Funciona mejor cerca de la boca, a unos 10 cm. Considera un brazo de micrófono.",
+    "palabras": "micrófono dinámico xlr",
+    "usos": ["streaming", "podcast", "oficina", "musica"],
+    "combina": [["focusrite-scarlett-2i2-4th-gen-focus1", "Por XLR, cuando quieras dar el salto."], ["elgato-facecam-pro-4k-elgato2", "Imagen y voz a la misma altura."]]
+  },
+  "beyerdynamic-dt-900-pro-x-beyer1": {
+    "frase": "Escuchas la sala, no los audífonos.",
+    "texto": "Son abiertos: el sonido respira y se siente amplio. Para mezclar, producir y también para jugar en casa. Con almohadillas de terciopelo que se cambian.",
+    "claves": [["Abiertos", "sonido amplio"], ["48 Ω", "fáciles de mover"], ["Cable", "desmontable"]],
+    "specs": [["Tipo", "Over-ear, abiertos"], ["Impedancia", "48 ohmios"], ["Respuesta", "5 a 40.000 Hz"], ["Cable", "Desmontable, mini-XLR a 3,5 mm"], ["Peso", "345 g sin cable"], ["Repuestos", "Almohadillas y diadema reemplazables"]],
+    "ojo": "Se escuchan desde afuera y entra el ruido: no sirven para la micro ni la oficina.",
+    "palabras": "audífonos auriculares con cable abiertos estudio",
+    "usos": ["musica", "gamer"],
+    "combina": [["focusrite-scarlett-2i2-4th-gen-focus1", "Los mueve sin problema y suena limpio."], ["shure-mv7-usbxlr-mic-shure1", "Con esto ya tienes un estudio en casa."]]
+  },
+  "focusrite-scarlett-2i2-4th-gen-focus1": {
+    "frase": "Enchufas la guitarra y ya estás grabando.",
+    "texto": "Dos entradas para voz e instrumento. Ajusta el volumen sola con Auto Gain y Clip Safe evita que se sature la toma buena.",
+    "claves": [["2", "entradas"], ["Auto Gain", "se ajusta sola"], ["48 V", "para condensador"]],
+    "specs": [["Entradas", "2, para micrófono, línea o instrumento"], ["Salidas", "2 balanceadas y audífonos"], ["Resolución", "24 bits / 192 kHz"], ["Ganancia", "Hasta 69 dB"], ["Ayudas", "Auto Gain, Clip Safe y modo Air"], ["Conexión", "USB-C"]],
+    "ojo": "Los micrófonos XLR necesitan su propio cable, que no viene incluido.",
+    "palabras": "interfaz de audio tarjeta de sonido",
+    "usos": ["musica", "podcast", "streaming"],
+    "combina": [["shure-mv7-usbxlr-mic-shure1", "Se conecta por XLR."], ["beyerdynamic-dt-900-pro-x-beyer1", "Para escuchar la mezcla como es."]]
+  },
+  "bose-quietcomfort-ultra-bose1": {
+    "frase": "Silencio para el que viaja harto.",
+    "texto": "Si lo que quieres es silencio, parte por acá. Son muy cómodos por horas, se pliegan y el audio inmersivo pone la música delante de ti.",
+    "claves": [["24 h", "de batería"], ["Inmersivo", "audio espacial"], ["Plegables", "van en la mochila"]],
+    "specs": [["Tipo", "Over-ear, cerrados y plegables"], ["Cancelación de ruido", "Sí, con modo atento"], ["Batería", "24 h, o 18 h con audio inmersivo"], ["Carga rápida", "15 minutos para 2,5 horas"], ["Audio", "Bluetooth 5.3, aptX Adaptive y AAC"], ["Conexión múltiple", "2 equipos a la vez"], ["Peso", "Cerca de 250 g"]],
+    "ojo": "Duran menos que Sony y mucho menos que Sennheiser.",
+    "palabras": "audífonos auriculares inalámbricos bluetooth cancelación de ruido",
+    "usos": ["viajar", "oficina", "musica"],
+    "combina": [["lg-gram-17-2024-lg1", "Oficina grande y liviana para viajar."], ["hp-spectre-x360-14-hp1", "Películas en el avión, en modo carpa."]]
+  },
+  "rode-wireless-go-ii-rode1": {
+    "frase": "Dos personas con micrófono, cero cables.",
+    "texto": "Cuelgas un transmisor en cada persona y grabas entrevistas en la calle. Si falla la señal, cada uno guarda su propia copia del audio.",
+    "claves": [["2", "transmisores"], ["200 m", "sin obstáculos"], ["7 h", "de batería"]],
+    "specs": [["Canales", "2 transmisores y 1 receptor"], ["Alcance", "Hasta 200 m sin obstáculos"], ["Batería", "Hasta 7 horas"], ["Respaldo", "Grabación interna en cada transmisor"], ["Conexión", "3,5 mm, USB-C o Lightning"], ["Peso", "Cerca de 30 g cada uno"]],
+    "ojo": "Con viento usa las esponjas que trae, o se escuchará todo.",
+    "palabras": "micrófono inalámbrico",
+    "usos": ["video", "podcast", "streaming"],
+    "combina": [["acer-swift-x-16-oled-acer1", "Grabas en la calle y editas en el camino."], ["elgato-facecam-pro-4k-elgato2", "Entrevistas de a dos en el escritorio."]]
+  },
+  "audio-technica-ath-m50xbt2-at1": {
+    "frase": "El clásico de estudio, ahora sin cable.",
+    "texto": "Los M50x de toda la vida con Bluetooth. Graves firmes, plegables y con batería para semanas. Con el cable sirven también para grabar.",
+    "claves": [["50 h", "de batería"], ["45 mm", "parlantes"], ["LDAC", "alta calidad"]],
+    "specs": [["Tipo", "Over-ear, cerrados y plegables"], ["Cancelación de ruido", "No"], ["Batería", "Hasta 50 horas"], ["Carga rápida", "10 minutos para 3 horas"], ["Audio", "Bluetooth 5.0, LDAC y AAC"], ["Cable", "3,5 mm, incluido"], ["Peso", "307 g"]],
+    "ojo": "No tienen cancelación de ruido: aíslan solo por ser cerrados.",
+    "palabras": "audífonos auriculares inalámbricos bluetooth",
+    "usos": ["musica", "estudiar"],
+    "combina": [["focusrite-scarlett-2i2-4th-gen-focus1", "Con cable, para grabar sin retraso."], ["elgato-wave3-plus-elgato3", "Para partir con tu podcast."]]
+  },
+  "samsung-galaxy-buds3-pro-samsung4": {
+    "frase": "Chicos, con cancelación y a prueba de lluvia.",
+    "texto": "Los in-ear para quien usa Galaxy. Dos parlantes por lado, buena cancelación y certificación IP57, así que un aguacero no es problema.",
+    "claves": [["IP57", "polvo y agua"], ["6 h", "con cancelación"], ["26 h", "con el estuche"]],
+    "specs": [["Tipo", "In-ear, inalámbricos"], ["Cancelación de ruido", "Sí, adaptable"], ["Parlantes", "2 vías por lado"], ["Batería", "6 h con cancelación, 26 h con el estuche"], ["Resistencia", "IP57"], ["Audio", "Bluetooth 5.4"]],
+    "ojo": "El audio de más calidad y varias funciones piden un teléfono Galaxy.",
+    "palabras": "audífonos auriculares inalámbricos bluetooth cancelación de ruido",
+    "usos": ["deporte", "viajar", "estudiar", "musica"],
+    "combina": [["samsung-galaxy-book3-ultra-samsung1", "Se emparejan solos con el notebook."], ["microsoft-surface-laptop-5-surface1", "Para clases y reuniones online."]]
+  },
+  "logitech-g-pro-x-2-headset-logi3": {
+    "frase": "Escuchas los pasos antes de verlos.",
+    "texto": "Parlantes de grafeno, conexión sin retraso y un micrófono que te entiende todo el equipo. Con 50 horas de batería se te olvida el cargador.",
+    "claves": [["50 h", "de batería"], ["50 mm", "de grafeno"], ["3", "formas de conectar"]],
+    "specs": [["Parlantes", "50 mm de grafeno"], ["Conexión", "LIGHTSPEED inalámbrica, Bluetooth o 3,5 mm"], ["Batería", "Hasta 50 horas"], ["Micrófono", "Desmontable de 6 mm"], ["Sonido", "DTS Headphone:X 2.0"], ["Peso", "345 g"]],
+    "ojo": "Para consolas revisa la conexión: el receptor funciona en PC y PlayStation, no en Xbox.",
+    "palabras": "audífonos auriculares inalámbricos bluetooth",
+    "usos": ["gamer", "streaming"],
+    "combina": [["logitech-g-pro-x-superlight-2-logi2", "Misma familia y mismo programa."], ["lg-ultragear-27-4k-144hz-lg2", "Setup listo para jugar."]]
+  },
+  "elgato-wave3-plus-elgato3": {
+    "frase": "Se enchufa por USB y suena a estudio.",
+    "texto": "De condensador, con mucho detalle en la voz. Clipguard evita que se sature cuando gritas un gol, y mezclas juego, música y voz por separado en el computador.",
+    "claves": [["USB-C", "sin interfaz"], ["Clipguard", "no satura"], ["Toque", "para silenciar"]],
+    "specs": [["Tipo", "Condensador, cardioide"], ["Conexión", "USB-C"], ["Resolución", "24 bits, hasta 96 kHz"], ["Protección", "Clipguard contra saturación"], ["Controles", "Perilla y silencio táctil"], ["Monitoreo", "Salida de audífonos"], ["Programa", "Wave Link, para mezclar fuentes"]],
+    "ojo": "Al ser de condensador capta más el ruido de la pieza que un dinámico como el MV7+.",
+    "palabras": "micrófono condensador usb",
+    "usos": ["streaming", "podcast", "oficina"],
+    "combina": [["elgato-stream-deck-xl-elgato1", "Controlas la mezcla con botones."], ["elgato-facecam-pro-4k-elgato2", "Setup de streaming de la misma marca."]]
+  }
+}

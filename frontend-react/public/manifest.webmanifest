@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "iStore Chile",
+  "short_name": "iStore",
+  "description": "Tienda de demostración con laptops, componentes, periféricos y audio.",
+  "lang": "es-CL",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffb800",
+  "theme_color": "#ffb800",
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Conversar con Santi", "url": "/santi" },
+    { "name": "Mis pedidos", "url": "/mi-cuenta" },
+    { "name": "Favoritos", "url": "/favoritos" }
+  ]
+}

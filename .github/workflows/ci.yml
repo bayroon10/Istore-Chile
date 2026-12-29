@@ -60,6 +60,8 @@ jobs:
           key: composer-downloads-${{ runner.os }}-${{ hashFiles('backend-php/composer.lock') }}
       - name: Install Composer dependencies
         run: composer install
+      - name: Create .env from the example
+        run: cp .env.example .env
       - name: Run database migrations
         run: php artisan migrate --force
       - name: Run Unit test suite
@@ -96,5 +98,15 @@ jobs:
           key: npm-downloads-${{ runner.os }}-${{ hashFiles('frontend-react/package-lock.json') }}
       - name: Install frontend dependencies
         run: npm ci
+      - name: Lint frontend
+        run: npm run lint
+      - name: Ask Santi
+        run: |
+          npm run santi -- --minimo 95
+          npm run santi -- --examen --minimo 75
       - name: Build frontend
         run: npm run build
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run end-to-end tests
+        run: npm run test:e2e

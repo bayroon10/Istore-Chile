@@ -1,116 +1,123 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { AuthContext } from '../hooks/useAuth';
 import api from '../lib/api';
+import { olvidar } from '../lib/santi/estado';
 
-const AuthContext = createContext(null);
-
-function rememberLegacyToken(token) {
-  if (token) {
-    localStorage.setItem('token_istore', token);
-    localStorage.removeItem('cliente_token');
-  }
-}
-
-function clearLegacyAuthentication() {
-  localStorage.removeItem('token_istore');
-  localStorage.removeItem('cliente_token');
-  localStorage.removeItem('role_istore');
-  localStorage.removeItem('usuario_istore');
-  localStorage.removeItem('istore_logged_in');
-}
+// Lo que guardaba la versión anterior de la tienda: una clave de acceso que cualquier código de la página podía leer.
+const DE_ANTES = ['token_istore', 'cliente_token', 'role_istore', 'usuario_istore', 'istore_logged_in'];
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Sin la cookie de la sesión no hay cuenta que buscar.
+  const [loading, setLoading] = useState(() => api.getXsrfToken() !== null);
+  // Cambia cada vez que alguien entra o sale, para volver a pedir la bolsa.
+  const [turno, setTurno] = useState(0);
+  const canal = useRef(null);
+  const consulta = useRef(0);
 
-  const clearAuthentication = useCallback(() => {
-    clearLegacyAuthentication();
-    setUser(null);
+  const cambiarCuenta = useCallback((nueva) => {
+    consulta.current += 1;
+    if (!nueva) olvidar();
+    setUser(nueva);
+    setLoading(false);
+    setTurno((n) => n + 1);
+    canal.current?.postMessage(nueva ? 'entrada' : 'salida');
   }, []);
 
-  const logout = useCallback(async () => {
-    try {
-      await api.post('/logout');
-    } finally {
-      clearAuthentication();
-    }
-  }, [clearAuthentication]);
-
-
   useEffect(() => {
-    let mounted = true;
-
-    api.get('/cliente/perfil')
-      .then((data) => {
-        if (mounted) {
-          setUser(data.user);
-        }
-      })
-      .catch(() => {
-        if (mounted) {
-          setUser(null);
-        }
-      })
-      .finally(() => {
-        if (mounted) {
+    DE_ANTES.forEach((clave) => localStorage.removeItem(clave));
+    // El aviso no trae datos de la cuenta. Solo el servidor sabe quién sigue dentro.
+    const buscar = async (aviso) => {
+      const numero = ++consulta.current;
+      if (aviso?.data === 'salida') olvidar();
+      try {
+        const { user } = await api.get('/cliente/perfil');
+        if (numero === consulta.current) setUser(user);
+      } catch ({ status }) {
+        if (numero !== consulta.current) return;
+        if (status === 401) setUser(null);
+        if (!status) window.addEventListener('online', buscar, { once: true });
+      } finally {
+        if (numero === consulta.current) {
           setLoading(false);
+          if (aviso) setTurno((n) => n + 1);
         }
-      });
-
+      }
+    };
+    if ('BroadcastChannel' in window) {
+      canal.current = new BroadcastChannel('istore_sesion');
+      canal.current.onmessage = buscar;
+    }
+    if (api.getXsrfToken() !== null) buscar();
     return () => {
-      mounted = false;
+      consulta.current += 1;
+      canal.current?.close();
+      window.removeEventListener('online', buscar);
     };
   }, []);
 
   useEffect(() => {
-    window.addEventListener('auth:expired', clearAuthentication);
-    return () => window.removeEventListener('auth:expired', clearAuthentication);
-  }, [clearAuthentication]);
+    if (!user) return undefined;
+    const alVencer = () => cambiarCuenta(null);
+    window.addEventListener('auth:expired', alVencer);
+    return () => window.removeEventListener('auth:expired', alVencer);
+  }, [user, cambiarCuenta]);
+
+  const entrar = useCallback(async (ruta, datos) => {
+    const data = await api.post(ruta, datos);
+    api.forgetSessionId();
+    return data;
+  }, []);
 
   const login = useCallback(async (email, password) => {
-    const data = await api.post('/cliente/login', { email, password });
-
-    rememberLegacyToken(data.token);
-    localStorage.removeItem('istore_session_id');
-    setUser(data.user);
-
-    return data;
-  }, []);
-
-  const adminLogin = useCallback(async (email, password) => {
-    const data = await api.post('/login', { email, password });
-
-    rememberLegacyToken(data.token);
-    localStorage.removeItem('istore_session_id');
-
-    try {
-      const profile = await api.get('/cliente/perfil');
-      setUser(profile.user);
-    } catch {
-      setUser({ name: data.usuario, role: data.role });
-    }
-
-    return data;
-  }, []);
+    const data = await entrar('/cliente/login', { email, password });
+    cambiarCuenta(data.user);
+  }, [entrar, cambiarCuenta]);
 
   const register = useCallback(async (name, email, password) => {
-    const data = await api.post('/cliente/registro', { name, email, password });
+    const data = await entrar('/cliente/registro', { name, email, password });
+    cambiarCuenta(data.user);
+  }, [entrar, cambiarCuenta]);
 
-    rememberLegacyToken(data.token);
-    localStorage.removeItem('istore_session_id');
-    setUser(data.user);
+  // Para comprar sin registrarse: el servidor abre una cuenta sin datos, que después se puede guardar.
+  const enterAsGuest = useCallback(async () => {
+    const data = await entrar('/cliente/visita', {});
+    cambiarCuenta(data.user);
+  }, [entrar, cambiarCuenta]);
 
+  const keepAccount = useCallback(async (datos) => {
+    const data = await api.put('/cliente/visita', datos);
+    cambiarCuenta(data.user);
+  }, [cambiarCuenta]);
+
+  const adminLogin = useCallback(async (email, password) => {
+    const data = await entrar('/login', { email, password });
+    const perfil = await api.get('/cliente/perfil').catch(() => null);
+    cambiarCuenta(perfil?.user ?? { name: data.usuario, role: data.role });
     return data;
-  }, []);
+  }, [entrar, cambiarCuenta]);
+
+  const logout = useCallback(async () => {
+    try {
+      await api.post('/logout');
+    } catch (error) {
+      // 401: ya estaba cerrada. Con otro problema sigue abierta, y hay que decirlo.
+      if (error.status !== 401) throw error;
+    }
+    cambiarCuenta(null);
+  }, [cambiarCuenta]);
 
   const value = {
     user,
-    token: api.getToken(),
+    turno,
     loading,
     isAuthenticated: Boolean(user),
     isAdmin: user?.role === 'admin',
     login,
     adminLogin,
     register,
+    enterAsGuest,
+    keepAccount,
     logout,
   };
 
@@ -119,12 +126,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth debe usarse dentro de un AuthProvider');
-  }
-  return context;
 }

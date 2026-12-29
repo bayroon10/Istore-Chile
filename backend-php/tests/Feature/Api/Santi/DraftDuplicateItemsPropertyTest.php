@@ -18,9 +18,7 @@ final class DraftDuplicateItemsPropertyTest extends TestCase
     use WithSantiGenerators;
 
     /**
-     * Property 9: Duplicate identifiers consolidate before quantity and distinct-item limits.
-     *
-     * **Validates: Requirements 4.3, 4.8**
+     * Duplicate identifiers consolidate before quantity and distinct-item limits.
      */
     public function test_duplicate_identifiers_consolidate_before_quantity_and_distinct_item_limits(): void
     {
