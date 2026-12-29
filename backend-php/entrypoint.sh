@@ -14,7 +14,16 @@ php artisan db:monitor --max=3 2>/dev/null || echo "[iStore] Advertencia: db:mon
 
 # 2. Ejecutar migraciones (--force para producción)
 echo "[iStore] Ejecutando migraciones..."
-php artisan migrate --force || echo "[iStore] ADVERTENCIA: No se pudieron ejecutar las migraciones. Continuando inicio del servidor..."
+attempt=1
+until php artisan migrate --force; do
+    if [ "$attempt" -ge 5 ]; then
+        echo "[iStore] Fallaron las migraciones tras 5 intentos." >&2
+        exit 1
+    fi
+    echo "[iStore] Falló el intento $attempt. Reintentando en 5 segundos..."
+    sleep 5
+    attempt=$((attempt + 1))
+done
 
 # 3. Limpiar caches antiguos antes de optimizar
 echo "[iStore] Limpiando caches antiguos..."
