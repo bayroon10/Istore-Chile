@@ -157,7 +157,8 @@ return [
     |
     */
 
-    'domain' => env('SESSION_DOMAIN') ?: null,
+    // La cookie es solo de la tienda. Los navegadores rechazan el dominio compartido .vercel.app.
+    'domain' => null,
 
     /*
     |--------------------------------------------------------------------------

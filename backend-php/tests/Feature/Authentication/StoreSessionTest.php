@@ -38,6 +38,26 @@ class StoreSessionTest extends TestCase
         ]);
     }
 
+    public function test_the_session_and_csrf_cookies_ignore_the_shared_vercel_domain(): void
+    {
+        $server = $_SERVER;
+        try {
+            $_SERVER['SESSION_DOMAIN'] = '.vercel.app';
+            $this->assertSame('.vercel.app', env('SESSION_DOMAIN'));
+            $session = require config_path('session.php');
+        } finally {
+            $_SERVER = $server;
+        }
+
+        $this->assertNull($session['domain']);
+        config(['session.domain' => $session['domain']]);
+
+        $response = $this->ask('GET', '/sanctum/csrf-cookie')->assertNoContent();
+        foreach ([config('session.cookie'), 'XSRF-TOKEN'] as $name) {
+            $this->assertNull($response->getCookie($name, false)->getDomain());
+        }
+    }
+
     public function test_the_store_never_gets_an_access_token(): void
     {
         $this->signUp()->assertCreated()->assertJsonPath('user.role', 'customer')->assertJsonMissingPath('token');
