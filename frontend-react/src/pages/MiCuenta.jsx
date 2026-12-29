@@ -34,16 +34,18 @@ function Panel({ user }) {
   const formulario = useRef(null);
   const visita = user.is_guest;
 
-  // Si la persona cambió un pedido mientras llegaba la lista, esa lista ya está vieja.
+  // Una consulta nueva o un cambio a mano deja atrás las listas que vienen en camino.
   const cambios = useRef(0);
   const alCambiar = (nuevo) => {
     cambios.current += 1;
     cambiar((antes) => antes.map((otro) => (otro.id === nuevo.id ? nuevo : otro)));
   };
   const actualizar = useCallback(async () => {
-    const antes = cambios.current;
+    const antes = ++cambios.current;
     const nuevos = await cargar().catch(() => null);
-    if (nuevos && cambios.current === antes) cambiar(() => nuevos);
+    if (cambios.current !== antes) return;
+    if (nuevos) cambiar(() => nuevos);
+    return Boolean(nuevos);
   }, [cambiar]);
   useAvance(historial, actualizar);
 

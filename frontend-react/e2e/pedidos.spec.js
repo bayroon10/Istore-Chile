@@ -260,6 +260,72 @@ test.describe('un pedido pagado avanza solo', () => {
   const recorrido = (page, etapa) => page.getByRole('list', { name: `Estado: ${etapa}` })
   const volverALaPestana = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 
+  test('si dos consultas llegan al revés, el pedido no vuelve a pendiente', async ({ page }) => {
+    await abrirCuenta(page, pedido('pending'))
+    await expect(page.getByRole('article').getByText('Pendiente')).toBeVisible()
+    let soltar
+    const espera = new Promise((listo) => { soltar = listo })
+    let consultas = 0
+    await page.route(/\/api\/orders\?/, async (route) => {
+      const primera = ++consultas === 1
+      if (primera) await espera
+      return route.fulfill({ json: { data: [primera ? pedido('pending') : pedido('paid')] } })
+    })
+    await volverALaPestana(page)
+    await expect.poll(() => consultas).toBe(1)
+    await volverALaPestana(page)
+    await expect(recorrido(page, 'Pagado')).toBeVisible()
+    const vieja = page.waitForResponse(/\/api\/orders\?/)
+    soltar()
+    await (await vieja).finished()
+    await page.waitForTimeout(300)
+    await expect(recorrido(page, 'Pagado')).toBeVisible()
+  })
+
+  test('los fallos seguidos duplican la espera hasta cinco minutos y un acierto la reinicia', async ({ page }) => {
+    await page.clock.install({ time: new Date(a(4)) })
+    await abrirCuenta(page, PARADAS[0])
+    await expect(recorrido(page, 'Pagado')).toBeVisible()
+    let consultas = 0
+    await page.route(/\/api\/orders\?/, (route) => {
+      consultas += 1
+      return consultas < 8 ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { data: [PARADAS[1]] } })
+    })
+    for (const segundos of [10, 10, 20, 40, 80, 160, 300, 300, 10]) {
+      const antes = consultas
+      await page.clock.fastForward((segundos - 3) * 1000)
+      await page.waitForTimeout(100)
+      expect(consultas).toBe(antes)
+      const respuesta = page.waitForResponse(/\/api\/orders\?/)
+      await page.clock.fastForward(4000)
+      await (await respuesta).finished()
+      await page.waitForTimeout(100)
+    }
+    await expect(recorrido(page, 'En preparación')).toBeVisible()
+  })
+
+  test('con la pestaña oculta espera hasta que volvamos', async ({ page }) => {
+    await page.clock.install({ time: new Date(a(4)) })
+    await abrirCuenta(page, PARADAS[0])
+    await expect(recorrido(page, 'Pagado')).toBeVisible()
+    let consultas = 0
+    await page.route(/\/api\/orders\?/, (route) => {
+      consultas += 1
+      return route.fulfill({ json: { data: [PARADAS[1]] } })
+    })
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await page.clock.fastForward('03:00')
+    await page.waitForTimeout(300)
+    expect(consultas).toBe(0)
+    await page.evaluate(() => { delete document.visibilityState })
+    await volverALaPestana(page)
+    await expect(recorrido(page, 'En preparación')).toBeVisible()
+    expect(consultas).toBe(1)
+  })
+
   test('se mueve cuando le toca, aunque una consulta falle, y al volver a la pestaña', async ({ page }) => {
     await page.clock.install({ time: new Date(a(0)) })
     await abrirCuenta(page, PARADAS[0])
