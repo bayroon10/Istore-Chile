@@ -111,6 +111,10 @@ TEXT;
     {
         $draftRequestId = (string) Str::uuid();
 
+        if (! (bool) config('santi.function_calling_enabled', true)) {
+            return $this->safeRetry($draftRequestId);
+        }
+
         try {
             $parts = $photo === null ? [] : [['inlineData' => ['mimeType' => $photo['mime'], 'data' => $photo['data']]]];
             $parts[] = ['text' => $message];

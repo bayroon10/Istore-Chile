@@ -145,6 +145,17 @@ final class ChatbotStreamTest extends TestCase
         $this->assertSame('OK', end($events)[1]['result_type']);
     }
 
+    public function test_streaming_skips_gemini_when_tools_are_disabled(): void
+    {
+        config(['santi.function_calling_enabled' => false]);
+        $this->mock(GeminiService::class)->shouldNotReceive('streamContent', 'generateContent', 'generateResponse');
+
+        $events = $this->ask(['message' => '¿Qué audífonos tienen?']);
+
+        $this->assertSame(['fin'], array_column($events, 0));
+        $this->assertSame('SAFE_RETRY', $events[0][1]['result_type']);
+    }
+
     public function test_it_ends_with_a_safe_retry_when_the_model_fails_and_validates_the_request(): void
     {
         $this->gemini([['error' => 'DEPENDENCY_ERROR']]);
