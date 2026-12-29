@@ -66,6 +66,35 @@ class AdminPanelTest extends TestCase
         $this->getJson('/api/products/parlante-nandu-2')->assertOk()->assertJsonPath('data.name', 'Parlante nuevo');
     }
 
+    #[DataProvider('remainingStock')]
+    public function test_a_sale_during_an_edit_stops_the_whole_update(int $stock, string $message): void
+    {
+        $product = Product::factory()->create(['price' => 1000, 'stock' => $stock + 1]);
+        $seen = $product->stock;
+        $product->decrement('stock');
+
+        $this->putJson("/api/products/{$product->id}", ['price' => 2000, 'stock' => 8, 'stock_seen' => $seen])
+            ->assertConflict()->assertExactJson([
+                'error' => "El stock cambió mientras lo editabas: ahora {$message}.",
+                'code' => 'STOCK_CHANGED',
+                'stock' => $stock,
+            ]);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'price' => 1000, 'stock' => $stock]);
+
+        $this->putJson("/api/products/{$product->id}", ['stock' => 8, 'stock_seen' => (string) $stock])
+            ->assertOk()->assertJsonPath('data.stock', 8);
+    }
+
+    /** @return array<string, array{int, string}> */
+    public static function remainingStock(): array
+    {
+        return [
+            'varias' => [4, 'hay 4 unidades'],
+            'una' => [1, 'hay 1 unidad'],
+            'ninguna' => [0, 'no quedan unidades'],
+        ];
+    }
+
     #[DataProvider('impossibleValues')]
     public function test_impossible_values_are_rejected_without_breaking(string $field, mixed $value): void
     {
@@ -85,6 +114,7 @@ class AdminPanelTest extends TestCase
             'precio que no cabe' => ['price', 9_999_999_999],
             'precio anterior con decimales' => ['compare_price', '12.5'],
             'stock negativo' => ['stock', -1],
+            'stock visto con decimales' => ['stock_seen', 1.5],
             'stock que no cabe' => ['stock', 9_999_999_999],
             'categoría que no es un número' => ['category_id', 'abc'],
             'categoría que no existe' => ['category_id', 987654],

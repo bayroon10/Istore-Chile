@@ -57,6 +57,7 @@ async function abrirTerminal(page, ruta = '/admin', { fallarStock = false, temas
     if (camino === '/products') return route.fulfill({ status: 201, json: { data: producto(500, { name: 'Parlante nuevo', stock: 9, primary_image_url: null }) } })
     if (/^\/products\/\d+$/.test(camino)) {
       if (fallarStock) return route.fulfill({ status: 500, json: { message: 'Error' } })
+      if (metodo === 'PUT') return route.fulfill({ json: { data: { stock: peticion.postDataJSON().stock } } })
       return route.fulfill({ json: { data: producto(Number(camino.split('/')[2]), { price: 7990, primary_image_url: null }) } })
     }
     return route.fallback()
@@ -179,7 +180,7 @@ test('varios toques al stock se guardan en un solo envío y la fila no se mueve'
   await expect(filas.nth(1).getByRole('status')).toHaveText('Guardado')
   expect(envios).toHaveLength(1)
   expect(envios[0]).toMatchObject({ metodo: 'PUT', camino: '/products/2', token: 'prueba' })
-  expect(JSON.parse(envios[0].cuerpo)).toEqual({ stock: 6 })
+  expect(JSON.parse(envios[0].cuerpo)).toEqual({ stock: 6, stock_seen: 3 })
   // Con 6 unidades ya no «quedan pocas», pero la fila sigue ahí mientras la ajustas.
   await expect(filas).toHaveCount(2)
   await expect(filas.nth(1).getByRole('textbox')).toHaveValue('6')
@@ -189,7 +190,46 @@ test('el stock escrito justo antes de cambiar de página también se guarda', as
   const envios = await abrirTerminal(page, '/admin/inventario')
   await page.getByRole('textbox', { name: 'Unidades de Producto 3', exact: true }).fill('77')
   await page.getByRole('link', { name: 'Pedidos', exact: true }).click()
-  await expect.poll(() => envios.map(({ camino, cuerpo }) => [camino, cuerpo])).toEqual([['/products/3', '{"stock":77}']])
+  await expect.poll(() => envios.map(({ camino, cuerpo }) => [camino, JSON.parse(cuerpo)])).toEqual([['/products/3', { stock: 77, stock_seen: 10 }]])
+})
+
+test('si se vuelve al stock inicial mientras se guarda, la corrección espera su turno', async ({ page }) => {
+  await abrirTerminal(page, '/admin/inventario')
+  const envios = []
+  let soltar
+  const espera = new Promise((listo) => { soltar = listo })
+  await page.route('**/api/products/3', async (route) => {
+    const cuerpo = route.request().postDataJSON()
+    envios.push(cuerpo)
+    if (envios.length === 1) await espera
+    return route.fulfill({ json: { data: { stock: cuerpo.stock } } })
+  })
+  const fila = page.getByRole('group', { name: 'Stock de Producto 3', exact: true })
+  const campo = fila.getByRole('textbox')
+  await campo.fill('11')
+  await expect.poll(() => envios.length).toBe(1)
+  await campo.fill('12')
+  await page.waitForTimeout(800)
+  expect(envios).toHaveLength(1)
+  await campo.fill('10')
+  soltar()
+  await expect.poll(() => envios).toEqual([{ stock: 11, stock_seen: 10 }, { stock: 10, stock_seen: 11 }])
+  await expect(fila.getByRole('status')).toHaveText('Guardado')
+  await expect(campo).toHaveValue('10')
+})
+
+const cambioStock = { error: 'El stock cambió mientras lo editabas: ahora hay 4 unidades.', code: 'STOCK_CHANGED', stock: 4 }
+
+test('si cambió el stock, la fila muestra el nuevo y espera otra edición', async ({ page }) => {
+  const envios = await abrirTerminal(page, '/admin/inventario')
+  await page.route('**/api/products/3', (route) => route.fulfill({ status: 409, json: cambioStock }), { times: 1 })
+  const fila = page.getByRole('group', { name: 'Stock de Producto 3', exact: true })
+  await fila.getByRole('textbox').fill('6')
+  await expect(fila.getByRole('status')).toHaveText('El stock cambió')
+  await expect(fila.getByRole('textbox')).toHaveValue('4')
+  await fila.getByRole('button', { name: 'Agregar una unidad' }).click()
+  await expect(fila.getByRole('status')).toHaveText('Guardado')
+  expect(envios.map(({ cuerpo }) => JSON.parse(cuerpo))).toEqual([{ stock: 5, stock_seen: 4 }])
 })
 
 test('si el stock no se guarda, lo dice y vuelve al número anterior', async ({ page }) => {
@@ -218,6 +258,27 @@ test('editar un producto manda solo lo que cambió, con el token de la sesión',
   expect(cuerpo).toMatch(/name="price"\s+7990/)
   // Lo demás no viaja: el stock pudo bajar con una venta mientras se editaba.
   expect(cuerpo).not.toContain('name="stock"')
+  expect(cuerpo).not.toContain('name="stock_seen"')
+})
+
+test('la ficha avisa si cambió el stock y al reintentar usa el que llegó', async ({ page }) => {
+  const envios = await abrirTerminal(page, '/admin/inventario')
+  let primero
+  await page.route('**/api/products/5', (route) => {
+    primero = route.request().postData()
+    return route.fulfill({ status: 409, json: cambioStock })
+  }, { times: 1 })
+  await page.getByRole('button', { name: 'Editar Producto 5', exact: true }).click()
+  const ventana = page.getByRole('dialog', { name: 'Editar producto' })
+  await ventana.getByLabel('Unidades').fill('6')
+  const guardar = ventana.getByRole('button', { name: 'Guardar cambios' })
+  await guardar.click()
+  await expect(ventana.getByRole('status')).toContainText(cambioStock.error)
+  expect(primero).toMatch(/name="stock_seen"\s+10/)
+  await guardar.click()
+  await expect(ventana).toHaveCount(0)
+  expect(envios[0].cuerpo).toMatch(/name="stock"\s+6/)
+  expect(envios[0].cuerpo).toMatch(/name="stock_seen"\s+4/)
 })
 
 test('crear un producto con foto lo agrega a la lista', async ({ page }) => {
@@ -241,6 +302,7 @@ test('crear un producto con foto lo agrega a la lista', async ({ page }) => {
   await expect(page.getByText('131 productos y 1.292 unidades en bodega.')).toBeVisible()
   expect(envios).toHaveLength(1)
   expect(envios[0].cuerpo).toMatch(/name="image"; filename="parlante.png"/)
+  expect(envios[0].cuerpo).not.toContain('name="stock_seen"')
 })
 
 test('borrar un producto pide confirmarlo', async ({ page }) => {

@@ -11,31 +11,45 @@ export default function AjusteStock({ producto: { id, name, stock }, alGuardar }
   const [borrador, setBorrador] = useState(null); // Lo escrito que el servidor todavía no confirma.
   const [estado, setEstado] = useState('');
   const pendiente = useRef(null);
+  const guardando = useRef(false);
 
   const guardar = useCallback(async () => {
-    const { nuevo, espera } = pendiente.current;
-    clearTimeout(espera);
-    pendiente.current = null;
-    setEstado('guardando');
-    try {
-      await api.put(`/products/${id}`, { stock: nuevo });
-      alGuardar({ id, stock: nuevo });
-      if (!pendiente.current) setEstado('guardado');
-    } catch {
-      setEstado('fallo');
+    if (guardando.current || !pendiente.current) return;
+    guardando.current = true;
+    let visto = pendiente.current.visto;
+    // Mientras se guarda puede llegar otra corrección, incluso volver al número inicial.
+    while (pendiente.current) {
+      const { nuevo, espera } = pendiente.current;
+      clearTimeout(espera);
+      pendiente.current = null;
+      if (nuevo === visto) break;
+      setEstado('guardando');
+      try {
+        const { data } = await api.put(`/products/${id}`, { stock: nuevo, stock_seen: visto });
+        visto = data?.stock ?? nuevo;
+        alGuardar({ id, stock: visto });
+        setEstado('guardado');
+      } catch (error) {
+        if (error.data?.code === 'STOCK_CHANGED') {
+          pendiente.current = null;
+          alGuardar({ id, stock: error.data.stock });
+          setEstado('cambio');
+        } else setEstado('fallo');
+      }
     }
-    // Si mientras tanto se tocó otra vez, manda el número más nuevo.
-    if (!pendiente.current) setBorrador(null);
+    guardando.current = false;
+    setBorrador(null);
   }, [api, id, alGuardar]);
 
   // Si la fila desaparece antes de guardar, por ejemplo al cambiar de página, el cambio no se pierde.
-  useEffect(() => () => { if (pendiente.current) guardar(); }, [guardar]);
+  useEffect(() => () => { guardar(); }, [guardar]);
 
   const poner = (nuevo) => {
     clearTimeout(pendiente.current?.espera);
-    pendiente.current = nuevo === '' || nuevo === stock ? null : { nuevo, espera: setTimeout(guardar, 700) };
-    setBorrador(nuevo);
-    setEstado('');
+    const cambio = nuevo !== '' && (guardando.current || nuevo !== stock);
+    pendiente.current = cambio ? { nuevo, visto: stock, espera: guardando.current ? null : setTimeout(guardar, 700) } : null;
+    setBorrador(cambio || nuevo === '' ? nuevo : null);
+    if (!guardando.current) setEstado('');
   };
 
   const valor = borrador ?? stock;
@@ -58,6 +72,7 @@ export default function AjusteStock({ producto: { id, name, stock }, alGuardar }
         {estado === 'guardando' && <span className="size-4 animate-spin rounded-full border-[3px] border-asfalto border-t-transparent"><span className="sr-only">Guardando</span></span>}
         {estado === 'guardado' && <><Check aria-hidden="true" className="size-5 text-verde" strokeWidth={3.5} /><span className="sr-only">Guardado</span></>}
         {estado === 'fallo' && 'No se guardó'}
+        {estado === 'cambio' && 'El stock cambió'}
       </span>
     </div>
   );

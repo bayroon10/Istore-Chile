@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\StockChangedException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
@@ -113,19 +114,23 @@ class ProductController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $product = Product::findOrFail($id);
-
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'category_id' => 'sometimes|required|integer|exists:categories,id',
             'price' => 'sometimes|required|integer|between:1,'.self::MAX_PRICE,
             'compare_price' => 'nullable|integer|between:1,'.self::MAX_PRICE,
             'stock' => 'sometimes|required|integer|between:0,'.self::MAX_STOCK,
+            'stock_seen' => 'sometimes|required|integer|min:0',
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ]);
 
-        return DB::transaction(function () use ($request, $product, $validated) {
+        return DB::transaction(function () use ($request, $id, $validated) {
+            $product = Product::query()->lockForUpdate()->findOrFail($id);
+            if (isset($validated['stock_seen']) && (int) $validated['stock_seen'] !== $product->stock) {
+                throw new StockChangedException($product->stock);
+            }
+
             $data = Arr::only($validated, ['name', 'category_id', 'price', 'compare_price', 'stock', 'description']);
 
             $product->update($data);

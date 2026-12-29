@@ -22,7 +22,7 @@ export default function FormularioProducto({ producto, categorias, alCerrar, alG
   const { api } = usePanel();
   const ventana = useRef(null);
   const [valores, setValores] = useState(() => valoresDe(producto));
-  const [originales] = useState(valores);
+  const [originales, setOriginales] = useState(valores);
   const [foto, setFoto] = useState(null);
   const [errores, setErrores] = useState({});
   const [estado, setEstado] = useState('');
@@ -56,12 +56,14 @@ export default function FormularioProducto({ producto, categorias, alCerrar, alG
     setEstado('guardando');
     const cuerpo = new FormData();
     cambios.forEach(([campo, valor]) => cuerpo.append(campo, valor));
+    if (producto && cuerpo.has('stock')) cuerpo.append('stock_seen', originales.stock);
     if (foto) cuerpo.append('image', foto.archivo);
     if (producto) cuerpo.append('_method', 'PUT');
     try {
       const { data } = await api.post(producto ? `/products/${producto.id}` : '/products', cuerpo);
       alGuardar(data);
     } catch (error) {
+      if (error.data?.code === 'STOCK_CHANGED') setOriginales({ ...originales, stock: error.data.stock });
       const malos = Object.keys(error.data?.errors ?? {});
       setErrores(Object.fromEntries(malos.map((campo) => [campo, 'El servidor no aceptó este dato.'])));
       setEstado(malos.length > 0 ? 'Revisa los datos marcados.' : `No se guardó. ${error.message}`);
