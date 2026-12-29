@@ -200,27 +200,32 @@ class OrderService
             throw new UserFacingException(self::CANCELLED);
         }
 
-        $paymentIntent = $this->findPayment($order);
+        $clientSecret = $order->isPending() && $order->payment_method === 'stripe'
+            ? $this->clientSecretFor($order, $this->findPayment($order))
+            : null;
 
         return [
             'order' => $order->load('items'),
-            'client_secret' => $order->payment_method === 'stripe' ? $this->clientSecretFor($order, $paymentIntent) : null,
+            'client_secret' => $clientSecret,
             'replayed' => $replayed,
         ];
     }
 
     /** Lo que el navegador necesita para pagar. Crea el cobro si falta o si el anterior se anuló. */
-    private function clientSecretFor(Order $order, ?object $paymentIntent): string
+    private function clientSecretFor(Order $order, ?object $paymentIntent): ?string
     {
         if ($paymentIntent === null || ($paymentIntent->status ?? null) === 'canceled') {
             // Stripe deduplica esta provisión con checkout-order-{order_id}.
             $clientSecret = $this->stripeService->createPaymentIntent($order);
 
-            // Si el pedido se anuló mientras tanto, su cobro nuevo tampoco puede quedar vivo.
-            if ($order->refresh()->isCancelled()) {
+            if (! $order->refresh()->isPending()) {
                 $this->voidCharge($order);
 
-                throw new UserFacingException(self::CANCELLED);
+                if ($order->isCancelled()) {
+                    throw new UserFacingException(self::CANCELLED);
+                }
+
+                return null;
             }
 
             return $clientSecret;

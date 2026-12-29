@@ -257,6 +257,21 @@ class OrderLifecycleTest extends TestCase
         $this->assertSame(5, $product->refresh()->stock);
     }
 
+    public function test_replaying_checkout_after_the_team_marks_the_order_paid_creates_no_charge(): void
+    {
+        [$stripe, $id, $user] = $this->waitingForPayment();
+        $key = Order::findOrFail($id)->checkout_idempotency_key;
+        $this->actingAsAdmin();
+        $this->putJson("/api/admin/orders/{$id}/status", ['status' => 'paid'])->assertOk();
+        $this->assertSame('canceled', $stripe->charges['pi_1']['status']);
+
+        Sanctum::actingAs($user);
+        $this->checkout($key)->assertOk()->assertJsonPath('data.id', $id)
+            ->assertJsonPath('data.status', 'paid')->assertJsonPath('client_secret', null);
+
+        $this->assertCount(1, $stripe->charges);
+    }
+
     public function test_an_order_paid_outside_the_shop_has_nothing_to_return(): void
     {
         [$stripe, $id, $user] = $this->waitingForPayment();
@@ -428,6 +443,25 @@ class OrderLifecycleTest extends TestCase
 
         $this->assertSame('pending', $order->refresh()->status);
         $this->assertDatabaseHas('products', ['id' => $product->id, 'stock' => 3]);
+    }
+
+    public function test_a_new_charge_is_voided_if_the_team_marks_the_order_paid_meanwhile(): void
+    {
+        $stripe = FakeStripe::install();
+        [$user, $order] = $this->pendingOrder(quantity: 1, stock: 3);
+        $order->update(['stripe_payment_id' => null]);
+        Sanctum::actingAs($user);
+
+        // El equipo registra el pago justo antes de guardar el cobro de Stripe.
+        Order::updating(function (Order $order): void {
+            if ($order->isDirty('stripe_payment_id')) {
+                Order::whereKey($order->id)->update(['status' => 'paid', 'paid_at' => now()]);
+            }
+        });
+
+        $this->checkout($order->checkout_idempotency_key)->assertOk()
+            ->assertJsonPath('data.status', 'paid')->assertJsonPath('client_secret', null);
+        $this->assertSame('canceled', $stripe->charges['pi_1']['status']);
     }
 
     public function test_a_new_charge_is_voided_if_the_order_was_cancelled_meanwhile(): void
