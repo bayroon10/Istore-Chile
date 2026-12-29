@@ -121,6 +121,7 @@ test('el texto se lee mientras llega y la respuesta se puede detener', async ({ 
   await expect(chat(page).getByText('Detuviste la respuesta')).toBeVisible()
   await expect(chat(page).getByText(/Primera parte\./)).toBeVisible()
   await expect(chat(page).getByText(/fin\./)).toHaveCount(0)
+  await expect(page.getByLabel('Mensaje para Santi')).toBeFocused()
 })
 
 test('si se recarga a mitad de una respuesta, queda lo que alcanzó a llegar', async ({ page }) => {
@@ -144,6 +145,7 @@ test('al salir se borran las conversaciones en ambas pestañas, incluso a mitad 
   await preguntar(page, '¿dónde está mi pedido?')
   await expect(chat(page).getByText('Tu pedido va en camino.')).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(chat(page)).toHaveCount(0)
 
   const otra = await context.newPage()
   await simularApi(otra)
@@ -177,6 +179,11 @@ test('si se cierra el chat, la respuesta sigue llegando y el botón avisa', asyn
   const conAviso = page.getByRole('button', { name: 'Abrir asistente de compras Santi, tiene una respuesta para ti' })
   await conAviso.click()
   await expect(chat(page).getByText('Te cuento lo que encontré.')).toBeVisible()
+
+  // Después de preguntar con el botón se puede seguir escribiendo, sin tocar la caja de nuevo.
+  await preguntar(page, 'cuéntame más')
+  await expect(chat(page).getByRole('button', { name: 'Copiar respuesta' })).toHaveCount(2)
+  await expect(page.getByLabel('Mensaje para Santi')).toBeFocused()
 
   // Al cerrar con el teclado, el foco vuelve al botón.
   await page.keyboard.press('Escape')

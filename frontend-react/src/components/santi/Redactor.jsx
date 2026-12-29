@@ -8,6 +8,8 @@ import MenuMas from './MenuMas';
 
 const BOTON = 'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-chapa transition-colors';
 const MENCION = /(^|\s)@([^@\n]{0,30})$/;
+// En el celular, enfocar abriría el teclado encima de la conversación.
+const enfocar = (area) => window.matchMedia('(hover: hover)').matches && area.current?.focus();
 
 /** Donde se le escribe a Santi. También recibe fotos, menciones con @, dictado y conversación por voz. */
 export default function Redactor({ voz, foto, avisoFoto, alElegirFoto, alQuitarFoto, alEnviar, ocupado }) {
@@ -31,10 +33,9 @@ export default function Redactor({ voz, foto, avisoFoto, alElegirFoto, alQuitarF
     area.current.style.height = `${area.current.scrollHeight}px`;
   }, [texto, hablar.modoVoz]);
 
-  // En el celular, enfocar abriría el teclado encima de la conversación.
-  useEffect(() => {
-    if (window.matchMedia('(hover: hover)').matches) area.current?.focus();
-  }, []);
+  useEffect(() => { enfocar(area); }, []);
+  // El botón con que se preguntó se apaga o desaparece. Sin esto se pierde el foco y Escape no cierra el chat.
+  useEffect(() => { if (ocupado) enfocar(area); }, [ocupado]);
 
   const buscada = texto.slice(0, cursor).match(MENCION)?.[2];
   const menciones = buscada === undefined || buscada === descartada ? [] : filtrarCopia({ busqueda: buscada }).slice(0, 5);
@@ -180,7 +181,7 @@ export default function Redactor({ voz, foto, avisoFoto, alElegirFoto, alQuitarF
             </button>
           )}
           {ocupado ? (
-            <button type="button" onClick={detener} aria-label="Detener respuesta" title="Detener" className={`${BOTON} ml-auto bg-asfalto text-micro hover:bg-rojo hover:text-cal`}>
+            <button type="button" onClick={() => { detener(); enfocar(area); }} aria-label="Detener respuesta" title="Detener" className={`${BOTON} ml-auto bg-asfalto text-micro hover:bg-rojo hover:text-cal`}>
               <Square aria-hidden="true" className="size-4" fill="currentColor" />
             </button>
           ) : (
