@@ -29,6 +29,11 @@ class ClienteAuthController extends Controller
     /** POST /api/cliente/visita: para comprar sin dar un correo ni inventar una contraseña. */
     public function visita(Request $request): JsonResponse
     {
+        $user = $request->user('sanctum');
+        if ($user !== null) {
+            return response()->json(['user' => $user]);
+        }
+
         $user = User::createGuest();
 
         return response()->json(['user' => $user, ...$this->openAccount($user, $request)], 201);

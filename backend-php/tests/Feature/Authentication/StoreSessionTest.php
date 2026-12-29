@@ -101,6 +101,19 @@ class StoreSessionTest extends TestCase
         $this->assertDatabaseMissing('carts', ['session_id' => $visit]);
     }
 
+    public function test_a_second_tab_keeps_the_open_account_even_after_the_guest_saves_it(): void
+    {
+        $this->ask('GET', '/sanctum/csrf-cookie')->assertNoContent();
+        $id = $this->ask('POST', '/api/cliente/visita')->assertCreated()->json('user.id');
+
+        $this->ask('POST', '/api/cliente/visita')->assertOk()->assertJsonPath('user.id', $id)->assertJsonMissingPath('token');
+        $this->ask('PUT', '/api/cliente/visita', self::ANA)->assertOk();
+        $this->ask('POST', '/api/cliente/visita')->assertOk()->assertJsonPath('user.id', $id)->assertJsonPath('user.is_guest', false);
+
+        $this->ask('GET', '/api/cliente/perfil')->assertOk()->assertJsonPath('user.id', $id);
+        $this->assertDatabaseCount('users', 1);
+    }
+
     public function test_someone_buys_without_an_account_and_keeps_it_later(): void
     {
         FakeStripe::install();
