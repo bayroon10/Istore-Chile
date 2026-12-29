@@ -123,6 +123,31 @@ test('una versión nueva baja solo lo que cambió y borra lo que ya no usa', asy
   expect(context.serviceWorkers()).toHaveLength(1)
 })
 
+for (const tipo of ['js', 'css', 'woff2']) {
+  test(`si la portada nombra un .${tipo} de otra versión, se conserva la anterior`, async ({ page, context }) => {
+    await simularApi(page)
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
+    await page.goto('/')
+    await context.route('**/', (route) => route.fulfill({
+      contentType: 'text/html',
+      body: tipo === 'js' ? '<script src="/assets/otro.js"></script>' : `<link href="/assets/otro.${tipo}">`,
+    }))
+    const resultado = await page.evaluate(async () => {
+      const cache = await caches.open('istore-codigo')
+      await cache.put('/', new Response('anterior'))
+      const registro = await navigator.serviceWorker.register('/sw.js')
+      const copia = registro.installing
+      await new Promise((listo) => {
+        copia.onstatechange = () => {
+          if (['redundant', 'activated'].includes(copia.state)) listo()
+        }
+      })
+      return [copia.state, await (await cache.match('/')).text()]
+    })
+    expect(resultado).toEqual(['redundant', 'anterior'])
+  })
+}
+
 test('con ahorro de datos no guarda nada', async ({ page }) => {
   await simularApi(page)
   await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))

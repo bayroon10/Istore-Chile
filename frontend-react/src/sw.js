@@ -18,6 +18,11 @@ const esPagina = (respuesta) => /html/.test(respuesta.headers.get('content-type'
 async function guardar(cache, direccion) {
   const respuesta = await fetch(direccion, { cache: 'no-cache' });
   if (!respuesta.ok || esPagina(respuesta) !== (direccion === '/')) throw new Error(`No se pudo guardar ${direccion}`);
+  if (direccion === '/') {
+    const portada = await respuesta.clone().text();
+    const archivos = portada.match(/\/assets\/[^"'\s<>?#()]+\.(?:js|css|woff2)(?=["'\s<>?#)]|$)/g) ?? [];
+    if (archivos.some((archivo) => !ARCHIVOS.includes(archivo))) throw new Error('La portada es de otra versión.');
+  }
   await cache.put(direccion, respuesta);
 }
 
