@@ -64,6 +64,30 @@ test('si el pedido ya estaba pagado, se abre la cuenta sin cobrar', async ({ pag
   expect(await page.evaluate(() => sessionStorage.getItem('cobros'))).toBe('[]')
 })
 
+test('no se puede cerrar mientras se crea el pedido o se cobra', async ({ page }) => {
+  await abrirCheckout(page)
+  let soltar
+  const espera = new Promise((listo) => { soltar = listo })
+  await page.route('**/api/orders/checkout', async (route) => {
+    await espera
+    return route.fallback()
+  })
+  await page.evaluate(() => { window.respuesta = new Promise(() => {}) })
+  await page.getByRole('button', { name: /confirmar/i }).click()
+  await expect(page.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+  soltar()
+  await expect(page.getByRole('button', { name: 'Pagar después' })).toBeDisabled()
+  expect(await page.evaluate(() => window.cobros)).toHaveLength(1)
+})
+
+test('mientras Stripe confirma el pago se avisa y se abre la cuenta', async ({ page }) => {
+  await abrirCheckout(page)
+  await page.evaluate(() => { window.respuesta = { paymentIntent: { status: 'processing' } } })
+  await page.getByRole('button', { name: /confirmar/i }).click()
+  await expect(page.getByRole('dialog', { name: 'Stripe todavía está confirmando el pago' })).toBeVisible()
+  await expect(page).toHaveURL('/mi-cuenta?order_id=7')
+})
+
 test('se paga sin crear una cuenta y sin escribir nada', async ({ page }) => {
   await simularApi(page)
   await simularStripe(page)

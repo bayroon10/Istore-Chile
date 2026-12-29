@@ -84,7 +84,7 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!stripe || !elements) return;
+    if (!stripe || !elements || cargando) return;
 
     // Validar campos requeridos y resaltar en rojo si están vacíos. Un pedido creado ya los tiene.
     const vacios = pedido ? [] : CAMPOS.filter(({ name }) => !datos[name].trim());
@@ -149,6 +149,9 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
         });
         await comprobado;
         onSuccess();
+        window.location.href = `/mi-cuenta?order_id=${actual.id}`;
+      } else if (pago?.status === 'processing') {
+        await avisar({ title: 'Stripe todavía está confirmando el pago', text: 'Puedes ver el estado en tu cuenta.', icon: 'info', timer: 3000 });
         window.location.href = `/mi-cuenta?order_id=${actual.id}`;
       } else if (pago?.status === 'canceled') {
         await avisar({ title: 'Este pedido se anuló', text: 'Pasó más de una hora sin pago y los productos volvieron a la tienda. En tu cuenta puedes pedirlos otra vez.', icon: 'info' });
@@ -227,7 +230,7 @@ export default function CheckoutForm({ total, pendiente, cerrarModal, onSuccess 
       )}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row">
-        <button type="button" onClick={cerrarModal} className="boton boton-linea">{pedido ? 'Pagar después' : 'Cancelar'}</button>
+        <button type="button" disabled={cargando} onClick={cerrarModal} className="boton boton-linea">{pedido ? 'Pagar después' : 'Cancelar'}</button>
         <button disabled={!stripe || cargando} className="boton boton-negro min-h-14! flex-1 text-lg!">
           {cargando ? 'Procesando…' : `${pedido && fallo ? 'Reintentar' : pendiente ? 'Pagar' : 'Confirmar'} — ${formatearPrecio(totalAPagar)}`}
         </button>
