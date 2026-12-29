@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Stripe\ErrorObject;
 use Stripe\Exception\InvalidRequestException;
+use Stripe\HttpClient\CurlClient;
 use Stripe\StripeClient;
 use Throwable;
 
@@ -459,10 +460,14 @@ class StripeService
             return $this->stripe;
         }
 
+        // Stripe contesta en uno o dos segundos. Con las esperas de fábrica, tres intentos podrían durar cuatro minutos.
+        CurlClient::instance()->setConnectTimeout(5)->setTimeout(15);
+
         $secretKey = config('services.stripe.secret');
-        $this->stripe = new StripeClient(
-            is_string($secretKey) && $secretKey !== '' ? $secretKey : 'sk_test_dummy_key',
-        );
+        $this->stripe = new StripeClient([
+            'api_key' => is_string($secretKey) && $secretKey !== '' ? $secretKey : 'sk_test_dummy_key',
+            'max_network_retries' => 2,
+        ]);
 
         return $this->stripe;
     }

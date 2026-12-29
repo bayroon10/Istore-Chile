@@ -22,6 +22,10 @@ final class FakeStripe implements ClientInterface
     /** Hace los cambios que se le piden, pero la conexión se corta antes de que llegue su respuesta. */
     public bool $dropsReplies = false;
 
+    public bool $dropNextReply = false;
+
+    public ?int $maxNetworkRetries = null;
+
     /** @var array<string, string> */
     private array $keys = [];
 
@@ -39,14 +43,22 @@ final class FakeStripe implements ClientInterface
 
     public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
     {
+        $this->maxNetworkRetries = $maxNetworkRetries;
         if ($this->offline) {
             throw new ApiConnectionException('Sin conexión.');
         }
 
         [, $resource, $id, $action] = [...explode('/', trim(parse_url($absUrl, PHP_URL_PATH), '/')), null, null];
-        $answer = $resource === 'refunds' ? $this->refund($params, $headers) : $this->charge($id, $action, $params, $headers);
+        for ($attempt = 0; $attempt <= ($maxNetworkRetries ?? 0); $attempt++) {
+            $answer = $resource === 'refunds' ? $this->refund($params, $headers) : $this->charge($id, $action, $params, $headers);
+            if ($method !== 'post' || (! $this->dropsReplies && ! $this->dropNextReply)) {
+                return $answer;
+            }
 
-        return $this->dropsReplies && $method === 'post' ? throw new ApiConnectionException('Se cortó.') : $answer;
+            $this->dropNextReply = false;
+        }
+
+        throw new ApiConnectionException('Se cortó.');
     }
 
     private function charge(?string $id, ?string $action, array $params, array $headers): array

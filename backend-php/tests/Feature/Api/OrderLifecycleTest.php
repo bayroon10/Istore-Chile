@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Stripe\HttpClient\CurlClient;
 use Tests\Support\FakeStripe;
 use Tests\TestCase;
 
@@ -196,6 +197,22 @@ class OrderLifecycleTest extends TestCase
 
         $this->assertDatabaseHas('orders', ['id' => $id, 'status' => 'paid', 'refunded_at' => null]);
         $this->assertSame(3, $product->refresh()->stock);
+    }
+
+    public function test_losing_one_refund_reply_still_cancels_the_order_with_a_single_refund(): void
+    {
+        Http::fake();
+        [$stripe, $id, $product] = $this->paidWithCard();
+        $stripe->dropNextReply = true;
+
+        $this->postJson("/api/orders/{$id}/cancel")->assertOk()->assertJsonPath('data.status', 'cancelled');
+
+        $this->assertSame(2, $stripe->maxNetworkRetries);
+        $this->assertLessThan(60, 3 * CurlClient::instance()->getTimeout(), 'Los tres intentos caben en el minuto que espera nginx.');
+        $this->assertFalse($stripe->dropNextReply);
+        $this->assertNotNull(Order::findOrFail($id)->refunded_at);
+        $this->assertSame(['pi_1' => 20000], $stripe->refunds);
+        $this->assertSame(5, $product->refresh()->stock);
     }
 
     public function test_a_refund_whose_answer_got_lost_is_not_made_twice(): void
