@@ -170,5 +170,5 @@ export default function MiCuenta() {
 
   if (loading) return <div className="min-h-[70vh]"><Cargando>Buscando tu cuenta...</Cargando></div>;
   if (!user) return <Ingreso porPagar={porPagar} />;
-  return porPagar ? <Navigate to="/tienda?checkout=true" replace /> : <Panel user={user} />;
+  return porPagar ? <Navigate to="/tienda?checkout=true" replace /> : <Panel key={user.id ?? user.email} user={user} />;
 }

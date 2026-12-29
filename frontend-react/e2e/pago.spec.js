@@ -88,9 +88,15 @@ test('mientras Stripe confirma el pago se avisa y se abre la cuenta', async ({ p
   await expect(page).toHaveURL('/mi-cuenta?order_id=7')
 })
 
-test('se paga sin crear una cuenta y sin escribir nada', async ({ page }) => {
+test('se paga sin crear una cuenta y sin escribir nada', async ({ page, context }) => {
   await simularApi(page)
   await simularStripe(page)
+  const otra = await context.newPage()
+  await simularApi(otra)
+  await otra.goto('/mi-cuenta')
+  await expect(otra.getByLabel('Contraseña')).toBeVisible()
+  await entrar(otra, VISITA)
+  await otra.route('**/api/orders?*', (route) => route.fulfill({ json: { data: [] } }))
   const pedidas = []
   await page.route('**/api/cliente/visita', (route) => {
     pedidas.push(`visita con la bolsa ${route.request().headers()['x-session-id']}`)
@@ -115,6 +121,7 @@ test('se paga sin crear una cuenta y sin escribir nada', async ({ page }) => {
   expect(pedidas).toEqual([])
   await page.getByRole('button', { name: /^Confirmar/ }).click()
   await expect(page.getByRole('dialog', { name: 'No se pudo hacer el pedido' })).toBeVisible()
+  await expect(otra.getByRole('heading', { level: 1, name: 'Tu compra' })).toBeVisible()
   await page.getByRole('button', { name: 'OK', exact: true }).click()
   await page.getByRole('button', { name: /^Confirmar/ }).click()
 

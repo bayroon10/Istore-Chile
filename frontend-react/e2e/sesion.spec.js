@@ -48,8 +48,55 @@ test('mientras busca tu cuenta no muestra el formulario para entrar', async ({ p
   await expect(page.getByRole('heading', { level: 1, name: 'Hola, Ana' })).toBeVisible()
 })
 
-test('quien prefiere pagar con su cuenta entra una vez y vuelve al pago', async ({ page }) => {
+test('al entrar y salir, la otra pestaña consulta el perfil sin repetir el aviso', async ({ page, context }) => {
+  const otra = await context.newPage()
+  let persona = ANA
+  let consultas = 0
+  const pedidos = []
+  for (const pestana of [page, otra]) {
+    await simularApi(pestana)
+    await pestana.route('**/api/cliente/perfil', (route) => {
+      consultas += 1
+      return persona ? route.fulfill({ json: { user: persona } }) : route.fulfill({ status: 401, json: {} })
+    })
+    await pestana.route('**/api/orders?*', (route) => {
+      if (pestana === page) pedidos.push(persona.id)
+      return route.fulfill({ json: { data: [] } })
+    })
+  }
+  await page.goto('/mi-cuenta')
+  await expect(page.getByText('Aún no realizas ningún pedido.')).toBeVisible()
+  persona = null
+  await otra.goto('/mi-cuenta')
+  await otra.route('**/api/cliente/login', (route) => {
+    persona = { ...ANA, id: 9, name: 'Camila', email: 'camila@example.com' }
+    return route.fulfill({ json: { user: persona } })
+  })
+  await otra.getByLabel('Correo').fill('camila@example.com')
+  await otra.getByLabel('Contraseña').fill('prueba-123')
+  await otra.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Hola, Camila' })).toBeVisible()
+  await expect(page.getByText('Aún no realizas ningún pedido.')).toBeVisible()
+  expect(pedidos).toEqual([7, 9])
+
+  await otra.route('**/api/logout', (route) => {
+    persona = null
+    return route.fulfill({ status: 204 })
+  })
+  await otra.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tu cuenta' })).toBeVisible()
+  await page.waitForTimeout(300)
+  expect(consultas).toBe(4)
+})
+
+test('quien prefiere pagar con su cuenta entra una vez y vuelve al pago', async ({ page, context }) => {
   await simularApi(page, conProducto)
+  const otra = await context.newPage()
+  await simularApi(otra)
+  await otra.goto('/mi-cuenta')
+  await expect(otra.getByLabel('Contraseña')).toBeVisible()
+  await entrar(otra)
+  await otra.route('**/api/orders?*', (route) => route.fulfill({ json: { data: [] } }))
   // Lo que dejaba guardado la versión anterior de la tienda.
   await page.addInitScript(() => localStorage.setItem('token_istore', '1|clave-vieja'))
   let visita
@@ -73,6 +120,7 @@ test('quien prefiere pagar con su cuenta entra una vez y vuelve al pago', async 
   await page.getByLabel('Contraseña').fill('prueba-123')
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
 
+  await expect(otra.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible()
   await expect(page).toHaveURL('/tienda?checkout=true')
   await expect(page.getByLabel('Nombre completo')).toHaveValue('Ana Prueba')
   await expect(page.getByRole('dialog', { name: 'Checkout Seguro' }).getByLabel('Correo')).toHaveValue('ana@example.com')

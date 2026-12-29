@@ -97,8 +97,8 @@ async function apiRequest(endpoint, { comoArchivo = false, ...options } = {}) {
     return { ok: true, data: null, status: 204 };
   }
 
-  // Si había alguien en su cuenta, la tienda se entera de que la sesión se cerró.
-  if (response.status === 401) window.dispatchEvent(new CustomEvent('auth:expired'));
+  // AuthContext ya trata el cierre y descarta perfiles que llegan tarde.
+  if (response.status === 401 && endpoint !== '/cliente/perfil' && endpoint !== '/logout') window.dispatchEvent(new CustomEvent('auth:expired'));
 
   if (comoArchivo && response.ok) {
     return response.blob();

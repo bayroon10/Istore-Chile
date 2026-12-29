@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { AuthContext } from '../hooks/useAuth';
 import api from '../lib/api';
 
@@ -11,25 +11,44 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(() => api.getXsrfToken() !== null);
   // Cambia cada vez que alguien entra o sale, para volver a pedir la bolsa.
   const [turno, setTurno] = useState(0);
+  const canal = useRef(null);
+  const consulta = useRef(0);
 
   const cambiarCuenta = useCallback((nueva) => {
+    consulta.current += 1;
     setUser(nueva);
+    setLoading(false);
     setTurno((n) => n + 1);
+    canal.current?.postMessage(nueva ? 'entrada' : 'salida');
   }, []);
 
   useEffect(() => {
     DE_ANTES.forEach((clave) => localStorage.removeItem(clave));
-    if (api.getXsrfToken() === null) return undefined;
-
-    let vigente = true;
-    const buscar = () => api.get('/cliente/perfil')
-      .then((data) => vigente && setUser(data.user))
-      // Sin estado no hubo respuesta: se busca de nuevo cuando vuelva internet.
-      .catch(({ status }) => vigente && !status && window.addEventListener('online', buscar, { once: true }))
-      .finally(() => vigente && setLoading(false));
-    buscar();
+    // El aviso no trae datos de la cuenta. Solo el servidor sabe quién sigue dentro.
+    const buscar = async (aviso) => {
+      const numero = ++consulta.current;
+      try {
+        const { user } = await api.get('/cliente/perfil');
+        if (numero === consulta.current) setUser(user);
+      } catch ({ status }) {
+        if (numero !== consulta.current) return;
+        if (status === 401) setUser(null);
+        if (!status) window.addEventListener('online', buscar, { once: true });
+      } finally {
+        if (numero === consulta.current) {
+          setLoading(false);
+          if (aviso) setTurno((n) => n + 1);
+        }
+      }
+    };
+    if ('BroadcastChannel' in window) {
+      canal.current = new BroadcastChannel('istore_sesion');
+      canal.current.onmessage = buscar;
+    }
+    if (api.getXsrfToken() !== null) buscar();
     return () => {
-      vigente = false;
+      consulta.current += 1;
+      canal.current?.close();
       window.removeEventListener('online', buscar);
     };
   }, []);
@@ -65,8 +84,8 @@ export function AuthProvider({ children }) {
 
   const keepAccount = useCallback(async (datos) => {
     const data = await api.put('/cliente/visita', datos);
-    setUser(data.user);
-  }, []);
+    cambiarCuenta(data.user);
+  }, [cambiarCuenta]);
 
   const adminLogin = useCallback(async (email, password) => {
     const data = await entrar('/login', { email, password });
