@@ -61,6 +61,7 @@ function maquinaDeEscribir(alMostrar) {
     },
     terminar: () => new Promise((listo) => { if (reloj) alTerminar = listo; else listo(); }),
     escrito: () => mostrado,
+    vacia: () => !mostrado && !pendiente,
     parar: () => clearTimeout(reloj),
   };
 }
@@ -94,8 +95,8 @@ async function consultarIA({ pregunta, foto, viendo, previos }, maquina, senal) 
 
   const { reply, result_type: tipo, draft } = await conversar({ mensaje: pregunta || '¿Qué ves en esta foto?', historial, foto, viendo }, { senal, alTexto: maquina.escribir, alPaso });
   if (!reply || tipo === 'SAFE_RETRY') throw new Error('La IA no pudo responder.');
-  // El servidor antiguo entrega todo al final: aquí se escribe lo que falte.
-  if (!maquina.escrito()) maquina.escribir(reply);
+  // El servidor antiguo entrega todo al final. Si ya llegó texto, aunque no se alcance a ver, no se escribe de nuevo.
+  if (maquina.vacia()) maquina.escribir(reply);
   const hechos = pasos.filter(Boolean);
   return {
     texto: reply,

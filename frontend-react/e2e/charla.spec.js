@@ -48,12 +48,19 @@ test('la respuesta en vivo muestra qué consultó Santi, el texto con formato y 
   })
   await page.goto(`/producto/${SONY}`)
   await abrir(page).click()
+  // Anota cuántas veces se ve el mismo texto mientras Santi escribe.
+  await chat(page).getByRole('log').evaluate((log) => {
+    window.veces = 0
+    new MutationObserver(() => { window.veces = Math.max(window.veces, log.innerText.split('Me iría').length - 1) }).observe(log, { childList: true, characterData: true, subtree: true })
+  })
   await preguntar(page, '¿Me sirven para el metro?')
 
   await expect(chat(page).getByRole('strong').filter({ hasText: 'Sony WH-1000XM5' })).toBeVisible()
   await expect(chat(page).getByRole('listitem').filter({ hasText: 'Cancelan el ruido' })).toBeVisible()
   await expect(chat(page).getByRole('cell', { name: '250 g' })).toBeVisible()
   await expect(chat(page).getByRole('link', { name: /Sony WH-1000XM5/ })).toHaveCount(1)
+  // Aquí la respuesta llega de una vez, y antes se escribía dos veces seguidas.
+  expect(await page.evaluate(() => window.veces)).toBe(1)
 
   await chat(page).getByText('Consultó la tienda una vez').click()
   await expect(chat(page).getByText('Buscó «audífonos» hasta $300.000')).toBeVisible()
